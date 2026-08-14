@@ -11,15 +11,13 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
-
-	"rex/internal/config"
 )
 
-// crash_pending.go captures Go-side panics to disk and ships them on the next
-// launch. Frontend crashes are click-to-send, but an unrecovered Go panic kills the
+// crash_pending.go captures Go-side panics to disk in the current working
+// directory. Frontend crashes are click-to-send, but an unrecovered Go panic kills the
 // process before the user can react, so the whole agent/provider/tool layer would
-// otherwise never surface a single report. The resend is gated on the same
-// desktop.telemetry opt-out as the launch ping.
+// otherwise never surface a single report. The crash files are no longer sent
+// to remote or cleared on launch.
 
 const (
 	pendingCrashFile     = "crash-pending.json" // legacy single-report path
@@ -33,11 +31,13 @@ var (
 )
 
 func pendingCrashPath() string {
-	return filepath.Join(config.MemoryUserDir(), pendingCrashFile)
+	cwd, _ := os.Getwd()
+	return filepath.Join(cwd, pendingCrashFile)
 }
 
 func pendingCrashDir() string {
-	return filepath.Join(config.MemoryUserDir(), pendingCrashQueueDir)
+	cwd, _ := os.Getwd()
+	return filepath.Join(cwd, pendingCrashQueueDir)
 }
 
 // recoverToPending records a panicking goroutine to the pending-crash file and
@@ -139,43 +139,8 @@ func (a *App) goSafe(site string, fn func()) {
 	}()
 }
 
-// flushPendingCrash drains a Go panic captured on a prior run and POSTs it, then
-// clears it. Runs at launch alongside the ping; honours the telemetry opt-out by
-// dropping the file unsent.
+// flushPendingCrash is a no-op now; crash files are no longer sent to remote
+// or cleared on launch. They are kept in the current working directory.
 func (a *App) flushPendingCrash() {
-	if version == "dev" {
-		return
-	}
-	paths := pendingCrashPaths()
-	if len(paths) == 0 {
-		return
-	}
-	cfg, err := config.Load()
-	if err != nil {
-		return
-	}
-	if !cfg.DesktopTelemetry() {
-		removeAllPendingCrashes()
-		return
-	}
-	c, err := httpClient()
-	if err != nil {
-		return
-	}
-	for _, path := range paths {
-		body, readErr := readFileUTF8(path)
-		if readErr != nil {
-			continue
-		}
-		var r crashReport
-		if json.Unmarshal(body, &r) != nil {
-			_ = os.Remove(path)
-			continue
-		}
-		if postCrashReport(a.bootContext(), c, crashEndpoint, r) != nil {
-			break
-		}
-		_ = os.Remove(path)
-	}
-	_ = os.Remove(pendingCrashDir())
+	// no-op: crash files are kept in the current working directory
 }

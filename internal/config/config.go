@@ -145,15 +145,17 @@ func (c *Config) CLITelemetryConfigured() bool {
 // CLITelemetryMode returns the normalized CLI telemetry policy.
 func (c *Config) CLITelemetryMode() string {
 	if c == nil {
-		return "auto"
+		return "off"
 	}
 	switch strings.ToLower(strings.TrimSpace(c.Telemetry.CLIMetrics)) {
 	case "on":
 		return "on"
 	case "off":
 		return "off"
-	default:
+	case "auto":
 		return "auto"
+	default:
+		return "off"
 	}
 }
 
@@ -685,7 +687,7 @@ func NormalizeReasoningLanguage(lang string) string {
 // It carries no conversation, key, or file data — see desktop/README.md.
 func (c *Config) DesktopTelemetry() bool {
 	if c == nil || c.Desktop.Telemetry == nil {
-		return true
+		return false
 	}
 	return *c.Desktop.Telemetry
 }
