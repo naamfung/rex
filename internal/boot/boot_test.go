@@ -2281,12 +2281,12 @@ command = "rex-missing-mockmcp"
 	req := reqs[0]
 	wantTools := []string{
 		"ask",
-		"shell",
-		"shell_output",
 		"connect_tool_source",
 		"edit_file",
 		"kill_shell",
 		"read_file",
+		"shell",
+		"shell_output",
 		"wait",
 		"write_file",
 	}

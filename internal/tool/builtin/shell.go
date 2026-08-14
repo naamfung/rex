@@ -365,7 +365,16 @@ func (b shell) runForeground(ctx context.Context, p shellParams, sh sandbox.Shel
 	}
 	if err != nil {
 		// Non-zero exit: feed output and error back so the model can self-correct.
-		return out, fmt.Errorf("command exited: %w", err)
+		errMsg := "command exited"
+		if exitErr := (*exec.ExitError)(nil); errors.As(err, &exitErr) {
+			errMsg = fmt.Sprintf("command exited: exit status %d", exitErr.ExitCode())
+		} else {
+			errMsg = fmt.Sprintf("command exited: %v", err)
+		}
+		if out != "" {
+			return out, fmt.Errorf("%s\n\n--- Command Output ---\n%s", errMsg, out)
+		}
+		return out, fmt.Errorf("%s: %w", errMsg, err)
 	}
 	return out, nil
 }
