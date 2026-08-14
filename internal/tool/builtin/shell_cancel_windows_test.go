@@ -186,9 +186,6 @@ func gitShellPath(t *testing.T, shellPath, path string) string {
 	return filepath.ToSlash(path)
 }
 
-func shellQuote(s string) string {
-	return "'" + strings.ReplaceAll(s, "'", "'\\''") + "'"
-}
 
 func windowsProcessAlive(pid int) bool {
 	cmd := exec.Command("powershell", "-NoProfile", "-NonInteractive", "-Command", fmt.Sprintf("if (Get-Process -Id %d -ErrorAction SilentlyContinue) { exit 0 } else { exit 1 }", pid))

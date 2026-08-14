@@ -57,7 +57,7 @@ export function summarizeFileDiff(fileDiff?: ToolFileDiff): string {
 export function subjectOf(name: string, args: string): string {
   const a = parse(args);
   switch (name) {
-    case "shell":
+    case "Shell":
       return str(a, "command");
     case "grep":
     case "glob":
@@ -229,7 +229,7 @@ export function summarize(name: string, args: string, output?: string, error?: s
       return countOf(nonEmptyLines(output), "tool.entryOne", "tool.entryOther");
     case "web_fetch":
       return output.split("\n", 1)[0].slice(0, 80);
-    case "shell":
+    case "Shell":
       return output.trim() === "" ? t("tool.noOutput") : countOf(lineCount(output), "tool.lineOne", "tool.lineOther");
     default:
       return "";

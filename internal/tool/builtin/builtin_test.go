@@ -43,7 +43,7 @@ func runTool(t *testing.T, tl tool.Tool, m map[string]any) string {
 }
 
 func TestBuiltinsRegistered(t *testing.T) {
-	want := []string{"shell", "code_index", "edit_file", "glob", "grep", "ls", "move_file", "multi_edit", "read_file", "web_fetch", "write_file"}
+	want := []string{"Shell", "code_index", "edit_file", "glob", "grep", "ls", "move_file", "multi_edit", "read_file", "web_fetch", "write_file"}
 	for _, name := range want {
 		if _, ok := tool.LookupBuiltin(name); !ok {
 			t.Errorf("built-in %q not registered", name)
@@ -52,14 +52,14 @@ func TestBuiltinsRegistered(t *testing.T) {
 }
 
 // TestBuiltinReadOnlyClassification locks in which built-ins the agent may
-// parallelise. Flipping a writer (write_file, edit_file, shell) to ReadOnly
+// parallelise. Flipping a writer (write_file, edit_file, Shell) to ReadOnly
 // would re-order writes against reads in the same turn; this test fails fast
-// if that ever happens. shell specifically must stay non-ReadOnly even though
+// if that ever happens. Shell specifically must stay non-ReadOnly even though
 // many invocations are pure reads — args aren't introspected.
 func TestBuiltinReadOnlyClassification(t *testing.T) {
 	readOnly := map[string]bool{
 		"read_file": true, "ls": true, "glob": true, "grep": true, "code_index": true, "web_fetch": true,
-		"write_file": false, "edit_file": false, "multi_edit": false, "move_file": false, "shell": false,
+		"write_file": false, "edit_file": false, "multi_edit": false, "move_file": false, "Shell": false,
 	}
 	for name, want := range readOnly {
 		tl, ok := tool.LookupBuiltin(name)

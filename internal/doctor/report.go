@@ -80,7 +80,7 @@ type SessionsReport struct {
 }
 
 type SandboxReport struct {
-	Shell       string   `json:"shell"`
+	ShellMode  string   `json:"shell_mode"`
 	Network    bool     `json:"network"`
 	WriteRoots []string `json:"write_roots,omitempty"`
 	// Available is whether an OS sandbox actually backs an "enforce" request on
@@ -164,11 +164,11 @@ func Collect(opts Options) Report {
 		},
 		Sessions: collectSessions(config.SessionDir()),
 		Sandbox: SandboxReport{
-			Shell:              cfg.ShellMode(),
-			Network:           cfg.Sandbox.Network,
-			WriteRoots:        redactHomeAll(cfg.WriteRoots()),
-			Available:         sandbox.Available(),
-			Shell:             resolvedShellSummary(cfg),
+			ShellMode:          cfg.ShellMode(),
+			Network:            cfg.Sandbox.Network,
+			WriteRoots:         redactHomeAll(cfg.WriteRoots()),
+			Available:          sandbox.Available(),
+			Shell:              resolvedShellSummary(cfg),
 			ShellConfigIgnored: shellConfigIgnored,
 		},
 		Network: NetworkReport{

@@ -27,7 +27,7 @@ import (
 )
 
 const (
-	shellWaitDelay      = 5 * time.Second
+	shellWaitDelay     = 5 * time.Second
 	idleTimeoutInitial = 10 * time.Minute // 保底十分钟起步
 	idleTimeoutExtend  = 2 * time.Minute  // 每次续命2分钟
 )
@@ -100,7 +100,7 @@ type shellParams struct {
 	PreserveBackgroundProcesses bool   `json:"preserve_background_processes"`
 }
 
-func (shell) Name() string { return "bash" }
+func (shell) Name() string { return "Shell" }
 
 func (b shell) Description() string {
 	sh := b.resolved()

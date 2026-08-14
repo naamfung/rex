@@ -151,6 +151,3 @@ func requireHereDocShell(t *testing.T) sandbox.Shell {
 	return sh
 }
 
-func shellQuote(s string) string {
-	return "'" + strings.ReplaceAll(s, "'", "'\"'\"'") + "'"
-}
