@@ -1,0 +1,39 @@
+{
+  "name": "rex",
+  "version": "0.0.0",
+  "description": "Cache-first DeepSeek coding agent for the terminal.",
+  "bin": {
+    "rex": "bin/rex.js"
+  },
+  "files": [
+    "bin/rex.js"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/esengine/DeepSeek-Rex#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/esengine/DeepSeek-Rex.git"
+  },
+  "bugs": {
+    "url": "https://github.com/esengine/DeepSeek-Rex/issues"
+  },
+  "keywords": [
+    "deepseek",
+    "ai",
+    "agent",
+    "cli",
+    "coding-assistant",
+    "tui"
+  ],
+  "optionalDependencies": {
+    "@rex/cli-darwin-arm64": "0.0.0",
+    "@rex/cli-darwin-x64": "0.0.0",
+    "@rex/cli-linux-arm64": "0.0.0",
+    "@rex/cli-linux-x64": "0.0.0",
+    "@rex/cli-win32-arm64": "0.0.0",
+    "@rex/cli-win32-x64": "0.0.0"
+  }
+}

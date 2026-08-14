@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://rex.io/sitemap-index.xml
