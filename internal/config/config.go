@@ -1582,7 +1582,7 @@ type ToolsConfig struct {
 }
 
 const (
-	defaultShellTimeoutSeconds            = 120
+	defaultShellTimeoutSeconds            = 0
 	defaultMCPStartupTimeoutSeconds       = 30
 	defaultMCPCallTimeoutSeconds          = 300
 	defaultBackgroundJobStalledWarningSec = 900
@@ -1590,9 +1590,10 @@ const (
 )
 
 // ShellTimeoutSeconds returns the foreground shell timeout in seconds. An omitted
-// config keeps the historical 120s safety cap, explicit 0 disables the
-// tool-local cap, and positive values set a custom cap. Negative values fall
-// back to the default so a typo cannot silently remove the safety net.
+// config uses 0 to disable the tool-local cap and enable the idle timeout manager
+// (10-minute initial timeout with 2-minute extensions on activity), and positive
+// values set a custom cap. Negative values fall back to 0 so a typo cannot
+// silently remove the safety net.
 func (c *Config) ShellTimeoutSeconds() int {
 	if c.Tools.ShellTimeoutSeconds == nil || *c.Tools.ShellTimeoutSeconds < 0 {
 		return defaultShellTimeoutSeconds

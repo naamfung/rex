@@ -6,13 +6,13 @@ import (
 	"github.com/BurntSushi/toml"
 )
 
-func TestShellTimeoutSecondsDefaultsToSafetyCap(t *testing.T) {
+func TestShellTimeoutSecondsDefaultsToZero(t *testing.T) {
 	cfg := Default()
 	if cfg.Tools.ShellTimeoutSeconds != nil {
 		t.Fatalf("default raw shell timeout = %v, want nil", *cfg.Tools.ShellTimeoutSeconds)
 	}
-	if got := cfg.ShellTimeoutSeconds(); got != 120 {
-		t.Fatalf("ShellTimeoutSeconds() = %d, want 120", got)
+	if got := cfg.ShellTimeoutSeconds(); got != 0 {
+		t.Fatalf("ShellTimeoutSeconds() = %d, want 0", got)
 	}
 }
 
@@ -40,8 +40,8 @@ func TestShellTimeoutSecondsParsesExplicitZero(t *testing.T) {
 func TestShellTimeoutSecondsFallsBackForNegative(t *testing.T) {
 	cfg := Default()
 	cfg.Tools.ShellTimeoutSeconds = intPtr(-1)
-	if got := cfg.ShellTimeoutSeconds(); got != 120 {
-		t.Fatalf("ShellTimeoutSeconds() = %d, want 120", got)
+	if got := cfg.ShellTimeoutSeconds(); got != 0 {
+		t.Fatalf("ShellTimeoutSeconds() = %d, want 0", got)
 	}
 }
 
