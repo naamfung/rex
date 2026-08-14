@@ -211,7 +211,7 @@ func TestWorkModeSwitchRejectsInvalidSameAndBusyRequests(t *testing.T) {
 			t.Fatalf("%q unexpectedly scheduled a build", input)
 		}
 	}
-	m.pendingApproval = &event.Approval{ID: "approval", Tool: "bash"}
+	m.pendingApproval = &event.Approval{ID: "approval", Tool: "shell"}
 	if cmd := m.runWorkModeCommand("/work-mode economy"); cmd != nil {
 		t.Fatal("pending approval should block work-mode switching")
 	}

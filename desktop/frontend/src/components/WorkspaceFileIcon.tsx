@@ -15,7 +15,7 @@ const theme = setiTheme as typeof setiTheme & IconAssociations & {
 };
 
 const languageIdByExtension: Record<string, string> = {
-  bash: "shellscript",
+  shell: "shellscript",
   c: "c",
   cc: "cpp",
   cpp: "cpp",

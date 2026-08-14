@@ -6,7 +6,7 @@ import (
 )
 
 func TestApprovalSubjectBodyShowsClippedCommandInFull(t *testing.T) {
-	full := "bash -lc 'cd /very/long/path/to/project && go test ./... -run TestSomethingWithAVeryLongName -count=1 -race'"
+	full := "shell -lc 'cd /very/long/path/to/project && go test ./... -run TestSomethingWithAVeryLongName -count=1 -race'"
 	preview := truncateSubject(full, 80)
 	if preview == full {
 		t.Fatal("fixture must be long enough to clip at this width")

@@ -10,9 +10,9 @@ import (
 
 // TestOutputSurfacesResultForBufferlessJob probes a task-style job: its run func
 // returns a final answer and writes nothing to the streamed buffer (task ignores
-// the io.Writer). bash_output reads only the buffer, so once such a job finishes
-// its answer is invisible there — yet bash_output's description claims it works
-// for task(run_in_background). wait sees the result; bash_output should too.
+// the io.Writer). shell_output reads only the buffer, so once such a job finishes
+// its answer is invisible there — yet shell_output's description claims it works
+// for task(run_in_background). wait sees the result; shell_output should too.
 func TestOutputSurfacesResultForBufferlessJob(t *testing.T) {
 	m := NewManager(event.Discard)
 	j := m.Start("task", "demo", func(ctx context.Context, _ io.Writer) (string, error) {
@@ -28,6 +28,6 @@ func TestOutputSurfacesResultForBufferlessJob(t *testing.T) {
 		t.Fatalf("status = %q, want done", status)
 	}
 	if text == "" {
-		t.Errorf("bash_output returned no output for a finished task job — its answer %q is invisible", "THE-ANSWER")
+		t.Errorf("shell_output returned no output for a finished task job — its answer %q is invisible", "THE-ANSWER")
 	}
 }

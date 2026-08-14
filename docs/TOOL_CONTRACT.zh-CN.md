@@ -6,8 +6,8 @@
 
 | 工具 | Read-only | 说明 |
 | --- | --- | --- |
-| `bash` | false | 执行 shell 命令并返回 stdout/stderr。构建、测试、git、包管理器等使用它；读写查找文件优先使用专用工具。 |
-| `bash_output` | true | 读取后台 `bash` 或 `task` job 自上次读取后的新增输出和状态。 |
+| `shell` | false | 执行 shell 命令并返回 stdout/stderr。构建、测试、git、包管理器等使用它；读写查找文件优先使用专用工具。 |
+| `shell_output` | true | 读取后台 `shell` 或 `task` job 自上次读取后的新增输出和状态。 |
 | `code_index` | true | 轻量内置代码符号索引；优先使用 `lsp_*` 或代码图 MCP，缺失时用它兜底。 |
 | `complete_step` | true | 用证据记录已批准计划中一个步骤的完成情况。 |
 | `delete_range` | false | 用精确 start/end 文本锚点删除文件中的连续范围。 |
@@ -15,7 +15,7 @@
 | `edit_file` | false | 将文件中的唯一精确字符串替换为另一个字符串。 |
 | `glob` | true | 查找匹配 glob pattern 的文件。 |
 | `grep` | true | 在文件或目录下按正则搜索文本。 |
-| `kill_shell` | false | 终止后台 `bash` 或 `task` job。 |
+| `kill_shell` | false | 终止后台 `shell` 或 `task` job。 |
 | `ls` | true | 列出目录条目，可递归。 |
 | `move_file` | false | 移动或重命名文件。 |
 | `multi_edit` | false | 对单个文件原子应用多个编辑。 |
@@ -30,7 +30,7 @@
 
 完整 canonical schema 不在文档中手写，避免文档和代码手工漂移。运行：
 
-```bash
+```shell
 go test ./internal/tool -run TestBuiltinToolContractDocumentation
 ```
 
@@ -91,7 +91,7 @@ Executor 刻意保留直接 `mcp__*` 工具，因此安装、连接或刷新这�
 token economy 模式只带 9 个初始工具：4 个直接编码工具、3 个后台 shell 生命周期工具、
 `ask`，以及按需启用来源的 connector：
 
-`ask`, `bash`, `bash_output`, `connect_tool_source`, `edit_file`, `kill_shell`,
+`ask`, `shell`, `shell_output`, `connect_tool_source`, `edit_file`, `kill_shell`,
 `read_file`, `wait`, `write_file`。
 
 其余能力都显式按需加载。`connect_tool_source` 支持 `docs`（只读内置文档检索工具）、
@@ -103,4 +103,4 @@ token economy 模式只带 9 个初始工具：4 个直接编码工具、3 个�
 `web_fetch`、`install_source`、`task` 和 `read_only_task`。所有来源都可在 Plan 中连接；后续 reader
 与 writer 调用和常规模式一样进入 Permissions/Sandbox。`workflow` 是阶段性例外：规划期间只安装
 `todo_write`，`complete_step` 需在计划批准后重新连接 `workflow` 才会加入。
-需要专用 `search` 来源之前，使用 `bash` 完成目录查看与搜索。
+需要专用 `search` 来源之前，使用 `shell` 完成目录查看与搜索。

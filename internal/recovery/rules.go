@@ -73,10 +73,10 @@ func transientFailureText(text string) bool {
 // verification command (test/lint/build/typecheck/compile).
 func IsVerificationCall(tool string, args json.RawMessage, readOnly bool) bool {
 	tool = strings.TrimSpace(tool)
-	if tool == "bash" {
+	if tool == "shell" {
 		return evidence.IsDeliveryVerificationCommand(commandFromArgs(args))
 	}
-	// Project-check style tools are verification even when not bash.
+	// Project-check style tools are verification even when not shell.
 	switch tool {
 	case "complete_step":
 		return false
@@ -145,12 +145,12 @@ func riskBoundaryForProposal(proposal Proposal) riskBoundary {
 		// prompt here would create two human decisions for one call.
 		return riskBoundary{}
 	}
-	if tool == "bash" {
+	if tool == "shell" {
 		cmd := commandFromArgs(proposal.Args)
 		// Host-recognized test/build commands may create project-local artifacts,
 		// but are already bounded by the verification classifier. Deterministic
 		// destructive forms still trip commandFieldsHighRisk below.
-		return bashRiskBoundary(cmd, proposal.Mutates && !proposal.Verification)
+		return shellRiskBoundary(cmd, proposal.Mutates && !proposal.Verification)
 	}
 	// Workspace file tools remain on Auto's fast path, including dependency,
 	// configuration, and workflow files. Sandbox and explicit approval policy
@@ -197,7 +197,7 @@ func IsDiagnosticSuccess(obs Observation) bool {
 		return false
 	}
 	switch strings.TrimSpace(obs.Tool) {
-	case "bash":
+	case "shell":
 		cmd := commandFromArgs(obs.Args)
 		base, _, readOnly := shellsafe.CommandIsReadOnly(cmd)
 		if !readOnly {
@@ -207,7 +207,7 @@ func IsDiagnosticSuccess(obs Observation) bool {
 		case "ls", "rg", "grep", "find", "cat", "head", "tail", "wc", "file", "stat", "pwd", "which", "type":
 			return true
 		}
-		return true // other host-proven read-only bash diagnostics
+		return true // other host-proven read-only shell diagnostics
 	case "read_file", "grep", "glob", "ls", "code_index", "codeindex":
 		return obs.ReadOnly
 	default:
@@ -258,7 +258,7 @@ func normalizeCommand(s string) string {
 	return strings.Join(strings.Fields(strings.TrimSpace(s)), " ")
 }
 
-func bashRiskBoundary(command string, enforceMutationAllowlist bool) riskBoundary {
+func shellRiskBoundary(command string, enforceMutationAllowlist bool) riskBoundary {
 	command = strings.TrimSpace(command)
 	if command == "" {
 		return riskBoundary{highRisk: true}
@@ -336,7 +336,7 @@ func commandFieldsHighRisk(fields []string) bool {
 		"stop-process", "restart-computer", "stop-computer", "format-volume", "clear-disk",
 		"initialize-disk", "powershell", "powershell.exe", "pwsh", "pwsh.exe", "cmd", "cmd.exe",
 		"del", "erase", "rd", "format", "diskpart":
-		// Rex runs the bash tool through PowerShell on Windows. Bash AST still
+		// Rex runs the shell tool through PowerShell on Windows. Shell AST still
 		// gives us useful static words for simple native commands, but these verbs
 		// are not reversible workspace operations and must never fall through.
 		return true
@@ -769,7 +769,7 @@ func gitPushTaskGrantBoundary(args []string) taskGrantBoundary {
 		return taskGrantBoundary{}
 	}
 	return taskGrantBoundary{
-		key:     "bash:git.push:" + CallFingerprint("git.push", remote, target, nil),
+		key:     "shell:git.push:" + CallFingerprint("git.push", remote, target, nil),
 		display: "git push " + remote + " → " + target,
 	}
 }
@@ -819,7 +819,7 @@ func ghTaskGrantBoundary(args []string) taskGrantBoundary {
 		display += " --repo " + repo
 	}
 	return taskGrantBoundary{
-		key:     "bash:gh." + group + ".comment:" + CallFingerprint("gh."+group+".comment", repo, target, nil),
+		key:     "shell:gh." + group + ".comment:" + CallFingerprint("gh."+group+".comment", repo, target, nil),
 		display: display,
 	}
 }
@@ -947,7 +947,7 @@ func WriteScopePaths(tool string, args json.RawMessage) []string {
 			}
 		}
 	}
-	if tool == "bash" {
+	if tool == "shell" {
 		// Best-effort: do not invent paths from free-form shell.
 		return paths
 	}

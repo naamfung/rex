@@ -85,13 +85,13 @@ func (c *clientIO) WriteTextFile(ctx context.Context, path, content string) (boo
 }
 
 // terminalOutputByteLimit bounds how much output a client terminal buffers for
-// one command; matches the local bash tool's practical output scale.
+// one command; matches the local shell tool's practical output scale.
 const terminalOutputByteLimit = 1 << 20
 
 // RunCommand implements builtin.TerminalRunner: run the command in a
 // client-owned terminal (terminal/create → wait_for_exit → output → release)
 // so the user watches it live. ok=false when the client has no terminal
-// capability or creation fails — the bash tool then executes locally. A
+// capability or creation fails — the shell tool then executes locally. A
 // timeout kills the terminal and returns what it printed.
 func (c *clientIO) RunCommand(ctx context.Context, command, cwd string, timeout time.Duration) (string, bool, error) {
 	if !c.caps.Terminal {

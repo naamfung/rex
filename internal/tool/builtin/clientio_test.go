@@ -135,9 +135,9 @@ func (f *fakeTerminal) RunCommand(_ context.Context, command, _ string, _ time.D
 	return f.out, f.ok, f.err
 }
 
-func TestBashRoutesToClientTerminal(t *testing.T) {
+func TestShellRoutesToClientTerminal(t *testing.T) {
 	term := &fakeTerminal{out: "client says hi", ok: true}
-	b := bash{workDir: t.TempDir(), terminal: term}
+	b := shell{workDir: t.TempDir(), terminal: term}
 	out, err := b.Execute(context.Background(), json.RawMessage(`{"command":"echo hi"}`))
 	if err != nil || out != "client says hi" {
 		t.Fatalf("Execute = %q, %v", out, err)
@@ -147,18 +147,18 @@ func TestBashRoutesToClientTerminal(t *testing.T) {
 	}
 }
 
-func TestBashTerminalFallsBackWhenUnhandled(t *testing.T) {
+func TestShellTerminalFallsBackWhenUnhandled(t *testing.T) {
 	term := &fakeTerminal{ok: false}
-	b := bash{workDir: t.TempDir(), terminal: term}
+	b := shell{workDir: t.TempDir(), terminal: term}
 	out, err := b.Execute(context.Background(), json.RawMessage(`{"command":"printf local"}`))
 	if err != nil || !strings.Contains(out, "local") {
 		t.Fatalf("unhandled terminal must fall back to local execution; got %q, %v", out, err)
 	}
 }
 
-func TestBashTerminalSkippedWhenSandboxEnforced(t *testing.T) {
+func TestShellTerminalSkippedWhenSandboxEnforced(t *testing.T) {
 	term := &fakeTerminal{out: "must not run", ok: true}
-	b := bash{workDir: t.TempDir(), sb: sandbox.Spec{Mode: "enforce"}, terminal: term}
+	b := shell{workDir: t.TempDir(), sb: sandbox.Spec{Mode: "enforce"}, terminal: term}
 	// The command itself may fail (no sandbox binary in the test env); the
 	// assertion is only that the client terminal was never consulted.
 	_, _ = b.Execute(context.Background(), json.RawMessage(`{"command":"echo hi"}`))
@@ -167,11 +167,11 @@ func TestBashTerminalSkippedWhenSandboxEnforced(t *testing.T) {
 	}
 }
 
-func TestBashTerminalSkippedWhenEnvFilteringEnabled(t *testing.T) {
+func TestShellTerminalSkippedWhenEnvFilteringEnabled(t *testing.T) {
 	secrets.SetFilterSubprocessEnv(true)
 	t.Cleanup(func() { secrets.SetFilterSubprocessEnv(false) })
 	term := &fakeTerminal{out: "must not run", ok: true}
-	b := bash{workDir: t.TempDir(), terminal: term}
+	b := shell{workDir: t.TempDir(), terminal: term}
 	// The client terminal spawns with its own unfiltered environment, so an
 	// enabled [secrets].filter_subprocess_env must force local execution.
 	out, err := b.Execute(context.Background(), json.RawMessage(`{"command":"printf local"}`))

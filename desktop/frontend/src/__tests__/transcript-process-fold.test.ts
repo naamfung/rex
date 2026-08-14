@@ -74,7 +74,7 @@ try {
     { kind: "tool", id: "t1", name: "read_file", args: "{}", readOnly: true, status: "done", durationMs: 400 },
     { kind: "notice", id: "n1", level: "warn", text: "gateway warning" },
     { kind: "assistant", id: "a2", text: "", reasoning: "second thought", streaming: false },
-    { kind: "tool", id: "t2", name: "bash", args: "{}", readOnly: false, status: "done", durationMs: 600 },
+    { kind: "tool", id: "t2", name: "shell", args: "{}", readOnly: false, status: "done", durationMs: 600 },
     { kind: "assistant", id: "a3", text: "final answer", reasoning: "final thought", streaming: false, workDurationMs: 24_000 },
   ];
 

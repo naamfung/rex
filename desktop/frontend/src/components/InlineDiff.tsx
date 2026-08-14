@@ -3,7 +3,7 @@ import { Check, Copy, ChevronDown, ChevronRight } from "lucide-react";
 import { diffLines, type DiffRow } from "../lib/diff";
 
 // InlineDiff is a compact, expandable diff view for tool results that
-// showed a before/after pair (Edit, MultiEdit, sed-style bash). It
+// showed a before/after pair (Edit, MultiEdit, sed-style shell). It
 // renders the unified diff from lib/diff's diffLines() and folds at
 // 12 visible rows by default — clicking the row count expands the
 // full output, and the "Copy diff" button copies a plain-text unified

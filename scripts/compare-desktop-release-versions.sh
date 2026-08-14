@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/usr/bin/env shell
 set -euo pipefail
 
 # Compare two public Desktop versions in one release channel. The result is:
@@ -31,9 +31,9 @@ parse_version() {
 	local value="$1"
 	if [[ "$value" =~ $version_pattern ]]; then
 		if [ "$channel" = "stable" ]; then
-			printf '%s %s %s\n' "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" "${BASH_REMATCH[3]}"
+			printf '%s %s %s\n' "${SHELL_REMATCH[1]}" "${SHELL_REMATCH[2]}" "${SHELL_REMATCH[3]}"
 		else
-			printf '%s %s %s %s\n' "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" "${BASH_REMATCH[3]}" "${BASH_REMATCH[4]}"
+			printf '%s %s %s %s\n' "${SHELL_REMATCH[1]}" "${SHELL_REMATCH[2]}" "${SHELL_REMATCH[3]}" "${SHELL_REMATCH[4]}"
 		fi
 		return 0
 	fi

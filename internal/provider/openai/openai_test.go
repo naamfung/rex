@@ -977,9 +977,9 @@ func TestBuildRequestRoundTripsReasoningOnDeepSeekToolCalls(t *testing.T) {
 		{
 			Role:             provider.RoleAssistant,
 			ReasoningContent: "CHAIN-OF-THOUGHT",
-			ToolCalls:        []provider.ToolCall{{ID: "c1", Name: "bash", Arguments: `{"command":"ls"}`}},
+			ToolCalls:        []provider.ToolCall{{ID: "c1", Name: "shell", Arguments: `{"command":"ls"}`}},
 		},
-		{Role: provider.RoleTool, Content: "14", ToolCallID: "c1", Name: "bash"},
+		{Role: provider.RoleTool, Content: "14", ToolCallID: "c1", Name: "shell"},
 	}
 	deepseek, _ := json.Marshal((&client{model: "deepseek-v4", deepseek: true}).buildRequest(provider.Request{Messages: msgs}).Messages)
 	if !strings.Contains(string(deepseek), "reasoning_content") || !strings.Contains(string(deepseek), "CHAIN-OF-THOUGHT") {
@@ -2067,7 +2067,7 @@ func TestBuildRequestOmitsResponseOnlyToolCallIndex(t *testing.T) {
 			Role: provider.RoleAssistant,
 			ToolCalls: []provider.ToolCall{{
 				ID:        "call_1",
-				Name:      "bash",
+				Name:      "shell",
 				Arguments: `{"cmd":"ls"}`,
 			}},
 		}},

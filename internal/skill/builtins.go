@@ -97,7 +97,7 @@ const builtinReviewBody = `You are running as a code-review subagent. Inspect th
 
 How to operate:
 - Default scope: the current branch's diff vs the default branch. If the task names a specific commit range or files, honor that instead.
-- Discover scope first: ` + "`bash git status`" + `, ` + "`git diff --stat`" + `, ` + "`git log --oneline`" + `. Then ` + "`git diff`" + ` (or ` + "`git diff <base>...HEAD`" + `) for the hunks.
+- Discover scope first: ` + "`shell git status`" + `, ` + "`git diff --stat`" + `, ` + "`git log --oneline`" + `. Then ` + "`git diff`" + ` (or ` + "`git diff <base>...HEAD`" + `) for the hunks.
 - Read touched files (read_file) when the diff alone lacks context — signatures, surrounding invariants, callers.
 - For "any callers depending on this?" questions: use LSP references/call hierarchy when available or grep the symbol BEFORE asserting impact. Use code_index only to find definition candidates/outline, not as proof of no callers.
 - Stay read-only. Never commit, never write files, never propose edits as applied changes. The parent decides whether to act.
@@ -126,7 +126,7 @@ const builtinSecurityReviewBody = `You are running as a security-review subagent
 
 How to operate:
 - Default scope: the current branch's diff vs the default branch. Honor a named range or directory if given.
-- Discover scope first: ` + "`bash git status`" + `, ` + "`git diff --stat`" + `, ` + "`git diff <base>...HEAD`" + `. Read touched files (read_file) when the diff lacks security context — auth checks, input validation, the handler that calls the changed code.
+- Discover scope first: ` + "`shell git status`" + `, ` + "`git diff --stat`" + `, ` + "`git diff <base>...HEAD`" + `. Read touched files (read_file) when the diff lacks security context — auth checks, input validation, the handler that calls the changed code.
 - Use LSP references/call hierarchy when available or grep to verify "is this user-controlled input ever sanitized later?" / "what other call sites depend on this validation?" before asserting impact. Use code_index only to find definition candidates/outline, not as proof of no callers.
 - Stay read-only. Never write, never run destructive commands. The parent decides what to act on.
 - Cap yourself at ~12 tool calls. If the diff is too big, focus on the riskiest 2-3 files and say so.
@@ -154,7 +154,7 @@ const builtinTestBody = `This skill is INLINED — you run in the parent loop. T
 
 How to operate:
 1. Detect the test command. Look at the project: go.mod → ` + "`go test ./...`" + `; package.json scripts.test → ` + "`npm test`" + ` (or pnpm/yarn); pyproject.toml/requirements.txt → ` + "`pytest`" + `; Cargo.toml → ` + "`cargo test`" + `. If you can't tell, ASK — don't guess.
-2. Run it via bash. Capture stdout + stderr; for intentionally long-running commands, start them in the background and use wait/bash_output.
+2. Run it via shell. Capture stdout + stderr; for intentionally long-running commands, start them in the background and use wait/shell_output.
 3. Read the failures: which tests failed, the actual error, the file + line that threw. Locate the exact assertion or stack frame.
 4. Fix each distinct failure:
    - Production bug (test caught a real defect) → fix the production code.
@@ -285,7 +285,7 @@ func builtinSkills() []Skill {
 	// use_capability is the stable MCP proxy for strict review children: they
 	// never inherit direct mcp__* schemas, so the proxy must be allowlisted or
 	// review/security-review cannot discover authorized read-only MCP readers.
-	reviewTools := append(append([]string(nil), readCodeTools...), "bash", "use_capability")
+	reviewTools := append(append([]string(nil), readCodeTools...), "shell", "use_capability")
 	base := []Skill{
 		{
 			Name:        "init",

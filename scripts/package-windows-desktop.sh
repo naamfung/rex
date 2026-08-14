@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/usr/bin/env shell
 # Rebuild the Windows portable archive and NSIS installer from one canonical
 # payload directory. The release workflow calls this once with unsigned files
 # after compilation, then again with Authenticode-signed files returned by

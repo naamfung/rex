@@ -58,7 +58,7 @@ func TestGoBuildAlwaysCountsAsMutation(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !ToolCallMutates("bash", args, false) {
+		if !ToolCallMutates("shell", args, false) {
 			t.Errorf("%q must be classified as a mutation", command)
 		}
 	}
@@ -82,7 +82,7 @@ func TestTSCVerificationRequiresExplicitNoEmit(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if ToolCallMutates("bash", args, false) {
+		if ToolCallMutates("shell", args, false) {
 			t.Errorf("%q should remain a non-mutating verification", command)
 		}
 	}
@@ -122,7 +122,7 @@ func TestTSCVerificationRequiresExplicitNoEmit(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !ToolCallMutates("bash", args, false) {
+		if !ToolCallMutates("shell", args, false) {
 			t.Errorf("%q must fail closed as a mutation", command)
 		}
 	}
@@ -145,7 +145,7 @@ func TestPythonCompileallAlwaysCountsAsMutation(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !ToolCallMutates("bash", args, false) {
+		if !ToolCallMutates("shell", args, false) {
 			t.Errorf("%q writes bytecode and must be classified as a mutation", command)
 		}
 	}
@@ -175,7 +175,7 @@ func TestNpxVerificationUsesSafeKnownRunners(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if ToolCallMutates("bash", args, false) {
+		if ToolCallMutates("shell", args, false) {
 			t.Errorf("%q should remain non-mutating verification", command)
 		}
 	}
@@ -211,7 +211,7 @@ func TestNpxVerificationUsesSafeKnownRunners(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !ToolCallMutates("bash", args, false) {
+		if !ToolCallMutates("shell", args, false) {
 			t.Errorf("%q must remain a mutation", command)
 		}
 	}

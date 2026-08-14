@@ -29,8 +29,8 @@ evidence. State any unverified result or assumption explicitly.
 </delivery-profile>`
 
 var tokenEconomyCoreBuiltins = []string{
-	"bash",
-	"bash_output",
+	"shell",
+	"shell_output",
 	"edit_file",
 	"kill_shell",
 	"read_file",

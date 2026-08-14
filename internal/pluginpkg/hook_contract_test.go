@@ -53,7 +53,7 @@ func TestHookJSONRoundTripPreservesExplicitEmptyArgs(t *testing.T) {
 }
 
 func TestHookJSONRoundTripKeepsShellFormWithoutArgs(t *testing.T) {
-	before := Hook{Command: "echo ok && echo done", ShellCommand: true, Shell: "bash"}
+	before := Hook{Command: "echo ok && echo done", ShellCommand: true, Shell: "shell"}
 	body, err := json.Marshal(before)
 	if err != nil {
 		t.Fatal(err)
@@ -65,7 +65,7 @@ func TestHookJSONRoundTripKeepsShellFormWithoutArgs(t *testing.T) {
 	if err := json.Unmarshal(body, &after); err != nil {
 		t.Fatal(err)
 	}
-	if after.ArgsSet || after.Args != nil || after.Shell != "bash" {
+	if after.ArgsSet || after.Args != nil || after.Shell != "shell" {
 		t.Fatalf("round-tripped shell hook = %#v", after)
 	}
 }
@@ -75,7 +75,7 @@ func TestNormalizeHooksExecutionContractMatrix(t *testing.T) {
 		" SessionStart ": {
 			{Command: "  echo legacy  "},
 			{Command: "  echo shell  ", Shell: " PoWeRsHeLl "},
-			{Command: "bin/check", Args: []string{}, ArgsSet: true, Shell: "BASH"},
+			{Command: "bin/check", Args: []string{}, ArgsSet: true, Shell: "SHELL"},
 			{ContextFile: "  CLAUDE.md  "},
 			{Command: "   "},
 		},
@@ -90,7 +90,7 @@ func TestNormalizeHooksExecutionContractMatrix(t *testing.T) {
 	if hooks[1].Command != "echo shell" || hooks[1].Shell != "powershell" || !hooks[1].ShellCommand {
 		t.Fatalf("shell hook normalization = %#v", hooks[1])
 	}
-	if !hooks[2].ArgsSet || hooks[2].ShellCommand || hooks[2].Shell != "bash" {
+	if !hooks[2].ArgsSet || hooks[2].ShellCommand || hooks[2].Shell != "shell" {
 		t.Fatalf("exec hook did not take precedence over shell: %#v", hooks[2])
 	}
 	if hooks[3].ContextFile != "CLAUDE.md" {
@@ -99,7 +99,7 @@ func TestNormalizeHooksExecutionContractMatrix(t *testing.T) {
 }
 
 func TestValidHookShellMatrix(t *testing.T) {
-	for _, shell := range []string{"", "auto", "AUTO", "bash", "powershell", "pwsh", "cmd", " CMD "} {
+	for _, shell := range []string{"", "auto", "AUTO", "shell", "powershell", "pwsh", "cmd", " CMD "} {
 		if !validHookShell(shell) {
 			t.Errorf("validHookShell(%q) = false", shell)
 		}

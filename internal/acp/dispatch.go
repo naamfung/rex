@@ -299,7 +299,7 @@ func (s *updateSink) requestPermission(ctx context.Context, a event.Approval) {
 }
 
 // permissionMeta carries Rex-owned structured data that an ACP supervisor
-// may trust independently from model-supplied rawInput. A foreground bash call
+// may trust independently from model-supplied rawInput. A foreground shell call
 // receives argv only when the command is a single static command: shell
 // expansion, control operators, redirects, assignments, and background jobs all
 // fail closed and remain interactive.
@@ -313,7 +313,7 @@ func (s *updateSink) permissionMeta(a event.Approval) map[string]any {
 	if reason := strings.TrimSpace(a.Reason); reason != "" {
 		rex["reason"] = reason
 	}
-	if a.Tool == "bash" && strings.TrimSpace(s.cwd) != "" {
+	if a.Tool == "shell" && strings.TrimSpace(s.cwd) != "" {
 		var input struct {
 			Command                     string `json:"command"`
 			RunInBackground             bool   `json:"run_in_background"`
@@ -483,7 +483,7 @@ func toolKindFor(name string) string {
 		return "search"
 	case "edit_file", "move_file", "multiedit", "write_file":
 		return "edit"
-	case "bash":
+	case "shell":
 		return "execute"
 	case control.SandboxEscapeApprovalTool:
 		return "execute"
@@ -496,7 +496,7 @@ func toolKindFor(name string) string {
 		return "edit"
 	case strings.Contains(n, "read") || strings.Contains(n, "cat") || strings.Contains(n, "view"):
 		return "read"
-	case strings.Contains(n, "bash") || strings.Contains(n, "exec") || strings.Contains(n, "shell") || strings.Contains(n, "run"):
+	case strings.Contains(n, "shell") || strings.Contains(n, "exec") || strings.Contains(n, "shell") || strings.Contains(n, "run"):
 		return "execute"
 	default:
 		return "other"

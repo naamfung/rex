@@ -80,20 +80,20 @@ type SessionsReport struct {
 }
 
 type SandboxReport struct {
-	Bash       string   `json:"bash"`
+	Shell       string   `json:"shell"`
 	Network    bool     `json:"network"`
 	WriteRoots []string `json:"write_roots,omitempty"`
 	// Available is whether an OS sandbox actually backs an "enforce" request on
 	// this host (Seatbelt or bubblewrap). Without it
-	// "enforce" refuses bash execution instead of running unconfined.
+	// "enforce" refuses shell execution instead of running unconfined.
 	Available bool `json:"available"`
-	// Shell is the interpreter the bash tool resolved (kind and path).
+	// Shell is the interpreter the shell tool resolved (kind and path).
 	Shell string `json:"shell,omitempty"`
-	// BashConfigIgnored is set when the config file requests bash = "enforce"
+	// ShellConfigIgnored is set when the config file requests shell = "enforce"
 	// but the platform force-resolves it to "off" (Windows, where the native
-	// backend is unsupported) — the one case where Bash silently disagrees with
+	// backend is unsupported) — the one case where Shell silently disagrees with
 	// what the user wrote.
-	BashConfigIgnored bool `json:"bash_config_ignored,omitempty"`
+	ShellConfigIgnored bool `json:"shell_config_ignored,omitempty"`
 }
 
 type NetworkReport struct {
@@ -124,7 +124,7 @@ func Collect(opts Options) Report {
 	sourcePath := config.SourcePath()
 	// Settings UIs and `rex config` edit the user-level config, but a
 	// project rex.toml outranks it. Users who toggle the sandbox off in
-	// Settings while the project file pins [sandbox] read the no-op as "bash is
+	// Settings while the project file pins [sandbox] read the no-op as "shell is
 	// broken" (#5961, #6046) — surface the layering explicitly.
 	if sourcePath != "" && filepath.Base(sourcePath) == "rex.toml" {
 		if raw, err := fileencoding.ReadFileUTF8(sourcePath); err == nil && tomlHasSandboxTable(raw) {
@@ -141,12 +141,12 @@ func Collect(opts Options) Report {
 		}
 	}
 	// A config that says enforce while the platform force-resolves it to off is
-	// the one case where bash behavior silently disagrees with the file the user
-	// edited (Windows has no OS-level Bash backend) — say it
+	// the one case where shell behavior silently disagrees with the file the user
+	// edited (Windows has no OS-level Shell backend) — say it
 	// out loud instead of leaving it to be discovered from unconfined commands.
-	bashConfigIgnored := strings.TrimSpace(cfg.Sandbox.Bash) == "enforce" && cfg.BashMode() == "off"
-	if bashConfigIgnored {
-		warnings = append(warnings, `config requests [sandbox] bash = "enforce", but Windows does not provide an OS-level Bash sandbox; the setting is fixed to "off" and bash runs unconfined`)
+	shellConfigIgnored := strings.TrimSpace(cfg.Sandbox.Shell) == "enforce" && cfg.ShellMode() == "off"
+	if shellConfigIgnored {
+		warnings = append(warnings, `config requests [sandbox] shell = "enforce", but Windows does not provide an OS-level Shell sandbox; the setting is fixed to "off" and shell runs unconfined`)
 	}
 	report := Report{
 		Version: opts.Version,
@@ -164,12 +164,12 @@ func Collect(opts Options) Report {
 		},
 		Sessions: collectSessions(config.SessionDir()),
 		Sandbox: SandboxReport{
-			Bash:              cfg.BashMode(),
+			Shell:              cfg.ShellMode(),
 			Network:           cfg.Sandbox.Network,
 			WriteRoots:        redactHomeAll(cfg.WriteRoots()),
 			Available:         sandbox.Available(),
 			Shell:             resolvedShellSummary(cfg),
-			BashConfigIgnored: bashConfigIgnored,
+			ShellConfigIgnored: shellConfigIgnored,
 		},
 		Network: NetworkReport{
 			ProxyMode: cfg.NetworkProxyMode(),
@@ -274,14 +274,14 @@ func RenderText(r Report) string {
 	}
 
 	fmt.Fprintf(&b, "\nsandbox\n")
-	bashLine := r.Sandbox.Bash
-	if r.Sandbox.Bash == "enforce" && !r.Sandbox.Available {
-		bashLine += " (unavailable: no OS sandbox on this host; bash execution is refused. " + sandbox.UnavailableRemediation() + ")"
+	shellLine := r.Sandbox.Shell
+	if r.Sandbox.Shell == "enforce" && !r.Sandbox.Available {
+		shellLine += " (unavailable: no OS sandbox on this host; shell execution is refused. " + sandbox.UnavailableRemediation() + ")"
 	}
-	if r.Sandbox.BashConfigIgnored {
-		bashLine += ` (config requests "enforce", ignored: Windows has no OS-level Bash sandbox and fixes this setting to "off")`
+	if r.Sandbox.ShellConfigIgnored {
+		shellLine += ` (config requests "enforce", ignored: Windows has no OS-level Shell sandbox and fixes this setting to "off")`
 	}
-	fmt.Fprintf(&b, "  bash         %s\n", bashLine)
+	fmt.Fprintf(&b, "  shell         %s\n", shellLine)
 	if r.Sandbox.Shell != "" {
 		fmt.Fprintf(&b, "  shell        %s\n", r.Sandbox.Shell)
 	}
@@ -387,8 +387,8 @@ func redactHomeAll(paths []string) []string {
 	return out
 }
 
-// resolvedShellSummary reports which interpreter the bash tool would run
-// commands under, e.g. "bash (~/bin/bash)" or "powershell (C:\...\pwsh.exe)".
+// resolvedShellSummary reports which interpreter the shell tool would run
+// commands under, e.g. "shell (~/bin/bash)" or "powershell (C:\...\pwsh.exe)".
 func resolvedShellSummary(cfg *config.Config) string {
 	sh := sandbox.ResolveShell(cfg.Tools.Shell.Prefer, cfg.Tools.Shell.Path, io.Discard)
 	if sh.Path == "" {

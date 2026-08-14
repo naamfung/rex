@@ -278,7 +278,7 @@ func (a *App) DeleteSubagentProfile(name, scope string) error {
 // A try run is deliberately READ-ONLY regardless of the profile's tool scope:
 // it is a settings-page preview, not a real work session, and it has no UI to
 // answer approval prompts. ReadOnlySubagentToolRegistry strips writer tools
-// and wraps bash in the permission-classified read-only command policy; the confined reader/
+// and wraps shell in the permission-classified read-only command policy; the confined reader/
 // search/fetch instances below enforce the same workspace boundaries the real
 // boot path installs (boot.go addBuiltins), and the headless permission gate
 // applies the user's configured deny rules.
@@ -362,7 +362,7 @@ func (a *App) TrySubagentProfile(input SubagentProfileInput, task string) (strin
 	// The headless gate enforces the user's configured permission rules. A
 	// subagent has no UI to answer an Ask decision, so deny and ask both block.
 	policy := permission.New(cfg.Permissions.Mode, cfg.Permissions.Allow, cfg.Permissions.Ask, cfg.Permissions.Deny).
-		WithAllowDynamicBashFallback(cfg.Permissions.AllowDynamicBash)
+		WithAllowDynamicShellFallback(cfg.Permissions.AllowDynamicShell)
 
 	result, err := agent.RunReadOnlySubAgentWithSession(runCtx, prov, reg, agent.NewSession(prompt), task, agent.Options{
 		MaxSteps:      12,
@@ -408,8 +408,8 @@ func (a *App) CancelTrySubagentProfile() {
 func trySubagentToolRegistry(cfg *config.Config, root string, allowedTools []string) *tool.Registry {
 	writeRoots := cfg.WriteRootsForRoot(root)
 	forbidReadRoots := boot.RuntimeForbidReadRoots(cfg, root)
-	bashSpec := sandbox.Spec{
-		Mode:            cfg.BashMode(),
+	shellSpec := sandbox.Spec{
+		Mode:            cfg.ShellMode(),
 		WriteRoots:      writeRoots,
 		ForbidReadRoots: forbidReadRoots,
 		Network:         cfg.Sandbox.Network,
@@ -418,8 +418,8 @@ func trySubagentToolRegistry(cfg *config.Config, root string, allowedTools []str
 		Dir:             root,
 		WriteRoots:      writeRoots,
 		ForbidReadRoots: forbidReadRoots,
-		Bash:            bashSpec,
-		BashTimeout:     time.Duration(cfg.BashTimeoutSeconds()) * time.Second,
+		Shell:            shellSpec,
+		ShellTimeout:     time.Duration(cfg.ShellTimeoutSeconds()) * time.Second,
 		Search:          builtin.ResolveSearch(cfg.Tools.Search.Engine, cfg.Tools.Search.RgPath, io.Discard),
 		ProxySpec:       cfg.NetworkProxySpec(),
 		ReadPaths:       builtin.NewPathResolver(),
@@ -432,6 +432,6 @@ func trySubagentToolRegistry(cfg *config.Config, root string, allowedTools []str
 	}
 	// ReadOnlySubagentToolRegistry treats an empty allowedTools as "all" (the
 	// "default all permissions" tool-scope option) and then keeps only
-	// read-only tools plus policy-wrapped bash.
+	// read-only tools plus policy-wrapped shell.
 	return agent.ReadOnlySubagentToolRegistry(parentReg, allowedTools)
 }

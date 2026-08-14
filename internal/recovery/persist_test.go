@@ -49,7 +49,7 @@ func TestTaskScopePersistenceIsBackwardCompatible(t *testing.T) {
 }
 
 func TestFailureClassPersistenceIsBackwardCompatible(t *testing.T) {
-	const oldJSON = `{"tasks":{"root":{"phase":"diagnosing","last_failure":{"tool":"bash","err_summary":"command timed out"}}}}`
+	const oldJSON = `{"tasks":{"root":{"phase":"diagnosing","last_failure":{"tool":"shell","err_summary":"command timed out"}}}}`
 	var old Snapshot
 	if err := json.Unmarshal([]byte(oldJSON), &old); err != nil {
 		t.Fatalf("decode old snapshot: %v", err)
@@ -62,7 +62,7 @@ func TestFailureClassPersistenceIsBackwardCompatible(t *testing.T) {
 		"root": {
 			Phase: PhaseDiagnosing,
 			LastFailure: &FailureEvent{
-				Class: FailureClassTransient, Tool: "bash", ErrSummary: "command timed out",
+				Class: FailureClassTransient, Tool: "shell", ErrSummary: "command timed out",
 			},
 		},
 	}})
@@ -80,7 +80,7 @@ func TestFailureClassPersistenceIsBackwardCompatible(t *testing.T) {
 	if err := json.Unmarshal(newJSON, &legacy); err != nil {
 		t.Fatalf("legacy reader rejected failure class: %v", err)
 	}
-	if got := legacy.Tasks["root"].LastFailure.Tool; got != "bash" {
+	if got := legacy.Tasks["root"].LastFailure.Tool; got != "shell" {
 		t.Fatalf("legacy reader lost known failure fields: %q", got)
 	}
 }

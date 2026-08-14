@@ -113,7 +113,7 @@ func reviewCommand(args []string) int {
 
 func buildReviewSubagentRegistry(reviewSk skill.Skill, cfg *config.Config, root string) *tool.Registry {
 	// The shared helper strips subagent-unavailable background capabilities while
-	// preserving foreground bash. This direct CLI path does not go through boot,
+	// preserving foreground shell. This direct CLI path does not go through boot,
 	// so it first builds the small parent set from the review skill allow-list.
 	parentReg := tool.NewRegistry()
 	for _, name := range reviewSk.AllowedTools {
@@ -123,23 +123,23 @@ func buildReviewSubagentRegistry(reviewSk skill.Skill, cfg *config.Config, root 
 	}
 	// Replace the unconfined init-time defaults with confined instances,
 	// mirroring boot's addBuiltins: readers/search bound to the configured
-	// forbid-read roots, bash to the OS sandbox spec plus the session-data
+	// forbid-read roots, shell to the OS sandbox spec plus the session-data
 	// guard. The zero-value tools registered at init honor none of the user's
 	// [sandbox] config, so `rex review` previously read forbid_read
 	// paths a normal session would refuse.
 	writeRoots := cfg.WriteRootsForRoot(root)
 	forbidReadRoots := boot.RuntimeForbidReadRoots(cfg, root)
 	guard := builtin.NewSessionDataGuard(config.MemoryUserDir(), cfg.AllowWriteRoots())
-	bashSpec := sandbox.Spec{
-		Mode:            cfg.BashMode(),
+	shellSpec := sandbox.Spec{
+		Mode:            cfg.ShellMode(),
 		WriteRoots:      writeRoots,
 		ForbidReadRoots: forbidReadRoots,
 		Network:         cfg.Sandbox.Network,
 	}
 	searchSpec := builtin.ResolveSearch(cfg.Tools.Search.Engine, cfg.Tools.Search.RgPath, os.Stderr)
 	confined := append(builtin.ConfineReaders(forbidReadRoots),
-		builtin.ConfineBash(bashSpec, guard),
-		builtin.ConfineSearch(searchSpec, bashSpec, forbidReadRoots))
+		builtin.ConfineShell(shellSpec, guard),
+		builtin.ConfineSearch(searchSpec, shellSpec, forbidReadRoots))
 	for _, tl := range confined {
 		if _, ok := parentReg.Get(tl.Name()); ok {
 			parentReg.Add(tl)
@@ -147,7 +147,7 @@ func buildReviewSubagentRegistry(reviewSk skill.Skill, cfg *config.Config, root 
 	}
 	if reviewSk.ReadOnly {
 		// The built-in review skill declares read-only; enforce it here exactly
-		// like the in-session runner does (writer tools stripped, bash under the
+		// like the in-session runner does (writer tools stripped, shell under the
 		// permission-classified read-only policy) so `rex review` is not a
 		// writable backdoor.
 		return agent.ReadOnlySubagentToolRegistry(parentReg, reviewSk.AllowedTools)

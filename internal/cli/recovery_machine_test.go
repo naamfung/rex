@@ -21,7 +21,7 @@ func TestSessionMachineRecoveryIsContentFree(t *testing.T) {
 		t.Fatalf("mark in-flight: %v", err)
 	}
 	if err := recovery.SaveSnapshot(path, recovery.Snapshot{Tasks: map[string]*recovery.TaskState{
-		"task": {Phase: recovery.PhaseAwaitingDecision, Pending: &recovery.PendingProposal{Tool: "bash", Subject: "PRIVATE SUBJECT", Args: []byte(`{"secret":"PRIVATE"}`)}},
+		"task": {Phase: recovery.PhaseAwaitingDecision, Pending: &recovery.PendingProposal{Tool: "shell", Subject: "PRIVATE SUBJECT", Args: []byte(`{"secret":"PRIVATE"}`)}},
 	}}); err != nil {
 		t.Fatalf("save recovery: %v", err)
 	}

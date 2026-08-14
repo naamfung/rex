@@ -30,13 +30,13 @@ func (g *stubGate) Check(ctx context.Context, toolName string, args json.RawMess
 // allowed tool runs normally.
 func TestGateBlocksDeniedCall(t *testing.T) {
 	reg := tool.NewRegistry()
-	reg.Add(fakeTool{name: "bash", readOnly: false})
+	reg.Add(fakeTool{name: "shell", readOnly: false})
 	reg.Add(fakeTool{name: "read_file", readOnly: true})
 
-	g := &stubGate{deny: map[string]bool{"bash": true}}
+	g := &stubGate{deny: map[string]bool{"shell": true}}
 	a := New(nil, reg, NewSession(""), Options{Gate: g}, event.Discard)
 
-	blocked := a.executeOne(context.Background(), provider.ToolCall{Name: "bash", Arguments: `{"command":"rm -rf /"}`})
+	blocked := a.executeOne(context.Background(), provider.ToolCall{Name: "shell", Arguments: `{"command":"rm -rf /"}`})
 	if !strings.HasPrefix(blocked.output, "blocked:") {
 		t.Errorf("denied call result = %q, want a 'blocked:' result", blocked.output)
 	}

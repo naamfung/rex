@@ -180,9 +180,9 @@ func TestHistoryMessagesPreserveToolDetails(t *testing.T) {
 	got := historyMessages([]provider.Message{
 		{Role: provider.RoleUser, Content: "run command"},
 		{Role: provider.RoleAssistant, Content: "checking", ReasoningContent: "think", ToolCalls: []provider.ToolCall{{
-			ID: "call_1", Name: "bash", Arguments: `{"command":"pwd"}`,
+			ID: "call_1", Name: "shell", Arguments: `{"command":"pwd"}`,
 		}}},
-		{Role: provider.RoleTool, Name: "bash", ToolCallID: "call_1", Content: "/tmp/project\n"},
+		{Role: provider.RoleTool, Name: "shell", ToolCallID: "call_1", Content: "/tmp/project\n"},
 	})
 
 	if len(got) != 3 {
@@ -191,10 +191,10 @@ func TestHistoryMessagesPreserveToolDetails(t *testing.T) {
 	if got[1].Reasoning != "think" {
 		t.Fatalf("assistant reasoning = %q, want think", got[1].Reasoning)
 	}
-	if len(got[1].ToolCalls) != 1 || got[1].ToolCalls[0].ID != "call_1" || got[1].ToolCalls[0].Name != "bash" || got[1].ToolCalls[0].Arguments != `{"command":"pwd"}` {
+	if len(got[1].ToolCalls) != 1 || got[1].ToolCalls[0].ID != "call_1" || got[1].ToolCalls[0].Name != "shell" || got[1].ToolCalls[0].Arguments != `{"command":"pwd"}` {
 		t.Fatalf("assistant tool calls not preserved: %+v", got[1].ToolCalls)
 	}
-	if got[2].ToolCallID != "call_1" || got[2].ToolName != "bash" || got[2].Content != "/tmp/project\n" {
+	if got[2].ToolCallID != "call_1" || got[2].ToolName != "shell" || got[2].Content != "/tmp/project\n" {
 		t.Fatalf("tool result details not preserved: %+v", got[2])
 	}
 }
@@ -690,7 +690,7 @@ func TestDeleteSessionRequiresSessionNameInsideSessionDir(t *testing.T) {
 	if err := os.MkdirAll(oldJobsDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(oldJobsDir, "bash-1.log"), []byte("output"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(oldJobsDir, "shell-1.log"), []byte("output"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	sibling := dir + "-other"

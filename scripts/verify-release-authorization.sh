@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/usr/bin/env shell
 # Verify the non-forgeable GitHub context behind an orchestrated stable release.
 # Inputs arrive through environment variables so workflow expressions never
 # become shell source.

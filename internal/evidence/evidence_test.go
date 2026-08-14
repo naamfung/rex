@@ -11,23 +11,23 @@ import (
 func TestLedgerRecordsSuccessAndFailureReceipts(t *testing.T) {
 	ledger := NewLedger()
 	ledger.Record(Receipt{
-		ToolName: "bash",
+		ToolName: "shell",
 		Args:     json.RawMessage(`{"command":"go test ./..."}`),
 		Success:  true,
 		Command:  "go test ./...",
 	})
 	ledger.Record(Receipt{
-		ToolName: "bash",
+		ToolName: "shell",
 		Args:     json.RawMessage(`{"command":"go test ./internal/..."}`),
 		Success:  false,
 		Command:  "go test ./internal/...",
 	})
 
 	if !ledger.HasSuccessfulCommand("go test ./...") {
-		t.Fatal("successful bash command should verify")
+		t.Fatal("successful shell command should verify")
 	}
 	if ledger.HasSuccessfulCommand("go test ./internal/...") {
-		t.Fatal("failed bash command must not verify")
+		t.Fatal("failed shell command must not verify")
 	}
 }
 
@@ -99,7 +99,7 @@ func TestLedgerHasWriteOrCommandSince(t *testing.T) {
 	ledger := NewLedger()
 	ledger.Record(Receipt{ToolName: "todo_write", Success: true, Todos: []TodoItem{{Content: "edit", Status: "in_progress"}}})
 	ledger.Record(Receipt{ToolName: "write_file", Success: true, Write: true, Paths: []string{"a.go"}})
-	ledger.Record(Receipt{ToolName: "bash", Success: false, Command: "go test ./..."})
+	ledger.Record(Receipt{ToolName: "shell", Success: false, Command: "go test ./..."})
 	ledger.Record(Receipt{ToolName: "complete_step", Success: true, Step: "edit"})
 
 	if got := ledger.Len(); got != 4 {
@@ -114,7 +114,7 @@ func TestLedgerHasWriteOrCommandSince(t *testing.T) {
 	if ledger.HasWriteOrCommandSince(2) {
 		t.Fatal("failed command and bookkeeping receipts must not count as progress")
 	}
-	ledger.Record(Receipt{ToolName: "bash", Success: true, Command: "go test ./..."})
+	ledger.Record(Receipt{ToolName: "shell", Success: true, Command: "go test ./..."})
 	if !ledger.HasWriteOrCommandSince(2) {
 		t.Fatal("successful command receipt after index should count as progress")
 	}
@@ -168,9 +168,9 @@ func TestLedgerReportsAnchorRefreshReadsAfterWrites(t *testing.T) {
 
 func TestLedgerReportsFinalReadinessReceiptsAfterWriter(t *testing.T) {
 	ledger := NewLedger()
-	ledger.Record(Receipt{ToolName: "bash", Success: true, Command: "go test ./..."})
+	ledger.Record(Receipt{ToolName: "shell", Success: true, Command: "go test ./..."})
 	ledger.Record(Receipt{ToolName: "write_file", Success: true, Paths: []string{"changed.go"}, Write: true})
-	ledger.Record(Receipt{ToolName: "bash", Success: false, Command: "git diff --check"})
+	ledger.Record(Receipt{ToolName: "shell", Success: false, Command: "git diff --check"})
 	ledger.Record(Receipt{ToolName: "todo_write", Success: true, Todos: []TodoItem{{Content: "Edit code", Status: "in_progress"}}})
 
 	writer, ok := ledger.LatestSuccessfulWriterIndex()
@@ -190,7 +190,7 @@ func TestLedgerReportsFinalReadinessReceiptsAfterWriter(t *testing.T) {
 		t.Fatal("successful todo_write receipt should be reported")
 	}
 
-	ledger.Record(Receipt{ToolName: "bash", Success: true, Command: "git diff --check"})
+	ledger.Record(Receipt{ToolName: "shell", Success: true, Command: "git diff --check"})
 	ledger.Record(Receipt{ToolName: "complete_step", Success: true, Step: "Edit code"})
 	if !ledger.HasSuccessfulCommandAfter("git diff --check", writer) {
 		t.Fatal("command after latest writer should satisfy final readiness")
@@ -202,7 +202,7 @@ func TestLedgerReportsFinalReadinessReceiptsAfterWriter(t *testing.T) {
 
 func TestLedgerResetClearsTurnReceipts(t *testing.T) {
 	ledger := NewLedger()
-	ledger.Record(Receipt{ToolName: "bash", Success: true, Command: "go test ./..."})
+	ledger.Record(Receipt{ToolName: "shell", Success: true, Command: "go test ./..."})
 
 	ledger.Reset()
 
@@ -225,12 +225,12 @@ func TestContextCarriesLedger(t *testing.T) {
 }
 
 func TestReceiptFromToolCallExtractsEvidenceFields(t *testing.T) {
-	bash := ReceiptFromToolCall("bash", json.RawMessage(`{"command":"git diff --check"}`), true, false)
-	if bash.Command != "git diff --check" {
-		t.Fatalf("bash command = %q", bash.Command)
+	shell := ReceiptFromToolCall("shell", json.RawMessage(`{"command":"git diff --check"}`), true, false)
+	if shell.Command != "git diff --check" {
+		t.Fatalf("shell command = %q", shell.Command)
 	}
-	if bash.Write {
-		t.Fatal("bash should not be treated as a verified file writer")
+	if shell.Write {
+		t.Fatal("shell should not be treated as a verified file writer")
 	}
 
 	write := ReceiptFromToolCall("write_file", json.RawMessage(`{"path":"internal/evidence/evidence.go","content":"x"}`), true, false)
@@ -851,7 +851,7 @@ func TestSuccessfulProgressSignaturesIgnoreExactRepeatsAndBookkeeping(t *testing
 	ledger.Record(read)
 	ledger.Record(ReceiptFromToolCall("todo_write", json.RawMessage(`{"todos":[]}`), true, true))
 	ledger.Record(ReceiptFromToolCall("edit_file", json.RawMessage(`{"path":"a.go","old_string":"a","new_string":"b"}`), true, false))
-	ledger.Record(ReceiptFromToolCall("bash", json.RawMessage(`{"command":"go test ./..."}`), true, false))
+	ledger.Record(ReceiptFromToolCall("shell", json.RawMessage(`{"command":"go test ./..."}`), true, false))
 
 	sigs := ledger.SuccessfulProgressSignaturesSince(0)
 	if len(sigs) != 4 {
@@ -919,34 +919,34 @@ func TestToolCallMutatesForDeliveryProfile(t *testing.T) {
 		{name: "review meta", toolName: "review", args: `{"task":"review changes"}`},
 		{name: "security_review meta", toolName: "security_review", args: `{"task":"security"}`},
 		{name: "use_capability meta", toolName: "use_capability", args: `{"action":"inspect","capability_id":"mcp-server:github"}`},
-		{name: "test command", toolName: "bash", args: `{"command":"go test ./..."}`},
-		{name: "npx vitest pipeline", toolName: "bash", args: `{"command":"npx vitest run src/lib/foo.test.ts 2>&1 | tail -40"}`},
-		{name: "node syntax check", toolName: "bash", args: `{"command":"node --check app.js"}`},
-		{name: "node syntax check pipeline", toolName: "bash", args: `{"command":"tail -n +2 app.html | head -n 20 | node --check"}`},
-		{name: "node eval stays opaque", toolName: "bash", args: `{"command":"node -e 'console.log(1)'"}`, want: true},
-		{name: "node conditions flag stays opaque", toolName: "bash", args: `{"command":"node -C production server.js"}`, want: true},
-		{name: "node test runner", toolName: "bash", args: `{"command":"node --test"}`},
-		{name: "node test snapshot update stays opaque", toolName: "bash", args: `{"command":"node --test --test-update-snapshots"}`, want: true},
-		{name: "node test reporter file stays opaque", toolName: "bash", args: `{"command":"node --test --test-reporter=junit --test-reporter-destination=result.txt"}`, want: true},
-		{name: "node test rerun state stays opaque", toolName: "bash", args: `{"command":"node --test --test-rerun-failures=state.json"}`, want: true},
-		{name: "node test cpu profile stays opaque", toolName: "bash", args: `{"command":"node --test --cpu-prof"}`, want: true},
-		{name: "diff review", toolName: "bash", args: `{"command":"git diff --check"}`},
-		{name: "PowerShell network probe does not write workspace", toolName: "bash", args: `{"command":"Test-NetConnection -ComputerName example.com -Port 443"}`},
-		{name: "formatter write", toolName: "bash", args: `{"command":"gofmt -w internal/a.go"}`, want: true},
-		{name: "file redirect", toolName: "bash", args: `{"command":"printf x > generated.txt"}`, want: true},
-		{name: "compound verification", toolName: "bash", args: `{"command":"go test ./... 2>&1 | tail -20"}`},
-		{name: "pytest snapshot update stays opaque", toolName: "bash", args: `{"command":"pytest --snapshot-update"}`, want: true},
-		{name: "pytest junitxml report stays opaque", toolName: "bash", args: `{"command":"pytest --junitxml=report.xml"}`, want: true},
-		{name: "gotestsum junitfile stays opaque", toolName: "bash", args: `{"command":"gotestsum --junitfile out.xml ./..."}`, want: true},
-		{name: "go test coverprofile stays opaque", toolName: "bash", args: `{"command":"go test -coverprofile=cover.out ./..."}`, want: true},
-		{name: "go test blockprofile stays opaque", toolName: "bash", args: `{"command":"go test -blockprofile=block.out ./..."}`, want: true},
-		{name: "go test trace stays opaque", toolName: "bash", args: `{"command":"go test -trace trace.out ./..."}`, want: true},
-		{name: "go test compile binary stays opaque", toolName: "bash", args: `{"command":"go test -c ./internal/evidence"}`, want: true},
-		{name: "go test dotted cpuprofile stays opaque", toolName: "bash", args: `{"command":"go test ./internal/evidence -test.cpuprofile=cpu.out -count=1"}`, want: true},
-		{name: "go test artifacts stays opaque", toolName: "bash", args: `{"command":"go test -artifacts ./..."}`, want: true},
-		{name: "jest output file stays opaque", toolName: "bash", args: `{"command":"npm test -- --json --outputFile=result.json"}`, want: true},
-		{name: "mypy report stays opaque", toolName: "bash", args: `{"command":"mypy --txt-report reports src/"}`, want: true},
-		{name: "plain pytest", toolName: "bash", args: `{"command":"pytest"}`},
+		{name: "test command", toolName: "shell", args: `{"command":"go test ./..."}`},
+		{name: "npx vitest pipeline", toolName: "shell", args: `{"command":"npx vitest run src/lib/foo.test.ts 2>&1 | tail -40"}`},
+		{name: "node syntax check", toolName: "shell", args: `{"command":"node --check app.js"}`},
+		{name: "node syntax check pipeline", toolName: "shell", args: `{"command":"tail -n +2 app.html | head -n 20 | node --check"}`},
+		{name: "node eval stays opaque", toolName: "shell", args: `{"command":"node -e 'console.log(1)'"}`, want: true},
+		{name: "node conditions flag stays opaque", toolName: "shell", args: `{"command":"node -C production server.js"}`, want: true},
+		{name: "node test runner", toolName: "shell", args: `{"command":"node --test"}`},
+		{name: "node test snapshot update stays opaque", toolName: "shell", args: `{"command":"node --test --test-update-snapshots"}`, want: true},
+		{name: "node test reporter file stays opaque", toolName: "shell", args: `{"command":"node --test --test-reporter=junit --test-reporter-destination=result.txt"}`, want: true},
+		{name: "node test rerun state stays opaque", toolName: "shell", args: `{"command":"node --test --test-rerun-failures=state.json"}`, want: true},
+		{name: "node test cpu profile stays opaque", toolName: "shell", args: `{"command":"node --test --cpu-prof"}`, want: true},
+		{name: "diff review", toolName: "shell", args: `{"command":"git diff --check"}`},
+		{name: "PowerShell network probe does not write workspace", toolName: "shell", args: `{"command":"Test-NetConnection -ComputerName example.com -Port 443"}`},
+		{name: "formatter write", toolName: "shell", args: `{"command":"gofmt -w internal/a.go"}`, want: true},
+		{name: "file redirect", toolName: "shell", args: `{"command":"printf x > generated.txt"}`, want: true},
+		{name: "compound verification", toolName: "shell", args: `{"command":"go test ./... 2>&1 | tail -20"}`},
+		{name: "pytest snapshot update stays opaque", toolName: "shell", args: `{"command":"pytest --snapshot-update"}`, want: true},
+		{name: "pytest junitxml report stays opaque", toolName: "shell", args: `{"command":"pytest --junitxml=report.xml"}`, want: true},
+		{name: "gotestsum junitfile stays opaque", toolName: "shell", args: `{"command":"gotestsum --junitfile out.xml ./..."}`, want: true},
+		{name: "go test coverprofile stays opaque", toolName: "shell", args: `{"command":"go test -coverprofile=cover.out ./..."}`, want: true},
+		{name: "go test blockprofile stays opaque", toolName: "shell", args: `{"command":"go test -blockprofile=block.out ./..."}`, want: true},
+		{name: "go test trace stays opaque", toolName: "shell", args: `{"command":"go test -trace trace.out ./..."}`, want: true},
+		{name: "go test compile binary stays opaque", toolName: "shell", args: `{"command":"go test -c ./internal/evidence"}`, want: true},
+		{name: "go test dotted cpuprofile stays opaque", toolName: "shell", args: `{"command":"go test ./internal/evidence -test.cpuprofile=cpu.out -count=1"}`, want: true},
+		{name: "go test artifacts stays opaque", toolName: "shell", args: `{"command":"go test -artifacts ./..."}`, want: true},
+		{name: "jest output file stays opaque", toolName: "shell", args: `{"command":"npm test -- --json --outputFile=result.json"}`, want: true},
+		{name: "mypy report stays opaque", toolName: "shell", args: `{"command":"mypy --txt-report reports src/"}`, want: true},
+		{name: "plain pytest", toolName: "shell", args: `{"command":"pytest"}`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -995,10 +995,10 @@ func TestRunnerWriteOutputFlagsCannotMasqueradeAsVerification(t *testing.T) {
 		"mypy --xml-report=reports src/",
 		"mypy --cobertura-xml-report reports src/",
 	} {
-		if bashCommandIsVerification(command) {
+		if shellCommandIsVerification(command) {
 			t.Fatalf("%q writes files and must not be classified as verification", command)
 		}
-		if !ToolCallMutates("bash", json.RawMessage(`{"command":"`+command+`"}`), false) {
+		if !ToolCallMutates("shell", json.RawMessage(`{"command":"`+command+`"}`), false) {
 			t.Fatalf("%q must remain an opaque mutation", command)
 		}
 	}
@@ -1015,28 +1015,28 @@ func TestRunnerWriteOutputFlagsCannotMasqueradeAsVerification(t *testing.T) {
 		"mypy src/",
 		"mypy --strict src/",
 	} {
-		if !bashCommandIsVerification(command) {
+		if !shellCommandIsVerification(command) {
 			t.Fatalf("%q should remain a verification command", command)
 		}
 	}
 }
 
 func TestToolCallRequiresDeliveryCriteriaForExecutionCommands(t *testing.T) {
-	if !ToolCallRequiresDeliveryCriteria("bash", json.RawMessage(`{"command":"go test ./..."}`), false) {
+	if !ToolCallRequiresDeliveryCriteria("shell", json.RawMessage(`{"command":"go test ./..."}`), false) {
 		t.Fatal("verification command should require delivery acceptance criteria")
 	}
-	if !ToolCallRequiresDeliveryCriteria("bash", json.RawMessage(`{"command":"npm run test"}`), false) {
+	if !ToolCallRequiresDeliveryCriteria("shell", json.RawMessage(`{"command":"npm run test"}`), false) {
 		t.Fatal("npm run test should require delivery acceptance criteria")
 	}
-	if !ToolCallRequiresDeliveryCriteria("bash", json.RawMessage(`{"command":"git diff --check"}`), false) {
+	if !ToolCallRequiresDeliveryCriteria("shell", json.RawMessage(`{"command":"git diff --check"}`), false) {
 		t.Fatal("git diff --check is a verification command and should require acceptance criteria")
 	}
-	if !ToolCallRequiresDeliveryCriteria("bash", json.RawMessage(`{"command":"node --check app.js"}`), false) {
+	if !ToolCallRequiresDeliveryCriteria("shell", json.RawMessage(`{"command":"node --check app.js"}`), false) {
 		t.Fatal("node --check is a verification command and should require acceptance criteria")
 	}
 }
 
-func TestBashToolCallMixesMutationAndVerification(t *testing.T) {
+func TestShellToolCallMixesMutationAndVerification(t *testing.T) {
 	tests := []struct {
 		name    string
 		command string
@@ -1058,14 +1058,14 @@ func TestBashToolCallMixesMutationAndVerification(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if got := BashToolCallMixesMutationAndVerification(args); got != tt.want {
-				t.Fatalf("BashToolCallMixesMutationAndVerification(%q) = %v, want %v", tt.command, got, tt.want)
+			if got := ShellToolCallMixesMutationAndVerification(args); got != tt.want {
+				t.Fatalf("ShellToolCallMixesMutationAndVerification(%q) = %v, want %v", tt.command, got, tt.want)
 			}
 		})
 	}
 }
 
-func TestBashToolCallMasksVerificationExit(t *testing.T) {
+func TestShellToolCallMasksVerificationExit(t *testing.T) {
 	tests := []struct {
 		command string
 		want    bool
@@ -1082,13 +1082,13 @@ func TestBashToolCallMasksVerificationExit(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := BashToolCallMasksVerificationExit(args); got != tt.want {
-			t.Errorf("BashToolCallMasksVerificationExit(%q) = %v, want %v", tt.command, got, tt.want)
+		if got := ShellToolCallMasksVerificationExit(args); got != tt.want {
+			t.Errorf("ShellToolCallMasksVerificationExit(%q) = %v, want %v", tt.command, got, tt.want)
 		}
 	}
 }
 
-func TestBashToolCallUsesOpaqueInlineInterpreter(t *testing.T) {
+func TestShellToolCallUsesOpaqueInlineInterpreter(t *testing.T) {
 	tests := []struct {
 		command string
 		want    bool
@@ -1109,8 +1109,8 @@ func TestBashToolCallUsesOpaqueInlineInterpreter(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := BashToolCallUsesOpaqueInlineInterpreter(args); got != tt.want {
-			t.Errorf("BashToolCallUsesOpaqueInlineInterpreter(%q) = %v, want %v", tt.command, got, tt.want)
+		if got := ShellToolCallUsesOpaqueInlineInterpreter(args); got != tt.want {
+			t.Errorf("ShellToolCallUsesOpaqueInlineInterpreter(%q) = %v, want %v", tt.command, got, tt.want)
 		}
 	}
 }
@@ -1124,7 +1124,7 @@ func TestLedgerDeliverySignoffAcceptsNodeSyntaxCheckAfterMutation(t *testing.T) 
 	}
 	ledger.Record(ReceiptFromToolCall("read_file", json.RawMessage(`{"path":"app.js"}`), true, true))
 	command := "node --check app.js"
-	ledger.Record(ReceiptFromToolCall("bash", json.RawMessage(`{"command":"node --check app.js"}`), true, false))
+	ledger.Record(ReceiptFromToolCall("shell", json.RawMessage(`{"command":"node --check app.js"}`), true, false))
 	ledger.Record(ReceiptFromToolCall("complete_step", json.RawMessage(`{
 		"step":"Check JavaScript",
 		"result":"syntax valid",
@@ -1150,7 +1150,7 @@ func TestNodeEvalCannotMasqueradeAsDeliveryVerification(t *testing.T) {
 	if IsDeliveryVerificationCommand(command) {
 		t.Fatal("arbitrary node eval must not be recognized as delivery verification")
 	}
-	if !ToolCallMutates("bash", json.RawMessage(`{"command":"node -e 'require(\"fs\").readFileSync(\"app.js\")'"}`), false) {
+	if !ToolCallMutates("shell", json.RawMessage(`{"command":"node -e 'require(\"fs\").readFileSync(\"app.js\")'"}`), false) {
 		t.Fatal("arbitrary node eval must remain an opaque mutation")
 	}
 }
@@ -1162,7 +1162,7 @@ func TestNodeConditionsFlagCannotMasqueradeAsDeliveryVerification(t *testing.T) 
 	if IsDeliveryVerificationCommand(command) {
 		t.Fatal("node -C (--conditions) executes the script and must not be recognized as delivery verification")
 	}
-	if !ToolCallMutates("bash", json.RawMessage(`{"command":"node -C production server.js"}`), false) {
+	if !ToolCallMutates("shell", json.RawMessage(`{"command":"node -C production server.js"}`), false) {
 		t.Fatal("node -C (--conditions) must remain an opaque mutation")
 	}
 }
@@ -1218,7 +1218,7 @@ func TestLedgerReviewAfterRestoredCheckpointBaseline(t *testing.T) {
 	}
 
 	diff := NewLedger()
-	diff.Record(ReceiptFromToolCall("bash", json.RawMessage(`{"command":"git diff"}`), true, false))
+	diff.Record(ReceiptFromToolCall("shell", json.RawMessage(`{"command":"git diff"}`), true, false))
 	if !diff.HasSuccessfulReviewAfter(-1) {
 		t.Fatal("a git diff inspection must satisfy review for a restored mutation baseline")
 	}
@@ -1230,7 +1230,7 @@ func TestLedgerReviewAfterRestoredCheckpointBaseline(t *testing.T) {
 	}
 
 	opaque := NewLedger()
-	opaque.Record(ReceiptFromToolCall("bash", json.RawMessage(`{"command":"echo done"}`), true, false))
+	opaque.Record(ReceiptFromToolCall("shell", json.RawMessage(`{"command":"echo done"}`), true, false))
 	if opaque.HasSuccessfulReviewAfter(-1) {
 		t.Fatal("a non-review command must not satisfy the checkpoint-baseline review")
 	}
@@ -1245,7 +1245,7 @@ func TestLedgerDeliverySignoffRequiresPostMutationVerificationAndReview(t *testi
 		t.Fatal("expected mutation receipt")
 	}
 	ledger.Record(ReceiptFromToolCall("read_file", json.RawMessage(`{"path":"internal/parser.go"}`), true, true))
-	ledger.Record(ReceiptFromToolCall("bash", json.RawMessage(`{"command":"go test ./internal/..."}`), true, false))
+	ledger.Record(ReceiptFromToolCall("shell", json.RawMessage(`{"command":"go test ./internal/..."}`), true, false))
 	ledger.Record(ReceiptFromToolCall("complete_step", json.RawMessage(`{
 		"step":"Ship parser",
 		"result":"parser shipped",
@@ -1265,7 +1265,7 @@ func TestLedgerDeliverySignoffRequiresPostMutationVerificationAndReview(t *testi
 
 func TestLedgerDeliverySignoffRejectsPreMutationVerification(t *testing.T) {
 	ledger := NewLedger()
-	ledger.Record(ReceiptFromToolCall("bash", json.RawMessage(`{"command":"go test ./..."}`), true, false))
+	ledger.Record(ReceiptFromToolCall("shell", json.RawMessage(`{"command":"go test ./..."}`), true, false))
 	ledger.Record(ReceiptFromToolCall("edit_file", json.RawMessage(`{"path":"main.go"}`), true, false))
 	mutation, ok := ledger.LatestSuccessfulMutationIndex()
 	if !ok {
@@ -1288,7 +1288,7 @@ func TestLedgerDeliverySignoffRejectsInspectionCommandMasqueradingAsVerification
 	if !ok {
 		t.Fatal("expected mutation receipt")
 	}
-	ledger.Record(ReceiptFromToolCall("bash", json.RawMessage(`{"command":"git status --short"}`), true, false))
+	ledger.Record(ReceiptFromToolCall("shell", json.RawMessage(`{"command":"git status --short"}`), true, false))
 	ledger.Record(ReceiptFromToolCall("complete_step", json.RawMessage(`{
 		"step":"change",
 		"result":"changed",

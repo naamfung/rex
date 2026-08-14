@@ -746,9 +746,9 @@ func TestReviewReportRequiresHostReadEvidence(t *testing.T) {
 	if _, err := tl.Execute(ctx, json.RawMessage(`{"kind":"review","verdict":"pass","reviewed_paths":["internal/agent/agent.go"]}`)); err != nil {
 		t.Fatalf("host-read path should be accepted: %v", err)
 	}
-	// A git-diff bash receipt with real printed output also counts.
+	// A git-diff shell receipt with real printed output also counts.
 	led2 := evidence.NewLedger()
-	diffRec := evidence.ReceiptFromToolCall("bash", json.RawMessage(`{"command":"git diff -- internal/boot/boot.go"}`), true, true)
+	diffRec := evidence.ReceiptFromToolCall("shell", json.RawMessage(`{"command":"git diff -- internal/boot/boot.go"}`), true, true)
 	diffRec.OutputBytes = 512
 	led2.Record(diffRec)
 	ctx2 := evidence.WithLedger(context.Background(), led2)
@@ -763,13 +763,13 @@ func TestReviewReportRejectsNonContentEvidence(t *testing.T) {
 
 	// git status mentions the path but never shows content.
 	led := evidence.NewLedger()
-	led.Record(evidence.ReceiptFromToolCall("bash", json.RawMessage(`{"command":"git status --short -- internal/agent/agent.go"}`), true, true))
+	led.Record(evidence.ReceiptFromToolCall("shell", json.RawMessage(`{"command":"git status --short -- internal/agent/agent.go"}`), true, true))
 	if _, err := tl.Execute(evidence.WithLedger(context.Background(), led), report); err == nil {
 		t.Fatal("git status must not count as review evidence")
 	}
 	// echo output containing the path shows nothing either.
 	led = evidence.NewLedger()
-	led.Record(evidence.ReceiptFromToolCall("bash", json.RawMessage(`{"command":"echo internal/agent/agent.go"}`), true, true))
+	led.Record(evidence.ReceiptFromToolCall("shell", json.RawMessage(`{"command":"echo internal/agent/agent.go"}`), true, true))
 	if _, err := tl.Execute(evidence.WithLedger(context.Background(), led), report); err == nil {
 		t.Fatal("echo must not count as review evidence")
 	}
@@ -786,7 +786,7 @@ func TestReviewReportRejectsNonContentEvidence(t *testing.T) {
 		t.Fatal("reverse basename matching must not count as review evidence")
 	}
 	// Content-suppressing shell shapes: each produced-or-not output case must fail.
-	bashCases := []struct {
+	shellCases := []struct {
 		name    string
 		command string
 		output  int
@@ -803,9 +803,9 @@ func TestReviewReportRejectsNonContentEvidence(t *testing.T) {
 		{"git show metadata", "git show HEAD -- internal/agent/agent.go", 512},
 		{"substring superset", "cat internal/agent/agent.go.bak", 512},
 	}
-	for _, tc := range bashCases {
+	for _, tc := range shellCases {
 		led := evidence.NewLedger()
-		rec := evidence.ReceiptFromToolCall("bash", json.RawMessage(`{"command":`+strconv.Quote(tc.command)+`}`), true, true)
+		rec := evidence.ReceiptFromToolCall("shell", json.RawMessage(`{"command":`+strconv.Quote(tc.command)+`}`), true, true)
 		rec.OutputBytes = tc.output
 		led.Record(rec)
 		if _, err := tl.Execute(evidence.WithLedger(context.Background(), led), report); err == nil {
@@ -819,7 +819,7 @@ func TestReviewReportRejectsNonContentEvidence(t *testing.T) {
 		"git diff HEAD~1 -- internal/agent/agent.go",
 	} {
 		led := evidence.NewLedger()
-		rec := evidence.ReceiptFromToolCall("bash", json.RawMessage(`{"command":`+strconv.Quote(cmd)+`}`), true, true)
+		rec := evidence.ReceiptFromToolCall("shell", json.RawMessage(`{"command":`+strconv.Quote(cmd)+`}`), true, true)
 		rec.OutputBytes = 512
 		led.Record(rec)
 		if _, err := tl.Execute(evidence.WithLedger(context.Background(), led), report); err != nil {

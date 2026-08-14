@@ -129,7 +129,7 @@ func TestHandleDesktopCommandStatusListsPendingIDs(t *testing.T) {
 	bridge := newFakeDesktopBridge()
 	bridge.sessions = []DesktopSessionInfo{{
 		TabID: "tab-1", Label: "修复登录", Ready: true, PendingPrompt: true,
-		Pending: []DesktopPendingInfo{{ID: "appr-9", Kind: "approval", Tool: "bash"}},
+		Pending: []DesktopPendingInfo{{ID: "appr-9", Kind: "approval", Tool: "shell"}},
 	}}
 	gw := &BotGateway{cfg: GatewayConfig{Desktop: bridge}}
 	got := gw.handleDesktopCommand(desktopTestMessage("/desktop status"))

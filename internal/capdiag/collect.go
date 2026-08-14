@@ -382,7 +382,7 @@ func hookRuntimeIssue(entry hook.Entry, err error, disp func(string) string) (Is
 		Severity: "error", Code: "hook.shell_unavailable", Subsystem: "hooks",
 		Name: string(entry.Event), Source: disp(entry.Source),
 		Message:     sanitizeErrText(err.Error()),
-		Remediation: "Install Git for Windows, or configure [tools.shell] prefer=\"bash\" and path to a usable bash.exe, then re-run doctor capabilities",
+		Remediation: "Install Git for Windows, or configure [tools.shell] prefer=\"shell\" and path to a usable shell.exe, then re-run doctor capabilities",
 		SettingsTab: "hooks",
 	}, true
 }

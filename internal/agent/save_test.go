@@ -449,7 +449,7 @@ func TestSavePreservesToolContentOnDisk(t *testing.T) {
 	s.Add(provider.Message{Role: provider.RoleUser, Content: "inspect"})
 	s.Add(provider.Message{
 		Role:       provider.RoleTool,
-		Name:       "bash",
+		Name:       "shell",
 		ToolCallID: "call_1",
 		Content:    "DEEPSEEK_API_KEY=" + secret + "\n",
 	})
@@ -473,7 +473,7 @@ func TestSaveProtectsVerbatimSessionEventLog(t *testing.T) {
 	}
 	s := NewSession("sys")
 	s.Add(provider.Message{Role: provider.RoleUser, Content: "inspect"})
-	s.Add(provider.Message{Role: provider.RoleTool, Name: "bash", ToolCallID: "call_1", Content: "API_KEY=raw-secret"})
+	s.Add(provider.Message{Role: provider.RoleTool, Name: "shell", ToolCallID: "call_1", Content: "API_KEY=raw-secret"})
 	path := filepath.Join(t.TempDir(), "private.jsonl")
 	if err := s.SaveSnapshot(path); err != nil {
 		t.Fatalf("first SaveSnapshot: %v", err)
@@ -513,7 +513,7 @@ func TestSaveVerbatimRoundTripKeepsSnapshotBaselineStable(t *testing.T) {
 	s.Add(provider.Message{Role: provider.RoleUser, Content: "inspect"})
 	s.Add(provider.Message{
 		Role:       provider.RoleTool,
-		Name:       "bash",
+		Name:       "shell",
 		ToolCallID: "call_1",
 		Content:    "DEEPSEEK_API_KEY=" + secret + "\n",
 	})
@@ -559,9 +559,9 @@ func TestSaveVerbatimRoundTripKeepsSnapshotBaselineStable(t *testing.T) {
 func TestSaveLoadLargeMessage(t *testing.T) {
 	s := NewSession("sys")
 	s.Add(provider.Message{Role: provider.RoleUser, Content: "run it"})
-	// A bash result can exceed any line-buffer cap; Save must round-trip it.
+	// A shell result can exceed any line-buffer cap; Save must round-trip it.
 	big := strings.Repeat("x", 5*1024*1024)
-	s.Add(provider.Message{Role: provider.RoleTool, Name: "bash", ToolCallID: "c1", Content: big})
+	s.Add(provider.Message{Role: provider.RoleTool, Name: "shell", ToolCallID: "c1", Content: big})
 
 	path := filepath.Join(t.TempDir(), "big.jsonl")
 	if err := s.Save(path); err != nil {
@@ -646,13 +646,13 @@ func TestSaveSnapshotAppendsAcrossInterruptedToolCallTail(t *testing.T) {
 	s.Add(provider.Message{Role: provider.RoleUser, Content: "run the build"})
 	s.Add(provider.Message{
 		Role: provider.RoleAssistant, Content: "Running it.",
-		ToolCalls: []provider.ToolCall{{ID: "call_1", Name: "bash", Arguments: `{"cmd":"make"}`}},
+		ToolCalls: []provider.ToolCall{{ID: "call_1", Name: "shell", Arguments: `{"cmd":"make"}`}},
 	})
 	if err := s.SaveSnapshot(path); err != nil {
 		t.Fatalf("mid-turn SaveSnapshot: %v", err)
 	}
 
-	s.Add(provider.Message{Role: provider.RoleTool, Name: "bash", ToolCallID: "call_1", Content: "ok"})
+	s.Add(provider.Message{Role: provider.RoleTool, Name: "shell", ToolCallID: "call_1", Content: "ok"})
 	s.Add(provider.Message{Role: provider.RoleAssistant, Content: "Build passed."})
 	if err := s.SaveSnapshot(path); err != nil {
 		t.Fatalf("SaveSnapshot after tool result: %v", err)
@@ -695,8 +695,8 @@ func TestSaveSnapshotAppendsAcrossPartiallyAnsweredMultiToolCallTail(t *testing.
 		Role: provider.RoleAssistant, Content: "I will run a few checks.",
 		ToolCalls: []provider.ToolCall{
 			{ID: "call_read", Name: "read_file", Arguments: `{"path":"main.go"}`},
-			{ID: "call_test", Name: "bash", Arguments: `{"cmd":"go test ./..."}`},
-			{ID: "call_status", Name: "bash", Arguments: `{"cmd":"git status --short"}`},
+			{ID: "call_test", Name: "shell", Arguments: `{"cmd":"go test ./..."}`},
+			{ID: "call_status", Name: "shell", Arguments: `{"cmd":"git status --short"}`},
 		},
 	})
 	s.Add(provider.Message{Role: provider.RoleTool, Name: "read_file", ToolCallID: "call_read", Content: "package main"})
@@ -712,8 +712,8 @@ func TestSaveSnapshotAppendsAcrossPartiallyAnsweredMultiToolCallTail(t *testing.
 		t.Fatal("partial multi-tool load should need placeholder repair")
 	}
 
-	s.Add(provider.Message{Role: provider.RoleTool, Name: "bash", ToolCallID: "call_test", Content: "ok"})
-	s.Add(provider.Message{Role: provider.RoleTool, Name: "bash", ToolCallID: "call_status", Content: "clean"})
+	s.Add(provider.Message{Role: provider.RoleTool, Name: "shell", ToolCallID: "call_test", Content: "ok"})
+	s.Add(provider.Message{Role: provider.RoleTool, Name: "shell", ToolCallID: "call_status", Content: "clean"})
 	s.Add(provider.Message{Role: provider.RoleAssistant, Content: "All checks passed."})
 	if err := s.SaveSnapshot(path); err != nil {
 		t.Fatalf("SaveSnapshot after remaining multi-tool results: %v", err)
@@ -761,7 +761,7 @@ func TestSaveSnapshotUnchangedInterruptedToolCallTailIsNoOp(t *testing.T) {
 	s.Add(provider.Message{Role: provider.RoleUser, Content: "run the build"})
 	s.Add(provider.Message{
 		Role: provider.RoleAssistant, Content: "Running it.",
-		ToolCalls: []provider.ToolCall{{ID: "call_1", Name: "bash", Arguments: `{"cmd":"make"}`}},
+		ToolCalls: []provider.ToolCall{{ID: "call_1", Name: "shell", Arguments: `{"cmd":"make"}`}},
 	})
 	if err := s.SaveSnapshot(path); err != nil {
 		t.Fatalf("mid-turn SaveSnapshot: %v", err)
@@ -796,7 +796,7 @@ func TestSaveRewriteOwnedAcrossInterruptedToolCallTail(t *testing.T) {
 	s.Add(provider.Message{Role: provider.RoleUser, Content: "run the build"})
 	s.Add(provider.Message{
 		Role: provider.RoleAssistant, Content: "Running it.",
-		ToolCalls: []provider.ToolCall{{ID: "call_1", Name: "bash", Arguments: `{"cmd":"make"}`}},
+		ToolCalls: []provider.ToolCall{{ID: "call_1", Name: "shell", Arguments: `{"cmd":"make"}`}},
 	})
 	if err := s.SaveSnapshot(path); err != nil {
 		t.Fatalf("mid-turn SaveSnapshot: %v", err)
@@ -835,7 +835,7 @@ func TestSaveSnapshotAfterDirtyResumeKeepsEventChainReplayable(t *testing.T) {
 	s.Add(provider.Message{Role: provider.RoleUser, Content: "run the build"})
 	s.Add(provider.Message{
 		Role: provider.RoleAssistant, Content: "Running it.",
-		ToolCalls: []provider.ToolCall{{ID: "call_1", Name: "bash", Arguments: `{"cmd":"make"}`}},
+		ToolCalls: []provider.ToolCall{{ID: "call_1", Name: "shell", Arguments: `{"cmd":"make"}`}},
 	})
 	if err := s.SaveSnapshot(path); err != nil {
 		t.Fatalf("mid-turn SaveSnapshot: %v", err)
@@ -889,9 +889,9 @@ func TestSaveSnapshotAfterDirtyResumeWithTruncatedToolArgsPersistsRepair(t *test
 	s.Add(provider.Message{
 		Role:      provider.RoleAssistant,
 		Content:   "Running tests.",
-		ToolCalls: []provider.ToolCall{{ID: "call_1", Name: "bash", Arguments: `{"cmd":"go test ./...`}},
+		ToolCalls: []provider.ToolCall{{ID: "call_1", Name: "shell", Arguments: `{"cmd":"go test ./...`}},
 	})
-	s.Add(provider.Message{Role: provider.RoleTool, Name: "bash", ToolCallID: "call_1", Content: "ok"})
+	s.Add(provider.Message{Role: provider.RoleTool, Name: "shell", ToolCallID: "call_1", Content: "ok"})
 	if err := s.SaveSnapshot(path); err != nil {
 		t.Fatalf("SaveSnapshot with truncated args: %v", err)
 	}
@@ -953,7 +953,7 @@ func TestSaveRecoveryBranchNotNeededWhenRawTranscriptCoversSnapshot(t *testing.T
 		Role: provider.RoleAssistant, Content: "Running it.",
 		ToolCalls: []provider.ToolCall{{ID: "call_1", Name: "", Arguments: `{"cmd":"make"}`}},
 	})
-	s.Add(provider.Message{Role: provider.RoleTool, Name: "bash", ToolCallID: "call_1", Content: "ok"})
+	s.Add(provider.Message{Role: provider.RoleTool, Name: "shell", ToolCallID: "call_1", Content: "ok"})
 	if err := s.Save(path); err != nil {
 		t.Fatalf("Save: %v", err)
 	}
@@ -2102,7 +2102,7 @@ func TestSaveSnapshotSameRevisionAllowsOwnedNonPrefixAppend(t *testing.T) {
 	s0.Add(provider.Message{Role: provider.RoleTool, ToolCallID: "call_1", Name: "edit",
 		Content: "edited f (+1 -1)", WorkDurationMs: 1234})
 	// Simulate interrupted turn: mid-turn snapshot with LocalOnly recovery placeholder.
-	s0.Add(provider.Message{Role: provider.RoleTool, ToolCallID: "call_2", Name: "bash",
+	s0.Add(provider.Message{Role: provider.RoleTool, ToolCallID: "call_2", Name: "shell",
 		LocalOnly: true, WorkDurationMs: 0,
 		InterruptedTurn: &provider.InterruptedTurnRecovery{
 			Pending: true, CompletedTools: []provider.InterruptedToolSummary{

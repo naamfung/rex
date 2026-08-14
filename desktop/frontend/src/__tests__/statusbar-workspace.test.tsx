@@ -130,7 +130,7 @@ console.log("\nstatus bar workspace");
 {
   const html = renderStatusBar({
     items: ["model"],
-    jobs: [{ id: "bash-1", kind: "bash", label: "run tests", status: "running", startedAt: 1 }],
+    jobs: [{ id: "shell-1", kind: "shell", label: "run tests", status: "running", startedAt: 1 }],
   });
   ok(html.includes("Background jobs"), "running background jobs remain visible outside configurable metrics");
   ok(html.includes("1"), "background jobs entry exposes the running count");
@@ -218,7 +218,7 @@ console.log("\nstatus bar workspace");
         <StatusBar
           context={{ used: 0, window: 0, sessionTokens: 0 }}
           running={false}
-          jobs={[{ id: "bash-1", kind: "bash", label: "run tests", status: "running", startedAt: 1 }]}
+          jobs={[{ id: "shell-1", kind: "shell", label: "run tests", status: "running", startedAt: 1 }]}
           onCancelJob={async (jobID) => { stopped = jobID; return true; }}
         />
       </LocaleProvider>,
@@ -228,7 +228,7 @@ console.log("\nstatus bar workspace");
   await act(async () => { jobsButton?.click(); });
   const stopButton = document.body.querySelector<HTMLButtonElement>(".jobs-popover__stop");
   await act(async () => { stopButton?.click(); await Promise.resolve(); });
-  ok(stopped === "bash-1", "background jobs popover routes Stop to the selected job");
+  ok(stopped === "shell-1", "background jobs popover routes Stop to the selected job");
 
   let routed = "";
   let revealed = "";
@@ -295,7 +295,7 @@ console.log("\nstatus bar workspace");
           context={{ used: 0, window: 0, sessionTokens: 0 }}
           running={false}
           workbenchTarget={{ kind: "ssh", hostId: "remote-1" }}
-          jobs={[{ id: "remote-job", kind: "bash", label: "remote build", status: "running", startedAt: 1 }]}
+          jobs={[{ id: "remote-job", kind: "shell", label: "remote build", status: "running", startedAt: 1 }]}
           backgroundRuntimes={[
             {
               tabId: "local-1", title: "Local delivery", detached: true,

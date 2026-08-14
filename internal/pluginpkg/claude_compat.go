@@ -228,7 +228,7 @@ func appendClaudeHooksFile(root, rel string, manifest *Manifest) ([]string, []Co
 				if claudeToolScopedHookEvents[event] {
 					gapWebFetch = gapWebFetch || claudeMatcherIncludesTool(match, "WebFetch")
 					gapNotebook = gapNotebook || claudeMatcherIncludesTool(match, "NotebookEdit")
-					gapTaskOutput = gapTaskOutput || claudeMatcherIncludesTool(match, "TaskOutput") || claudeMatcherIncludesTool(match, "BashOutput")
+					gapTaskOutput = gapTaskOutput || claudeMatcherIncludesTool(match, "TaskOutput") || claudeMatcherIncludesTool(match, "ShellOutput")
 				}
 				manifest.Hooks[event] = appendUniqueHook(manifest.Hooks[event], Hook{
 					Match:         match,
@@ -293,7 +293,7 @@ func hooksEqual(a, b Hook) bool {
 }
 
 func validClaudeHookShell(shell string) bool {
-	return shell == "" || shell == "bash" || shell == "powershell"
+	return shell == "" || shell == "shell" || shell == "powershell"
 }
 
 func appendClaudeMCPFile(root string, manifest *Manifest) ([]string, []CompatibilityIssue) {

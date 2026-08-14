@@ -83,7 +83,7 @@ func TestPartialCoverageRequiresExplicitConfirmation(t *testing.T) {
 		Scope:    checkpoint.RewindBoth,
 		CanFiles: true, CanConversation: true,
 		Coverage:     checkpoint.CoveragePartial,
-		CoverageGaps: []checkpoint.CoverageGap{{Reason: checkpoint.GapBashSideEffect}},
+		CoverageGaps: []checkpoint.CoverageGap{{Reason: checkpoint.GapShellSideEffect}},
 	}
 	if !rewindPlanCanApply(partial) || !control.RewindPlanRequiresConfirmation(partial) {
 		t.Fatalf("partial plan should be applicable only after confirmation: %+v", partial)
@@ -120,7 +120,7 @@ func TestApplyRewindDoesNotCommitPartialCoverageBeforeConfirmation(t *testing.T)
 	plan := checkpoint.RewindPlan{
 		PlanID: "plan-partial", Scope: checkpoint.RewindCode,
 		CanFiles: true, Coverage: checkpoint.CoveragePartial,
-		CoverageGaps: []checkpoint.CoverageGap{{Reason: checkpoint.GapBashSideEffect}},
+		CoverageGaps: []checkpoint.CoverageGap{{Reason: checkpoint.GapShellSideEffect}},
 	}
 	ctrl := &rewindConfirmationController{plan: plan}
 	m := chatTUI{

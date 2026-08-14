@@ -648,7 +648,7 @@ func hasUnescapedPathWhitespace(s string) bool {
 
 // unescapeShellPath applies POSIX backslash semantics to an unquoted pasted
 // path: a backslash makes the next byte literal, whatever it is — zsh and
-// bash escape any byte they consider special that way (space, parens, ^,
+// shell escape any byte they consider special that way (space, parens, ^,
 // comma, $, ...), so a whitelist would always lag behind. A trailing
 // backslash stays literal. Quoted paths and Windows paths never reach here.
 func unescapeShellPath(s string) string {

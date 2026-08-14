@@ -74,11 +74,11 @@ branch.
   the exact Host CLI Build ID, provisions the matching verified release without
   requiring remote npm, runs the managed binary explicitly, and preserves a
   safe structured bootstrap error when the remote command exits early.
-- Hardened Bash permission reuse for dynamic and indirect execution. Parameter/arithmetic expansions,
+- Hardened Shell permission reuse for dynamic and indirect execution. Parameter/arithmetic expansions,
   assignments, redirects, heredocs, and globs can only be remembered as exact
-  `Bash=<literal>` rules, while still using Auto's normal fallback. Nested or
+  `Shell=<literal>` rules, while still using Auto's normal fallback. Nested or
   indirect execution now requires a human in interactive Ask/Auto and fails
-  closed in headless Ask/Auto/DontAsk. Broad Bash rules, Guardian/hook allows,
+  closed in headless Ask/Auto/DontAsk. Broad Shell rules, Guardian/hook allows,
   and the approved-plan window can no longer silently authorize that stricter
   class; YOLO remains the explicit full-access bypass and sandbox enforcement
   is unchanged.
@@ -134,7 +134,7 @@ TypeScript line; a new codebase that becomes the default (`main-v2`).
   the native binary), Homebrew (`esengine/rex` tap), and release archives;
   no Node runtime needed to run it.
 - **Agent core**: the loop, built-in tools (read/write/edit/multi_edit/glob/grep/
-  ls/bash/web_fetch/todo_write), permission gate, sandboxed bash, and the
+  ls/shell/web_fetch/todo_write), permission gate, sandboxed shell, and the
   DeepSeek prefix-cache–oriented design.
 - **Subagents**: `task` plus explore/research/review/security_review skill agents.
 - **Skills & hooks**: Claude-Code-style skills (`internal/skill`) and hooks

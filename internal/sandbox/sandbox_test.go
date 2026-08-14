@@ -49,16 +49,16 @@ func TestUnavailableMessageIsActionable(t *testing.T) {
 	msg := UnavailableMessage()
 	want := []string{
 		"refusing to run unconfined",
-		`[sandbox] bash = "off"`,
+		`[sandbox] shell = "off"`,
 		"Settings -> Sandbox",
 	}
 	if runtime.GOOS == "windows" {
-		// Windows ships no OS-level Bash backend and the effective mode is
+		// Windows ships no OS-level Shell backend and the effective mode is
 		// fixed to off, so the remediation states that fact instead of
 		// pointing at a config edit the platform would ignore.
 		want = []string{
 			"refusing to run unconfined",
-			"OS-level Bash sandbox",
+			"OS-level Shell sandbox",
 			`fixed to "off"`,
 		}
 	}
@@ -73,18 +73,18 @@ func TestUnavailableMessageIsActionable(t *testing.T) {
 
 func TestCommandNonEnforce(t *testing.T) {
 	spec := Spec{Mode: "off"}
-	cmd, wrapped := Command(spec, Shell{Kind: ShellBash, Path: "bash"}, "ls")
+	cmd, wrapped := Command(spec, Shell{Kind: ShellShell, Path: "shell"}, "ls")
 	if wrapped {
 		t.Error("non-enforce should not wrap")
 	}
-	if cmd[0] != "bash" {
-		t.Errorf("cmd[0] = %q, want bash", cmd[0])
+	if cmd[0] != "shell" {
+		t.Errorf("cmd[0] = %q, want shell", cmd[0])
 	}
 }
 
 func TestCommandEmptyMode(t *testing.T) {
 	spec := Spec{}
-	cmd, wrapped := Command(spec, Shell{Kind: ShellBash, Path: "sh"}, "echo hi")
+	cmd, wrapped := Command(spec, Shell{Kind: ShellShell, Path: "sh"}, "echo hi")
 	if wrapped {
 		t.Error("empty mode should not wrap")
 	}
@@ -122,12 +122,12 @@ func TestResolveShellDecisionTable(t *testing.T) {
 			return "", exec.ErrNotFound
 		}
 	}
-	gitBash := []string{`C:\fake\Git\bin\bash.exe`}
+	gitShell := []string{`C:\fake\Git\bin\shell.exe`}
 	always := func(string) bool { return true }
 	never := func(string) bool { return false }
-	// onPath("bash") returns C:\fake\bash.exe; treat exactly that as the WSL
+	// onPath("shell") returns C:\fake\shell.exe; treat exactly that as the WSL
 	// launcher so the exclusion is exercised without matching the Git candidate.
-	wslIsPathBash := func(p string) bool { return p == `C:\fake\bash.exe` }
+	wslIsPathShell := func(p string) bool { return p == `C:\fake\shell.exe` }
 	cases := []struct {
 		name       string
 		goos       string
@@ -139,16 +139,16 @@ func TestResolveShellDecisionTable(t *testing.T) {
 		wantKind   ShellKind
 		wantPath   string
 	}{
-		{"bash on PATH wins", "windows", onPath("bash", "powershell"), gitBash, never, always, never, ShellBash, `C:\fake\bash.exe`},
-		{"bash on PATH but probe fails", "windows", onPath("bash", "powershell"), gitBash, never, never, never, ShellPowerShell, ""},
-		{"no bash, git-bash on disk", "windows", onPath("powershell"), gitBash, always, always, never, ShellBash, ""},
-		{"git-bash on disk but probe fails", "windows", onPath("powershell"), gitBash, always, never, never, ShellPowerShell, ""},
-		{"no bash anywhere, pwsh", "windows", onPath("pwsh", "powershell"), gitBash, never, never, never, ShellPowerShell, ""},
-		{"no bash, only powershell", "windows", onPath("powershell"), gitBash, never, never, never, ShellPowerShell, ""},
-		{"windows, nothing found", "windows", onPath(), nil, never, never, never, ShellBash, ""},
-		{"linux, no bash → no PS fallback", "linux", onPath("powershell"), gitBash, always, always, never, ShellBash, ""},
-		{"wsl bash on PATH skipped for git-bash", "windows", onPath("bash", "powershell"), gitBash, always, always, wslIsPathBash, ShellBash, `C:\fake\Git\bin\bash.exe`},
-		{"wsl bash on PATH, no git → powershell not wsl", "windows", onPath("bash", "powershell"), gitBash, never, always, wslIsPathBash, ShellPowerShell, ""},
+		{"shell on PATH wins", "windows", onPath("shell", "powershell"), gitShell, never, always, never, ShellShell, `C:\fake\shell.exe`},
+		{"shell on PATH but probe fails", "windows", onPath("shell", "powershell"), gitShell, never, never, never, ShellPowerShell, ""},
+		{"no shell, git-shell on disk", "windows", onPath("powershell"), gitShell, always, always, never, ShellShell, ""},
+		{"git-shell on disk but probe fails", "windows", onPath("powershell"), gitShell, always, never, never, ShellPowerShell, ""},
+		{"no shell anywhere, pwsh", "windows", onPath("pwsh", "powershell"), gitShell, never, never, never, ShellPowerShell, ""},
+		{"no shell, only powershell", "windows", onPath("powershell"), gitShell, never, never, never, ShellPowerShell, ""},
+		{"windows, nothing found", "windows", onPath(), nil, never, never, never, ShellShell, ""},
+		{"linux, no shell → no PS fallback", "linux", onPath("powershell"), gitShell, always, always, never, ShellShell, ""},
+		{"wsl shell on PATH skipped for git-shell", "windows", onPath("shell", "powershell"), gitShell, always, always, wslIsPathShell, ShellShell, `C:\fake\Git\bin\shell.exe`},
+		{"wsl shell on PATH, no git → powershell not wsl", "windows", onPath("shell", "powershell"), gitShell, never, always, wslIsPathShell, ShellPowerShell, ""},
 	}
 	for _, c := range cases {
 		got := resolveShell("", "", nil, c.goos, c.lookPath, c.exists, c.candidates, nil, c.probe, c.isWSL)
@@ -174,25 +174,25 @@ func TestResolveShellPrefer(t *testing.T) {
 			return "", exec.ErrNotFound
 		}
 	}
-	gitBash := []string{`C:\fake\Git\bin\bash.exe`}
+	gitShell := []string{`C:\fake\Git\bin\shell.exe`}
 	always := func(string) bool { return true }
 	never := func(string) bool { return false }
 	noWSL := func(string) bool { return false }
 
-	// prefer=powershell forces PowerShell even when bash is present and probes ok.
-	got := resolveShell("powershell", "", nil, "windows", onPath("bash", "powershell", "pwsh"), never, gitBash, nil, always, noWSL)
+	// prefer=powershell forces PowerShell even when shell is present and probes ok.
+	got := resolveShell("powershell", "", nil, "windows", onPath("shell", "powershell", "pwsh"), never, gitShell, nil, always, noWSL)
 	if got.Kind != ShellPowerShell {
 		t.Errorf(`prefer="powershell": kind = %s, want powershell`, got.Kind)
 	}
 
-	// prefer=bash forces bash even on a host where PowerShell exists.
-	got = resolveShell("bash", "", nil, "windows", onPath("bash", "powershell"), never, gitBash, nil, always, noWSL)
-	if got.Kind != ShellBash {
-		t.Errorf(`prefer="bash": kind = %s, want bash`, got.Kind)
+	// prefer=shell forces shell even on a host where PowerShell exists.
+	got = resolveShell("shell", "", nil, "windows", onPath("shell", "powershell"), never, gitShell, nil, always, noWSL)
+	if got.Kind != ShellShell {
+		t.Errorf(`prefer="shell": kind = %s, want shell`, got.Kind)
 	}
 
 	// An explicit path is honoured for the forced kind.
-	got = resolveShell("pwsh", `C:\custom\pwsh.exe`, nil, "windows", onPath(), always, gitBash, nil, never, noWSL)
+	got = resolveShell("pwsh", `C:\custom\pwsh.exe`, nil, "windows", onPath(), always, gitShell, nil, never, noWSL)
 	if got.Kind != ShellPowerShell || got.Path != `C:\custom\pwsh.exe` {
 		t.Errorf(`prefer="pwsh" path: got {%s %q}, want {powershell "C:\custom\pwsh.exe"}`, got.Kind, got.Path)
 	}
@@ -201,43 +201,43 @@ func TestResolveShellPrefer(t *testing.T) {
 	// directory has not been added to PATH.
 	got = resolveShell("pwsh", "", nil, "windows", onPath("powershell"), func(p string) bool {
 		return p == `C:/Program Files/PowerShell/7/pwsh.exe`
-	}, gitBash, []string{`C:/Program Files/PowerShell/7/pwsh.exe`}, never, noWSL)
+	}, gitShell, []string{`C:/Program Files/PowerShell/7/pwsh.exe`}, never, noWSL)
 	if got.Kind != ShellPowerShell || got.Path != `C:/Program Files/PowerShell/7/pwsh.exe` {
 		t.Errorf(`prefer="pwsh" standard path: got {%s %q}, want {powershell "C:/Program Files/PowerShell/7/pwsh.exe"}`, got.Kind, got.Path)
 	}
 
 	// A forced shell that isn't installed warns and falls back to auto-detection.
 	var warn strings.Builder
-	got = resolveShell("powershell", "", &warn, "linux", onPath("bash"), never, gitBash, nil, always, noWSL)
-	if got.Kind != ShellBash {
-		t.Errorf("missing forced powershell should fall back to bash, got %s", got.Kind)
+	got = resolveShell("powershell", "", &warn, "linux", onPath("shell"), never, gitShell, nil, always, noWSL)
+	if got.Kind != ShellShell {
+		t.Errorf("missing forced powershell should fall back to shell, got %s", got.Kind)
 	}
 	if !strings.Contains(warn.String(), "powershell") {
 		t.Errorf("fallback should warn about the missing shell, got %q", warn.String())
 	}
 
 	// An unrecognised value is treated as auto, not an error.
-	got = resolveShell("fish", "", nil, "windows", onPath("bash"), never, gitBash, nil, always, noWSL)
-	if got.Kind != ShellBash {
+	got = resolveShell("fish", "", nil, "windows", onPath("shell"), never, gitShell, nil, always, noWSL)
+	if got.Kind != ShellShell {
 		t.Errorf("unknown prefer should auto-detect, got %s", got.Kind)
 	}
 }
 
-func TestIsWindowsWSLBash(t *testing.T) {
+func TestIsWindowsWSLShell(t *testing.T) {
 	if runtime.GOOS != "windows" {
 		t.Skip("windows-only path detection")
 	}
 	t.Setenv("SystemRoot", `C:\Windows`)
-	if !isWindowsWSLBash(`C:\Windows\System32\bash.exe`) {
-		t.Error("System32 bash launcher should be detected as WSL")
+	if !isWindowsWSLShell(`C:\Windows\System32\shell.exe`) {
+		t.Error("System32 shell launcher should be detected as WSL")
 	}
-	if !isWindowsWSLBash(`c:\windows\system32\BASH.EXE`) {
+	if !isWindowsWSLShell(`c:\windows\system32\SHELL.EXE`) {
 		t.Error("detection should be case-insensitive")
 	}
-	if isWindowsWSLBash(`C:\Program Files\Git\bin\bash.exe`) {
-		t.Error("Git-for-Windows bash must not be flagged as WSL")
+	if isWindowsWSLShell(`C:\Program Files\Git\bin\shell.exe`) {
+		t.Error("Git-for-Windows shell must not be flagged as WSL")
 	}
-	if isWindowsWSLBash("") {
+	if isWindowsWSLShell("") {
 		t.Error("empty path is not WSL")
 	}
 }
@@ -247,7 +247,7 @@ func TestSupportsChaining(t *testing.T) {
 		sh   Shell
 		want bool
 	}{
-		{Shell{Kind: ShellBash, Path: "bash"}, true},
+		{Shell{Kind: ShellShell, Path: "shell"}, true},
 		{Shell{Kind: ShellPowerShell, Path: `C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe`}, false},
 		{Shell{Kind: ShellPowerShell, Path: "powershell"}, false},
 		{Shell{Kind: ShellPowerShell, Path: `C:\Program Files\PowerShell\7\pwsh.exe`}, true},
@@ -261,8 +261,8 @@ func TestSupportsChaining(t *testing.T) {
 }
 
 func TestShellArgvDefaultsPath(t *testing.T) {
-	if got := (Shell{Kind: ShellBash}).argv("ls"); got[0] != "bash" {
-		t.Errorf("empty bash path argv[0] = %q, want bash", got[0])
+	if got := (Shell{Kind: ShellShell}).argv("ls"); got[0] != "shell" {
+		t.Errorf("empty shell path argv[0] = %q, want shell", got[0])
 	}
 	if got := (Shell{Kind: ShellPowerShell}).argv("ls"); got[0] != "powershell" {
 		t.Errorf("empty powershell path argv[0] = %q, want powershell", got[0])
@@ -276,7 +276,7 @@ func TestCommandNonDarwin(t *testing.T) {
 		t.Skip("testing non-darwin path")
 	}
 	spec := Spec{Mode: "enforce", WriteRoots: []string{"/tmp"}}
-	cmd, wrapped := Command(spec, Shell{Kind: ShellBash, Path: "sh"}, "echo hi")
+	cmd, wrapped := Command(spec, Shell{Kind: ShellShell, Path: "sh"}, "echo hi")
 	if Available() {
 		if !wrapped || cmd[0] == "sh" {
 			t.Fatalf("non-darwin enforce with available sandbox should wrap: %v wrapped=%v", cmd, wrapped)
@@ -299,7 +299,7 @@ func TestCommandDarwinEnforce(t *testing.T) {
 		t.Skip("sandbox-exec not available")
 	}
 	spec := Spec{Mode: "enforce", WriteRoots: []string{"/workspace"}}
-	cmd, wrapped := Command(spec, Shell{Kind: ShellBash, Path: "sh"}, "echo hi")
+	cmd, wrapped := Command(spec, Shell{Kind: ShellShell, Path: "sh"}, "echo hi")
 	if !wrapped {
 		t.Error("darwin enforce with sandbox-exec should wrap")
 	}
@@ -316,7 +316,7 @@ func TestCommandDarwinNonEnforce(t *testing.T) {
 		t.Skip("darwin-only test")
 	}
 	spec := Spec{Mode: "off", WriteRoots: []string{"/workspace"}}
-	_, wrapped := Command(spec, Shell{Kind: ShellBash, Path: "sh"}, "echo hi")
+	_, wrapped := Command(spec, Shell{Kind: ShellShell, Path: "sh"}, "echo hi")
 	if wrapped {
 		t.Error("non-enforce should not wrap even on darwin")
 	}
@@ -351,7 +351,7 @@ func TestInstalledButUnusableBwrapIsUnavailable(t *testing.T) {
 	if Available() {
 		t.Fatal("non-functional bwrap binary was reported available")
 	}
-	argv, wrapped := Command(Spec{Mode: "enforce"}, Shell{Kind: ShellBash, Path: "sh"}, "true")
+	argv, wrapped := Command(Spec{Mode: "enforce"}, Shell{Kind: ShellShell, Path: "sh"}, "true")
 	if wrapped || len(argv) == 0 || argv[0] != "sh" {
 		t.Fatalf("Command with unusable bwrap = %v, wrapped=%v; want unwrapped shell for caller fail-closed", argv, wrapped)
 	}

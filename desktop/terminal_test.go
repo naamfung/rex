@@ -63,7 +63,7 @@ func TestResolveTerminalCommandTrustsOnlyUserConfigPath(t *testing.T) {
 	t.Setenv("REX_SAFE_MODE", "")
 	root := t.TempDir()
 	projectShell := testExecutable(t, root, "project-shell")
-	projectConfig := "[tools.shell]\nprefer = \"bash\"\npath = " + strconv.Quote(projectShell) + "\n"
+	projectConfig := "[tools.shell]\nprefer = \"shell\"\npath = " + strconv.Quote(projectShell) + "\n"
 	if err := os.WriteFile(filepath.Join(root, "rex.toml"), []byte(projectConfig), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +77,7 @@ func TestResolveTerminalCommandTrustsOnlyUserConfigPath(t *testing.T) {
 	}
 
 	userShell := testExecutable(t, t.TempDir(), "user-shell")
-	userConfig := "[tools.shell]\nprefer = \"bash\"\npath = " + strconv.Quote(userShell) + "\n"
+	userConfig := "[tools.shell]\nprefer = \"shell\"\npath = " + strconv.Quote(userShell) + "\n"
 	userConfigPath := config.UserConfigPath()
 	if err := os.MkdirAll(filepath.Dir(userConfigPath), 0o755); err != nil {
 		t.Fatal(err)

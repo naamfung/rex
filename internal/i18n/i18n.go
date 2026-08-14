@@ -98,7 +98,7 @@ type Messages struct {
 	ChatStatusToolApproval                 string // shortcuts hint while a tool call awaits approval
 	ToolApprovalPromptFmt                  string // approval banner — tool, subject suffix, source/intent detail, choices
 	ToolApprovalChoices                    string // standard approval choice list
-	BashPrefixChoices                      string // approval choice list when a bash prefix can be granted
+	ShellPrefixChoices                      string // approval choice list when a shell prefix can be granted
 	PlanModeReadOnlyCommandChoices         string // approval choice list for plan-mode read-only command trust
 	FreshHumanApprovalChoices              string // approval choice list for prompts that cannot be remembered
 	RecoveryApprovalChoices                string // one-shot Auto Guard decision list
@@ -113,7 +113,7 @@ type Messages struct {
 	ToolApprovalSourceFmt                  string // "Source: %s" / "来源: %s"
 	ToolApprovalBuiltIn                    string // built-in tool source label
 	ToolApprovalImageUse                   string // image-understanding detail for understand_image-style tools
-	ApprovalToolLabelBash                  string // user-facing label for bash approvals
+	ApprovalToolLabelShell                  string // user-facing label for shell approvals
 	ApprovalToolLabelEditFile              string // user-facing label for edit_file approvals
 	ApprovalToolLabelWriteFile             string // user-facing label for write_file approvals
 	ApprovalToolLabelMultiEdit             string // user-facing label for multi_edit approvals
@@ -127,9 +127,9 @@ type Messages struct {
 	MemoryApprovalSaveUpdate               string // subject prefix for remember approval
 	MemoryApprovalBodyLabel                string // label before the body excerpt in remember approval
 	MemoryApprovalArchiveFmt               string // subject for forget approval, %q = memory name
-	PlanModeBashTrustSubjectFmt            string // subject for bash read-only prefix trust approval, prefix + command
-	PlanModeBashTrustReason                string // reason for bash read-only prefix trust approval
-	PlanModeBashTrustDeclined              string // model-facing denial after bash read-only prefix rejection
+	PlanModeShellTrustSubjectFmt            string // subject for shell read-only prefix trust approval, prefix + command
+	PlanModeShellTrustReason                string // reason for shell read-only prefix trust approval
+	PlanModeShellTrustDeclined              string // model-facing denial after shell read-only prefix rejection
 	SandboxEscapeSubjectFallback           string // fallback subject for a one-shot unconfined sandbox escape approval
 	SandboxEscapeSubjectPrefix             string // subject prefix before the shell command for one-shot unconfined escape approval
 	SandboxEscapeWrapReason                string // reason when no OS sandbox can wrap the command
@@ -143,9 +143,9 @@ type Messages struct {
 	PermissionSavedFmt                     string // permission rule saved notice: path, rule
 	PermissionAlreadyAllowedFmt            string // permission rule already covered notice: path, rule
 	PermissionSaveFailedFmt                string // permission rule save failure notice: rule, error
-	PlanModeReadOnlyCommandTrustSavedFmt   string // plan-mode bash read-only prefix saved notice: path, prefix
-	PlanModeReadOnlyCommandTrustAlreadyFmt string // plan-mode bash read-only prefix already covered notice: path, prefix
-	PlanModeReadOnlyCommandTrustFailedFmt  string // plan-mode bash read-only prefix save failure notice: prefix, error
+	PlanModeReadOnlyCommandTrustSavedFmt   string // plan-mode shell read-only prefix saved notice: path, prefix
+	PlanModeReadOnlyCommandTrustAlreadyFmt string // plan-mode shell read-only prefix already covered notice: path, prefix
+	PlanModeReadOnlyCommandTrustFailedFmt  string // plan-mode shell read-only prefix save failure notice: prefix, error
 	DiffFoldedFmt                          string // "… +%d more lines" footer when a writer diff is folded
 	DiffFoldEnabledFmt                     string // notice when /diff-fold enables folding, %d = line limit
 	DiffFoldDisabled                       string // notice when /diff-fold disables folding (shows all lines)

@@ -270,7 +270,7 @@ func grade(work, taskDir string) bool {
 	if err := copyFile(verify, dst); err != nil {
 		return false
 	}
-	cmd := exec.Command("bash", "verify.sh")
+	cmd := exec.Command("shell", "verify.sh")
 	cmd.Dir = work
 	cmd.Stdout = os.Stderr
 	cmd.Stderr = os.Stderr

@@ -162,7 +162,7 @@ func (a *Agent) beginRunTurn(ctx context.Context, input string) (rawInput string
 	// cancelled turn held (its ledger is gone), and a process restart starts
 	// from an empty ledger too — in both cases the job manager still marks the
 	// job's evidence uncommitted. Without re-injecting it here, a turn that
-	// never re-issues wait/bash_output (the model has no reason to if it
+	// never re-issues wait/shell_output (the model has no reason to if it
 	// doesn't know a mutation is still pending) would ship the background
 	// change without the final-readiness gate ever seeing it. Plan turns defer
 	// this lease like collectBackgroundEvidence does so execution evidence is

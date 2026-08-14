@@ -79,16 +79,16 @@ func TestStormBreakerEscalatesRepeatedFailure(t *testing.T) {
 }
 
 // TestStormBreakerEscalatesRepeatedBlockedPermission covers the readiness
-// recovery failure mode where the model keeps changing bash commands after the
+// recovery failure mode where the model keeps changing shell commands after the
 // host returns the same permission denial. Blocked calls used to reset the storm
 // counter, so this loop could churn approval prompts without ever changing
 // approach.
 func TestStormBreakerEscalatesRepeatedBlockedPermission(t *testing.T) {
 	reg := tool.NewRegistry()
-	reg.Add(fakeTool{name: "bash", readOnly: false})
+	reg.Add(fakeTool{name: "shell", readOnly: false})
 	sink, notices := noticeRecorder()
 	a := New(nil, reg, NewSession(""), Options{
-		Gate: &stubGate{deny: map[string]bool{"bash": true}},
+		Gate: &stubGate{deny: map[string]bool{"shell": true}},
 	}, sink)
 
 	args := []string{
@@ -98,7 +98,7 @@ func TestStormBreakerEscalatesRepeatedBlockedPermission(t *testing.T) {
 	}
 	var last string
 	for i := 0; i < stormBreakThreshold; i++ {
-		call := provider.ToolCall{Name: "bash", Arguments: args[i]}
+		call := provider.ToolCall{Name: "shell", Arguments: args[i]}
 		last = executeBatchOutputs(a, context.Background(), []provider.ToolCall{call})[0]
 	}
 
@@ -119,17 +119,17 @@ func TestStormBreakerEscalatesRepeatedBlockedPermission(t *testing.T) {
 // streak must trip the guard anyway.
 func TestStormBreakerEscalatesAlternatingBlockedShapes(t *testing.T) {
 	reg := tool.NewRegistry()
-	reg.Add(fakeTool{name: "bash", readOnly: false})
+	reg.Add(fakeTool{name: "shell", readOnly: false})
 	reg.Add(fakeTool{name: "web_fetch", readOnly: false})
 	sink, notices := noticeRecorder()
 	a := New(nil, reg, NewSession(""), Options{
-		Gate: &stubGate{deny: map[string]bool{"bash": true, "web_fetch": true}},
+		Gate: &stubGate{deny: map[string]bool{"shell": true, "web_fetch": true}},
 	}, sink)
 
 	calls := []provider.ToolCall{
-		{Name: "bash", Arguments: `{"command":"go test ./..."}`},
+		{Name: "shell", Arguments: `{"command":"go test ./..."}`},
 		{Name: "web_fetch", Arguments: `{"url":"https://example.com"}`},
-		{Name: "bash", Arguments: `{"command":"ls"}`},
+		{Name: "shell", Arguments: `{"command":"ls"}`},
 	}
 	var last string
 	for _, call := range calls {
@@ -151,17 +151,17 @@ func TestStormBreakerEscalatesAlternatingBlockedShapes(t *testing.T) {
 // proves the model is not stuck, so the blocked-turn streak must start over.
 func TestStormBreakerBlockedStreakResetBySuccess(t *testing.T) {
 	reg := tool.NewRegistry()
-	reg.Add(fakeTool{name: "bash", readOnly: false})
+	reg.Add(fakeTool{name: "shell", readOnly: false})
 	reg.Add(fakeTool{name: "read_file", readOnly: true})
 	a := New(nil, reg, NewSession(""), Options{
-		Gate: &stubGate{deny: map[string]bool{"bash": true}},
+		Gate: &stubGate{deny: map[string]bool{"shell": true}},
 	}, event.Discard)
 
 	calls := []provider.ToolCall{
-		{Name: "bash", Arguments: `{"command":"go test ./..."}`},
-		{Name: "bash", Arguments: `{"command":"ls"}`},
+		{Name: "shell", Arguments: `{"command":"go test ./..."}`},
+		{Name: "shell", Arguments: `{"command":"ls"}`},
 		{Name: "read_file", Arguments: `{"path":"a.go"}`},
-		{Name: "bash", Arguments: `{"command":"pwd"}`},
+		{Name: "shell", Arguments: `{"command":"pwd"}`},
 	}
 	var last string
 	for _, call := range calls {

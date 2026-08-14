@@ -19,7 +19,7 @@ function eq(a: unknown, b: unknown, label: string) {
 console.log("\nmemory citation visibility");
 
 const compilerCitations: MemoryCitation[] = [
-  { kind: "compiler_reference", source: "Memory v5", note: "evidence: bash succeeded" },
+  { kind: "compiler_reference", source: "Memory v5", note: "evidence: shell succeeded" },
   { kind: "constraint", source: "Memory v5", note: "must_use: verify source" },
   { kind: "risk_note", source: "Memory v5", note: "risk: avoid failed strategy" },
 ];

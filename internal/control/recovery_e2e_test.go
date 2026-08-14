@@ -22,16 +22,16 @@ func TestRecoveryCheckpointScriptedE2E(t *testing.T) {
 	dir := t.TempDir()
 	sessionPath := filepath.Join(dir, "session.jsonl")
 
-	bash := &recoveryWriteTool{name: "bash", failOnce: true}
+	shell := &recoveryWriteTool{name: "shell", failOnce: true}
 	read := &recoveryWriteTool{name: "read_file", readOnly: true}
 	reg := tool.NewRegistry()
-	reg.Add(bash)
+	reg.Add(shell)
 	reg.Add(read)
 
 	prov := &recordingProvider{streams: [][]provider.Chunk{
-		{{Type: provider.ChunkToolCall, ToolCall: &provider.ToolCall{ID: "1", Name: "bash", Arguments: `{"command":"go test ./..."}`}}},
+		{{Type: provider.ChunkToolCall, ToolCall: &provider.ToolCall{ID: "1", Name: "shell", Arguments: `{"command":"go test ./..."}`}}},
 		{{Type: provider.ChunkToolCall, ToolCall: &provider.ToolCall{ID: "2", Name: "read_file", Arguments: `{"path":"main.go"}`}}},
-		{{Type: provider.ChunkToolCall, ToolCall: &provider.ToolCall{ID: "3", Name: "bash", Arguments: `{"command":"git push origin feature"}`}}},
+		{{Type: provider.ChunkToolCall, ToolCall: &provider.ToolCall{ID: "3", Name: "shell", Arguments: `{"command":"git push origin feature"}`}}},
 		{{Type: provider.ChunkText, Text: "done"}},
 	}}
 
@@ -54,8 +54,8 @@ func TestRecoveryCheckpointScriptedE2E(t *testing.T) {
 	if read.runs < 1 {
 		t.Fatalf("expected read-only diagnosis, runs=%d", read.runs)
 	}
-	if bash.runs != 2 {
-		t.Fatalf("bash runs = %d, want failed verification plus automatic push", bash.runs)
+	if shell.runs != 2 {
+		t.Fatalf("shell runs = %d, want failed verification plus automatic push", shell.runs)
 	}
 
 	// Sidecar persistence (write a synthetic session path under temp dir).
@@ -64,7 +64,7 @@ func TestRecoveryCheckpointScriptedE2E(t *testing.T) {
 	c.mu.Unlock()
 	if gate != nil {
 		gate.ObserveResult(context.Background(), agent.RecoveryObservation{
-			Tool: "bash", Verification: true, ErrSummary: "exit 1",
+			Tool: "shell", Verification: true, ErrSummary: "exit 1",
 			Args: json.RawMessage(`{"command":"go test"}`),
 		})
 		if err := recovery.SaveSnapshot(sessionPath, gate.Snapshot()); err != nil {

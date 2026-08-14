@@ -236,8 +236,8 @@ console.log("\ndecision surface");
   const root = createRoot(document.getElementById("root")!);
   const answers: Array<[boolean, boolean, boolean]> = [];
   const approval: WireApproval = {
-    id: "bash-1",
-    tool: "bash",
+    id: "shell-1",
+    tool: "shell",
     subject: "ls -la",
   };
 
@@ -323,7 +323,7 @@ console.log("\ndecision surface");
   const decisions: Array<{ action: string; feedback?: string }> = [];
   const approval: WireApproval = {
     id: "guard-1",
-    tool: "bash",
+    tool: "shell",
     subject: "git push origin feature",
     kind: "recovery",
     recovery: {
@@ -415,7 +415,7 @@ console.log("\ndecision surface");
   const decisions: Array<{ action: string; feedback?: string }> = [];
   const approval: WireApproval = {
     id: "guard-guidance",
-    tool: "bash",
+    tool: "shell",
     subject: "git push origin feature",
     kind: "recovery",
     recovery: {
@@ -505,7 +505,7 @@ console.log("\ndecision surface");
   const decisions: Array<{ action: string; feedback?: string }> = [];
   const approval: WireApproval = {
     id: "guard-task-grant",
-    tool: "bash",
+    tool: "shell",
     subject: "git push origin feature",
     kind: "recovery",
     recovery: {
@@ -947,7 +947,7 @@ console.log("\ndecision surface");
   const dom = installDom();
   const root = createRoot(document.getElementById("root")!);
   const answers: Array<[boolean, boolean, boolean]> = [];
-  let approval: WireApproval = { id: "a1", tool: "bash", subject: "echo 1" };
+  let approval: WireApproval = { id: "a1", tool: "shell", subject: "echo 1" };
 
   const paint = async (next: WireApproval) => {
     approval = next;
@@ -973,7 +973,7 @@ console.log("\ndecision surface");
   });
   ok(actions()[3].classList.contains("prompt-action--selected"), "deny selected on first prompt");
 
-  await paint({ id: "a2", tool: "bash", subject: "echo 2" });
+  await paint({ id: "a2", tool: "shell", subject: "echo 2" });
   ok(actions()[0].classList.contains("prompt-action--selected"), "new prompt id resets selection to allow once");
   eq(answers.length, 0, "selection reset does not submit");
 

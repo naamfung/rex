@@ -84,7 +84,7 @@ func TestPlanModeRoutesOrdinaryToolsThroughPermissionGate(t *testing.T) {
 		readOnly bool
 	}{
 		{name: "built-in writer", tool: fakeTool{name: "write_file"}},
-		{name: "shell writer", tool: fakeTool{name: "bash"}, args: `{"command":"rm -rf build"}`},
+		{name: "shell writer", tool: fakeTool{name: "shell"}, args: `{"command":"rm -rf build"}`},
 		{name: "reader", tool: fakeTool{name: "read_file", readOnly: true}, readOnly: true},
 		{
 			name: "authorized MCP reader",
@@ -196,9 +196,9 @@ func TestPlanModeSafeWriterStillUsesWriterPermission(t *testing.T) {
 	}
 }
 
-func TestPlanModeDoesNotInvokeLegacyBashTrustPrompt(t *testing.T) {
+func TestPlanModeDoesNotInvokeLegacyShellTrustPrompt(t *testing.T) {
 	reg := tool.NewRegistry()
-	reg.Add(fakeTool{name: "bash"})
+	reg.Add(fakeTool{name: "shell"})
 	gate := &recordingPermissionGate{allow: true}
 	legacy := &legacyPlanTrustGate{}
 	a := New(nil, reg, NewSession(""), Options{
@@ -208,17 +208,17 @@ func TestPlanModeDoesNotInvokeLegacyBashTrustPrompt(t *testing.T) {
 	a.SetPlanMode(true)
 
 	out := a.executeOne(context.Background(), provider.ToolCall{
-		Name:      "bash",
+		Name:      "shell",
 		Arguments: `{"command":"gh issue view 6482"}`,
 	})
 	if out.blocked || out.errMsg != "" {
-		t.Fatalf("permission-approved bash outcome = %+v", out)
+		t.Fatalf("permission-approved shell outcome = %+v", out)
 	}
 	if legacy.calls != 0 {
-		t.Fatalf("obsolete Plan bash trust prompt was invoked %d times", legacy.calls)
+		t.Fatalf("obsolete Plan shell trust prompt was invoked %d times", legacy.calls)
 	}
 	if len(gate.calls) != 1 || gate.calls[0].readOnly {
-		t.Fatalf("bash must reach ordinary permission as declared writer, calls=%+v", gate.calls)
+		t.Fatalf("shell must reach ordinary permission as declared writer, calls=%+v", gate.calls)
 	}
 }
 

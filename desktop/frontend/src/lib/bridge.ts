@@ -425,7 +425,7 @@ export interface AppBindings {
   AddPermissionRule(list: string, rule: string): Promise<void>;
   RemovePermissionRule(list: string, rule: string): Promise<void>;
   ReloadSettings(): Promise<void>;
-  SetSandbox(bash: string, network: boolean, workspaceRoot: string, allowWrite: string[], shell: string): Promise<void>;
+  SetSandbox(shell: string, network: boolean, workspaceRoot: string, allowWrite: string[], shell: string): Promise<void>;
   SetNetwork(n: NetworkView): Promise<void>;
   SetBotSettings(b: BotSettingsView): Promise<void>;
   SetBotConnectionToolApprovalMode(connID: string, mode: string): Promise<void>;
@@ -1037,14 +1037,14 @@ function browserPlatformOverride(): "darwin" | "windows" | "linux" | "" {
   return value === "darwin" || value === "windows" || value === "linux" ? value : "";
 }
 
-function browserPreviewBashSandboxMode(): "enforce" | "off" {
+function browserPreviewShellSandboxMode(): "enforce" | "off" {
   return browserPlatformOverride() === "windows" ? "off" : "enforce";
 }
 
-function browserPreviewEffectiveShell(prefer = "auto"): "bash" | "git-bash" | "powershell" | "pwsh" {
+function browserPreviewEffectiveShell(prefer = "auto"): "shell" | "git-shell" | "powershell" | "pwsh" {
   const normalized = prefer.trim().toLowerCase();
   if (normalized === "powershell" || normalized === "pwsh") return normalized;
-  return browserPlatformOverride() === "windows" ? "git-bash" : "bash";
+  return browserPlatformOverride() === "windows" ? "git-shell" : "shell";
 }
 
 function mockScenario(): "demo" | "fresh" | "running" | "guidance" | "sandbox_escape" | "notice" {
@@ -1491,8 +1491,8 @@ function makeMockApp(): AppBindings {
       { name: "deepseek", builtIn: true, added: false, kind: "openai", baseUrl: "https://api.deepseek.com", modelsUrl: "", models: ["deepseek-v4-flash", "deepseek-v4-pro"], visionModels: [], visionModelsConfigured: false, default: "deepseek-v4-flash", apiKeyEnv: "DEEPSEEK_API_KEY", keySet: true, balanceUrl: "https://api.deepseek.com/user/balance", contextWindow: 1_000_000, reasoningProtocol: "", thinking: "", supportedEfforts: [], defaultEffort: "" },
     ],
     providerPresets: mockProviderPresetViews(),
-    permissions: { mode: "ask", allow: ["ls", "read_file"], ask: [], deny: ["Bash(rm:*)"] },
-    sandbox: { bash: browserPreviewBashSandboxMode(), network: true, workspaceRoot: "", allowWrite: [], effectiveWorkspaceRoot: cwd, effectiveWriteRoots: [cwd], shell: "auto", effectiveShell: browserPreviewEffectiveShell("auto") },
+    permissions: { mode: "ask", allow: ["ls", "read_file"], ask: [], deny: ["Shell(rm:*)"] },
+    sandbox: { shell: browserPreviewShellSandboxMode(), network: true, workspaceRoot: "", allowWrite: [], effectiveWorkspaceRoot: cwd, effectiveWriteRoots: [cwd], shell: "auto", effectiveShell: browserPreviewEffectiveShell("auto") },
     network: {
       proxyMode: "auto",
       proxyUrl: "",
@@ -1810,12 +1810,12 @@ function makeMockApp(): AppBindings {
           role: "assistant",
           content: "我会先读取滚动容器尺寸，再确认是否存在动态高度变化导致的底部偏移。",
           reasoning: "旧实现只重置 stick 标志，没有主动等待布局稳定；AskCard、Approval、Todo 这类卡片可能在下一帧改变高度。",
-          toolCalls: [{ id: toolID, name: "bash", arguments: JSON.stringify({ command: "npm run check:css && pnpm typecheck" }) }],
+          toolCalls: [{ id: toolID, name: "shell", arguments: JSON.stringify({ command: "npm run check:css && pnpm typecheck" }) }],
         });
         out.push({
           role: "tool",
           toolCallId: toolID,
-          toolName: "bash",
+          toolName: "shell",
           content: "CSS syntax check passed\nz-index token check passed\ntsc --noEmit passed\n",
         });
         continue;
@@ -1964,21 +1964,21 @@ function makeMockApp(): AppBindings {
         }
         if (tab.topicId === "topic_hotfix") {
           const id = "mock-hotfix-shell";
-          emit({ kind: "tool_dispatch", tool: { id, name: "bash", args: JSON.stringify({ command: "git status --short && npm test" }), readOnly: true } });
+          emit({ kind: "tool_dispatch", tool: { id, name: "shell", args: JSON.stringify({ command: "git status --short && npm test" }), readOnly: true } });
           await delay(180);
-          emit({ kind: "tool_progress", tool: { id, name: "bash", readOnly: true, output: "$ git status --short\n M internal/sys/runner.go\n\n$ npm test\nrunning targeted regression tests...\n" } });
+          emit({ kind: "tool_progress", tool: { id, name: "shell", readOnly: true, output: "$ git status --short\n M internal/sys/runner.go\n\n$ npm test\nrunning targeted regression tests...\n" } });
           return;
         }
         if (tab.topicId === "topic_sys_coord") {
           pendingApprovalPreview = true;
-          pendingApprovalPreviewPrompt = { id: "mock-sys-confirm", tool: "bash" };
+          pendingApprovalPreviewPrompt = { id: "mock-sys-confirm", tool: "shell" };
           emit({ kind: "reasoning", text: "我已经准备好执行同步脚本，但这个操作会影响本地 workspace，需要用户确认。" });
           await delay(160);
           emit({
             kind: "approval_request",
             approval: {
               id: "mock-sys-confirm",
-              tool: "bash",
+              tool: "shell",
               subject: "npm run sync:joyquant-sys\n\n该命令会同步 SYS 项目配置并刷新本地缓存。",
             },
           });
@@ -2226,14 +2226,14 @@ function makeMockApp(): AppBindings {
       }
       if (trimmedInput === "/approve-preview" || trimmedInput === "approve preview" || trimmedInput === "approve预览") {
         pendingApprovalPreview = true;
-        pendingApprovalPreviewPrompt = { id: "mock-approval-preview", tool: "bash" };
+        pendingApprovalPreviewPrompt = { id: "mock-approval-preview", tool: "shell" };
         await delay(250);
         if (cancelled) return;
         emit({
           kind: "approval_request",
           approval: {
             id: "mock-approval-preview",
-            tool: "bash",
+            tool: "shell",
             subject: t("mock.approvalSubject"),
           },
         });
@@ -2255,7 +2255,7 @@ function makeMockApp(): AppBindings {
             kind: "recovery",
             recovery: {
               source_agent: "root",
-              failed_tool: "bash",
+              failed_tool: "shell",
               failed_summary: "go test ./internal/recovery failed",
               diagnosis: "The failure is isolated to recovery state persistence.",
               next_tool: "write_file",
@@ -2577,13 +2577,13 @@ function makeMockApp(): AppBindings {
           await delay(100);
           if (cancelled) return;
           const id = `shell-${command.slice(0, 32)}`;
-          emit({ kind: "tool_dispatch", tool: { id, name: "bash", args: JSON.stringify({ command }), readOnly: false } });
+          emit({ kind: "tool_dispatch", tool: { id, name: "shell", args: JSON.stringify({ command }), readOnly: false } });
           await delay(200);
           if (cancelled) return;
-          emit({ kind: "tool_progress", tool: { id, name: "bash", output: `$ ${command}\n(mock output)\n`, readOnly: false } });
+          emit({ kind: "tool_progress", tool: { id, name: "shell", output: `$ ${command}\n(mock output)\n`, readOnly: false } });
           await delay(100);
           if (cancelled) return;
-          emit({ kind: "tool_result", tool: { id, name: "bash", output: `$ ${command}\n(mock output)\n`, readOnly: false, durationMs: 300 } });
+          emit({ kind: "tool_result", tool: { id, name: "shell", output: `$ ${command}\n(mock output)\n`, readOnly: false, durationMs: 300 } });
           emitMockTurnDone();
         },
         async RunShellForTab(_tabID, command) {
@@ -3496,7 +3496,7 @@ function makeMockApp(): AppBindings {
         { name: "code_index", description: "Look up symbol definitions and file outlines", readOnlyHint: true },
         { name: "edit_file", description: "Edit an existing file" },
         { name: "write_file", description: "Write a new file" },
-        { name: "bash", description: "Run a shell command" },
+        { name: "shell", description: "Run a shell command" },
         { name: "web_fetch", description: "Fetch a URL" },
       ];
     },
@@ -4195,9 +4195,9 @@ function makeMockApp(): AppBindings {
       settings.permissions[k] = settings.permissions[k].filter((r) => r !== rule);
     },
         async ReloadSettings() {},
-        async SetSandbox(bash: string, network: boolean, workspaceRoot: string, allowWrite: string[], shell: string) {
+        async SetSandbox(shell: string, network: boolean, workspaceRoot: string, allowWrite: string[], shell: string) {
           const effectiveWorkspaceRoot = workspaceRoot.trim() || cwd;
-          settings.sandbox = { bash, network, workspaceRoot, allowWrite, effectiveWorkspaceRoot, effectiveWriteRoots: [effectiveWorkspaceRoot, ...allowWrite], shell, effectiveShell: browserPreviewEffectiveShell(shell) };
+          settings.sandbox = { shell, network, workspaceRoot, allowWrite, effectiveWorkspaceRoot, effectiveWriteRoots: [effectiveWorkspaceRoot, ...allowWrite], shell, effectiveShell: browserPreviewEffectiveShell(shell) };
         },
         async SetNetwork(n: NetworkView) {
           settings.network = n;
@@ -4735,7 +4735,7 @@ function makeMockApp(): AppBindings {
         sessions: sessions.map((session) => ({ ...session })),
         shells: [
           { id: "default", label: "Default shell" },
-          { id: "bash", label: "bash" },
+          { id: "shell", label: "shell" },
           { id: "zsh", label: "zsh" },
         ],
       };

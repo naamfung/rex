@@ -12,7 +12,7 @@ import (
 
 // pastedPathCandidates returns literal filesystem paths without executing a
 // shell. Windows tries the native spelling first, then static shell-decoded
-// forms used by Git Bash, MSYS2, Cygwin, and WSL drive mounts.
+// forms used by Git Shell, MSYS2, Cygwin, and WSL drive mounts.
 func pastedPathCandidates(src, goos string, shellDecoded bool) []string {
 	src = strings.TrimSpace(src)
 	src = strings.TrimPrefix(src, "@")

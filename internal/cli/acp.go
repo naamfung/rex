@@ -37,7 +37,7 @@ func acpCommand(args []string, version string) int {
 	profileFlag := fs.String("profile", "balanced", "runtime profile: economy | balanced | delivery")
 	plannerFlag := fs.String("planner", "auto", "planner policy: auto | off")
 	networkFlag := fs.String("sandbox-network", "auto", "sandbox network policy: auto | on | off")
-	bashFlag := fs.String("sandbox-bash", "auto", "bash sandbox policy: auto | enforce")
+	shellFlag := fs.String("sandbox-shell", "auto", "shell sandbox policy: auto | enforce")
 	workspaceOnly := fs.Bool("workspace-only", false, "ignore configured extra write roots and confine writes to the session cwd")
 	if code, ok := parseCommandFlags(fs, args); !ok {
 		return code
@@ -61,9 +61,9 @@ func acpCommand(args []string, version string) int {
 		fmt.Fprintln(os.Stderr, i18n.M.ErrorPrefix, "sandbox-network must be auto, on, or off")
 		return 2
 	}
-	bashMode := strings.ToLower(strings.TrimSpace(*bashFlag))
-	if bashMode != "auto" && bashMode != "enforce" {
-		fmt.Fprintln(os.Stderr, i18n.M.ErrorPrefix, "sandbox-bash must be auto or enforce")
+	shellMode := strings.ToLower(strings.TrimSpace(*shellFlag))
+	if shellMode != "auto" && shellMode != "enforce" {
+		fmt.Fprintln(os.Stderr, i18n.M.ErrorPrefix, "sandbox-shell must be auto or enforce")
 		return 2
 	}
 	profile, err := parseRuntimeProfile(*profileFlag)
@@ -78,7 +78,7 @@ func acpCommand(args []string, version string) int {
 	factory := &acpFactory{
 		model: *model, profile: profile, plannerOff: plannerMode == "off",
 		networkOverride: networkOverride, workspaceOnly: *workspaceOnly,
-		bashOverride: bashMode, requireSandbox: bashMode == "enforce",
+		shellOverride: shellMode, requireSandbox: shellMode == "enforce",
 	}
 	info := acp.AgentInfo{Name: "rex", Version: version}
 	if err := acp.Serve(ctx, os.Stdin, os.Stdout, factory, info); err != nil {
@@ -97,7 +97,7 @@ type acpFactory struct {
 	profile          string
 	plannerOff       bool
 	networkOverride  *bool
-	bashOverride     string
+	shellOverride     string
 	workspaceOnly    bool
 	requireSandbox   bool
 	sandboxAvailable func() bool
@@ -119,9 +119,9 @@ func (f *acpFactory) NewSession(ctx context.Context, p acp.SessionParams) (*cont
 	if root != "" && !filepath.IsAbs(root) {
 		return nil, fmt.Errorf("session cwd must be an absolute path: %s", root)
 	}
-	bashOverride := ""
-	if f.bashOverride == "enforce" {
-		bashOverride = "enforce"
+	shellOverride := ""
+	if f.shellOverride == "enforce" {
+		shellOverride = "enforce"
 	}
 	return boot.Build(ctx, boot.Options{
 		Model:                    firstNonEmpty(p.Model, f.model),
@@ -139,7 +139,7 @@ func (f *acpFactory) NewSession(ctx context.Context, p acp.SessionParams) (*cont
 		TerminalRunner:           p.Terminal,
 		DisablePlanner:           f.plannerOff,
 		SandboxNetworkOverride:   f.networkOverride,
-		SandboxBashOverride:      bashOverride,
+		SandboxShellOverride:      shellOverride,
 		WorkspaceOnly:            f.workspaceOnly,
 	})
 }
@@ -158,12 +158,12 @@ func (f *acpFactory) SessionRuntimeState(_ context.Context, p acp.SessionRuntime
 	if f.networkOverride != nil {
 		networkEnabled = *f.networkOverride
 	}
-	effectiveBash := cfg.BashMode()
-	if f.bashOverride == "enforce" {
-		effectiveBash = "enforce"
+	effectiveShell := cfg.ShellMode()
+	if f.shellOverride == "enforce" {
+		effectiveShell = "enforce"
 	}
 	sandboxAvailable := true
-	if effectiveBash == "enforce" {
+	if effectiveShell == "enforce" {
 		sandboxAvailable = f.isSandboxAvailable()
 	} else {
 		// Without an OS sandbox the shell is intentionally unconfined, including
@@ -171,13 +171,13 @@ func (f *acpFactory) SessionRuntimeState(_ context.Context, p acp.SessionRuntime
 		networkEnabled = true
 	}
 	if f.requireSandbox && !sandboxAvailable {
-		return acp.SessionRuntimeState{}, fmt.Errorf("effective bash sandbox unavailable: %s", sandbox.UnavailableMessage())
+		return acp.SessionRuntimeState{}, fmt.Errorf("effective shell sandbox unavailable: %s", sandbox.UnavailableMessage())
 	}
 	return acp.SessionRuntimeState{
 		PlannerMode: plannerMode,
 		Sandbox: acp.SessionSandboxState{
-			Mode:           effectiveBash,
-			Engine:         acpSandboxEngine(effectiveBash),
+			Mode:           effectiveShell,
+			Engine:         acpSandboxEngine(effectiveShell),
 			Available:      sandboxAvailable,
 			WorkspaceRoot:  p.Cwd,
 			WriteRoots:     writeRoots,
@@ -360,12 +360,12 @@ func acpRuntimeProfile(value string) string {
 }
 
 func acpBuiltinTools(cfg *config.Config, cwd string, writeRoots []string) []tool.Tool {
-	bashSpec := sandbox.Spec{Mode: cfg.BashMode(), WriteRoots: writeRoots, Network: cfg.Sandbox.Network}
+	shellSpec := sandbox.Spec{Mode: cfg.ShellMode(), WriteRoots: writeRoots, Network: cfg.Sandbox.Network}
 	ws := builtin.Workspace{
 		Dir:          cwd,
 		WriteRoots:   writeRoots,
-		Bash:         bashSpec,
-		BashTimeout:  time.Duration(cfg.BashTimeoutSeconds()) * time.Second,
+		Shell:         shellSpec,
+		ShellTimeout:  time.Duration(cfg.ShellTimeoutSeconds()) * time.Second,
 		Search:       builtin.ResolveSearch(cfg.Tools.Search.Engine, cfg.Tools.Search.RgPath, nil),
 		ProxySpec:    cfg.NetworkProxySpec(),
 		SessionGuard: builtin.NewSessionDataGuard(config.MemoryUserDir(), cfg.AllowWriteRoots()),

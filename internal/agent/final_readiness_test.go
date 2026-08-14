@@ -21,7 +21,7 @@ func TestFinalReadinessFailureBranches(t *testing.T) {
 	check := instruction.VerifyCheck{Command: "go test ./...", SourcePath: "AGENTS.md", Line: 3}
 	writer := evidence.Receipt{ToolName: "write_file", Success: true, Write: true, Paths: []string{"a.go"}}
 	readOnly := evidence.Receipt{ToolName: "read_file", Success: true, Read: true, Paths: []string{"a.go"}}
-	checkAfter := evidence.Receipt{ToolName: "bash", Success: true, Command: "go test ./..."}
+	checkAfter := evidence.Receipt{ToolName: "shell", Success: true, Command: "go test ./..."}
 	todo := evidence.Receipt{ToolName: "todo_write", Success: true, Todos: []evidence.TodoItem{{Content: "edit", Status: "in_progress"}}}
 	completeAfter := evidence.Receipt{ToolName: "complete_step", Success: true, Step: "edit"}
 	doneTodo := evidence.Receipt{ToolName: "todo_write", Success: true, Todos: []evidence.TodoItem{{Content: "edit", Status: "completed"}}}
@@ -156,7 +156,7 @@ func TestFinalReadinessLoopGuardPassRevokedByRealProgress(t *testing.T) {
 	a := &Agent{evidence: ledger}
 	a.armLoopGuardPass(ledger.Len())
 
-	ledger.Record(evidence.Receipt{ToolName: "bash", Success: true, Command: "go test ./..."})
+	ledger.Record(evidence.Receipt{ToolName: "shell", Success: true, Command: "go test ./..."})
 
 	if got := a.finalReadinessCheck(); got.reason == "" {
 		t.Fatal("finalReadinessCheck() reason empty, want real progress after the guard to revoke the pass")
@@ -171,8 +171,8 @@ func TestFinalReadinessIgnoresLoopGuardQuotedInToolOutput(t *testing.T) {
 	writer := evidence.Receipt{ToolName: "write_file", Success: true, Write: true, Paths: []string{"a.go"}}
 	sess := NewSession("")
 	sess.Add(provider.Message{Role: provider.RoleUser, Content: "edit"})
-	sess.Add(provider.Message{Role: provider.RoleAssistant, ToolCalls: []provider.ToolCall{{ID: "b1", Name: "bash"}}})
-	sess.Add(provider.Message{Role: provider.RoleTool, ToolCallID: "b1", Name: "bash", Content: "agent.go:2082: \"[loop guard] %s has now %s %d times\""})
+	sess.Add(provider.Message{Role: provider.RoleAssistant, ToolCalls: []provider.ToolCall{{ID: "b1", Name: "shell"}}})
+	sess.Add(provider.Message{Role: provider.RoleTool, ToolCallID: "b1", Name: "shell", Content: "agent.go:2082: \"[loop guard] %s has now %s %d times\""})
 	a := &Agent{evidence: readinessLedger(writer, todo), session: sess}
 
 	if got := a.finalReadinessCheck(); got.reason == "" {
@@ -188,7 +188,7 @@ func TestFinalReadinessRetryMessageKeepsUserChoicesInteractive(t *testing.T) {
 		"wait for its tool result",
 		"do not ask in prose",
 		"do not claim the user answered",
-		"do not run exploratory bash commands",
+		"do not run exploratory shell commands",
 		"do not keep retrying the blocked command",
 		"final existing todo's exact text or 1-based step_index",
 		"do not invent a new step",

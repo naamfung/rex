@@ -100,7 +100,7 @@ func (s *readinessAuditSink) RecordReadinessAudit(a evidence.ReadinessAudit) {
 	s.events = append(s.events, a)
 }
 
-// TestEvidenceFlowEndToEnd drives a full Run(): turn 1 runs bash then signs the
+// TestEvidenceFlowEndToEnd drives a full Run(): turn 1 runs shell then signs the
 // step off citing that exact command; complete_step must see the host receipt
 // recorded earlier in the same batch and report it host-verified.
 func TestEvidenceFlowEndToEnd(t *testing.T) {
@@ -109,12 +109,12 @@ func TestEvidenceFlowEndToEnd(t *testing.T) {
 		t.Fatal("complete_step builtin not registered")
 	}
 	reg := tool.NewRegistry()
-	reg.Add(fakeTool{name: "bash", readOnly: false})
+	reg.Add(fakeTool{name: "shell", readOnly: false})
 	reg.Add(completeStep)
 
 	prov := &scriptedProvider{name: "p", turns: [][]provider.Chunk{
 		{
-			toolCallChunk("c1", "bash", `{"command":"go test ./..."}`),
+			toolCallChunk("c1", "shell", `{"command":"go test ./..."}`),
 			toolCallChunk("c2", "complete_step", `{
 				"step":"Run the suite",
 				"result":"tests pass",
@@ -131,7 +131,7 @@ func TestEvidenceFlowEndToEnd(t *testing.T) {
 	}
 
 	if got := toolResult(a.session, "complete_step"); !strings.Contains(got, "host-verified 1") {
-		t.Fatalf("complete_step result = %q, want it host-verified from the bash receipt", got)
+		t.Fatalf("complete_step result = %q, want it host-verified from the shell receipt", got)
 	}
 }
 
@@ -144,7 +144,7 @@ func TestDeliveryProfileEnforcesAcceptanceReviewVerificationAndSignoff(t *testin
 		{toolCallChunk("criteria", "todo_write", `{"todos":[{"content":"Ship main","status":"in_progress","activeForm":"Shipping main"}]}`), {Type: provider.ChunkDone}},
 		{toolCallChunk("write", "write_file", `{"path":"main.go","content":"package main"}`), {Type: provider.ChunkDone}},
 		{toolCallChunk("review", "read_file", `{"path":"main.go"}`), {Type: provider.ChunkDone}},
-		{toolCallChunk("verify", "bash", `{"command":"go test ./..."}`), {Type: provider.ChunkDone}},
+		{toolCallChunk("verify", "shell", `{"command":"go test ./..."}`), {Type: provider.ChunkDone}},
 		{toolCallChunk("signoff", "complete_step", `{
 			"step":"Ship main",
 			"result":"main is implemented and verified",
@@ -196,7 +196,7 @@ func TestDeliveryProfileRetriesFinalAnswerUntilReviewExists(t *testing.T) {
 	prov := &scriptedProvider{name: "delivery", turns: [][]provider.Chunk{
 		{toolCallChunk("criteria", "todo_write", `{"todos":[{"content":"Ship main","status":"in_progress"}]}`), {Type: provider.ChunkDone}},
 		{toolCallChunk("write", "write_file", `{"path":"main.go"}`), {Type: provider.ChunkDone}},
-		{toolCallChunk("verify", "bash", `{"command":"go test ./..."}`), {Type: provider.ChunkDone}},
+		{toolCallChunk("verify", "shell", `{"command":"go test ./..."}`), {Type: provider.ChunkDone}},
 		{toolCallChunk("signoff", "complete_step", `{"step":"Ship main","result":"implemented","evidence":[{"kind":"verification","summary":"tests pass","command":"go test ./..."}]}`), {Type: provider.ChunkDone}},
 		{{Type: provider.ChunkText, Text: "done too early"}, {Type: provider.ChunkDone}},
 		{toolCallChunk("review", "read_file", `{"path":"main.go"}`), {Type: provider.ChunkDone}},
@@ -228,7 +228,7 @@ func TestDeliveryProfileRejectsTextOnlyImplementationClaim(t *testing.T) {
 		{toolCallChunk("criteria", "todo_write", `{"todos":[{"content":"Implement main","status":"in_progress"}]}`), {Type: provider.ChunkDone}},
 		{toolCallChunk("write", "write_file", `{"path":"main.go"}`), {Type: provider.ChunkDone}},
 		{toolCallChunk("review", "read_file", `{"path":"main.go"}`), {Type: provider.ChunkDone}},
-		{toolCallChunk("verify", "bash", `{"command":"go test ./..."}`), {Type: provider.ChunkDone}},
+		{toolCallChunk("verify", "shell", `{"command":"go test ./..."}`), {Type: provider.ChunkDone}},
 		{toolCallChunk("signoff", "complete_step", `{"step":"Implement main","result":"implemented","evidence":[{"kind":"verification","summary":"tests pass","command":"go test ./..."}]}`), {Type: provider.ChunkDone}},
 		{{Type: provider.ChunkText, Text: "implemented with evidence"}, {Type: provider.ChunkDone}},
 	}}
@@ -244,9 +244,9 @@ func TestDeliveryProfileRejectsTextOnlyImplementationClaim(t *testing.T) {
 func TestDeliveryProfileCommandOnlyActionRequiresCriteriaAndSignoff(t *testing.T) {
 	reg := evidenceRegistry()
 	prov := &scriptedProvider{name: "delivery", turns: [][]provider.Chunk{
-		{toolCallChunk("blocked-test", "bash", `{"command":"go test ./..."}`), {Type: provider.ChunkDone}},
+		{toolCallChunk("blocked-test", "shell", `{"command":"go test ./..."}`), {Type: provider.ChunkDone}},
 		{toolCallChunk("criteria", "todo_write", `{"todos":[{"content":"Run tests","status":"in_progress"}]}`), {Type: provider.ChunkDone}},
-		{toolCallChunk("verify", "bash", `{"command":"go test ./..."}`), {Type: provider.ChunkDone}},
+		{toolCallChunk("verify", "shell", `{"command":"go test ./..."}`), {Type: provider.ChunkDone}},
 		{toolCallChunk("signoff", "complete_step", `{"step":"Run tests","result":"tests pass","evidence":[{"kind":"verification","summary":"tests pass","command":"go test ./..."}]}`), {Type: provider.ChunkDone}},
 		{{Type: provider.ChunkText, Text: "tests pass"}, {Type: provider.ChunkDone}},
 	}}
@@ -254,8 +254,8 @@ func TestDeliveryProfileCommandOnlyActionRequiresCriteriaAndSignoff(t *testing.T
 	if err := a.Run(context.Background(), "run tests"); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
-	if got := toolResult(a.session, "bash"); !strings.Contains(got, "delivery-first mode requires acceptance criteria") {
-		t.Fatalf("first bash result = %q, want acceptance gate", got)
+	if got := toolResult(a.session, "shell"); !strings.Contains(got, "delivery-first mode requires acceptance criteria") {
+		t.Fatalf("first shell result = %q, want acceptance gate", got)
 	}
 	if got := lastToolResult(a.session, "complete_step"); !strings.Contains(got, "signed off") {
 		t.Fatalf("complete_step result = %q, want successful command-only sign-off", got)
@@ -266,8 +266,8 @@ func TestDeliveryProfileBlocksMixedVerificationBeforeItBecomesMutation(t *testin
 	reg := evidenceRegistry()
 	prov := &scriptedProvider{name: "delivery", turns: [][]provider.Chunk{
 		{toolCallChunk("criteria", "todo_write", `{"todos":[{"content":"Check snake","status":"in_progress"}]}`), {Type: provider.ChunkDone}},
-		{toolCallChunk("mixed", "bash", `{"command":"python3 -c 'open(\"/tmp/snake_check.js\",\"w\").write(\"x\")' && node --check /tmp/snake_check.js"}`), {Type: provider.ChunkDone}},
-		{toolCallChunk("safe", "bash", `{"command":"tail -n +2 snake.js | head -n 20 | node --check -"}`), {Type: provider.ChunkDone}},
+		{toolCallChunk("mixed", "shell", `{"command":"python3 -c 'open(\"/tmp/snake_check.js\",\"w\").write(\"x\")' && node --check /tmp/snake_check.js"}`), {Type: provider.ChunkDone}},
+		{toolCallChunk("safe", "shell", `{"command":"tail -n +2 snake.js | head -n 20 | node --check -"}`), {Type: provider.ChunkDone}},
 		{toolCallChunk("signoff", "complete_step", `{"step":"Check snake","result":"syntax valid","evidence":[{"kind":"verification","summary":"syntax valid","command":"tail -n +2 snake.js | head -n 20 | node --check -"}]}`), {Type: provider.ChunkDone}},
 		{{Type: provider.ChunkText, Text: "checked"}, {Type: provider.ChunkDone}},
 	}}
@@ -275,7 +275,7 @@ func TestDeliveryProfileBlocksMixedVerificationBeforeItBecomesMutation(t *testin
 	if err := a.Run(context.Background(), "check the snake game"); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
-	if got := toolResult(a.session, "bash"); !strings.Contains(got, "mixes a verification check") {
+	if got := toolResult(a.session, "shell"); !strings.Contains(got, "mixes a verification check") {
 		t.Fatalf("mixed command result = %q, want pre-execution split guidance", got)
 	}
 	if _, ok := a.evidence.LatestSuccessfulMutationIndex(); ok {
@@ -287,8 +287,8 @@ func TestDeliveryProfileExplainsMaskedVerifierExitBeforeExecution(t *testing.T) 
 	reg := evidenceRegistry()
 	prov := &scriptedProvider{name: "delivery", turns: [][]provider.Chunk{
 		{toolCallChunk("criteria", "todo_write", `{"todos":[{"content":"Check snake","status":"in_progress"}]}`), {Type: provider.ChunkDone}},
-		{toolCallChunk("masked", "bash", `{"command":"tail -n +2 snake.js | head -n 20 | node --check -; echo \"EXIT: $?\""}`), {Type: provider.ChunkDone}},
-		{toolCallChunk("safe", "bash", `{"command":"tail -n +2 snake.js | head -n 20 | node --check -"}`), {Type: provider.ChunkDone}},
+		{toolCallChunk("masked", "shell", `{"command":"tail -n +2 snake.js | head -n 20 | node --check -; echo \"EXIT: $?\""}`), {Type: provider.ChunkDone}},
+		{toolCallChunk("safe", "shell", `{"command":"tail -n +2 snake.js | head -n 20 | node --check -"}`), {Type: provider.ChunkDone}},
 		{toolCallChunk("signoff", "complete_step", `{"step":"Check snake","result":"syntax valid","evidence":[{"kind":"verification","summary":"syntax valid","command":"tail -n +2 snake.js | head -n 20 | node --check -"}]}`), {Type: provider.ChunkDone}},
 		{{Type: provider.ChunkText, Text: "checked"}, {Type: provider.ChunkDone}},
 	}}
@@ -308,8 +308,8 @@ func TestDeliveryProfileBlocksOpaqueInlineInterpreterBeforeItBecomesMutation(t *
 	reg := evidenceRegistry()
 	prov := &scriptedProvider{name: "delivery", turns: [][]provider.Chunk{
 		{toolCallChunk("criteria", "todo_write", `{"todos":[{"content":"Check snake","status":"in_progress"}]}`), {Type: provider.ChunkDone}},
-		{toolCallChunk("opaque", "bash", `{"command":"node -e 'require(\"fs\").readFileSync(\"snake.html\")'"}`), {Type: provider.ChunkDone}},
-		{toolCallChunk("safe", "bash", `{"command":"tail -n +2 snake.js | head -n 20 | node --check -"}`), {Type: provider.ChunkDone}},
+		{toolCallChunk("opaque", "shell", `{"command":"node -e 'require(\"fs\").readFileSync(\"snake.html\")'"}`), {Type: provider.ChunkDone}},
+		{toolCallChunk("safe", "shell", `{"command":"tail -n +2 snake.js | head -n 20 | node --check -"}`), {Type: provider.ChunkDone}},
 		{toolCallChunk("signoff", "complete_step", `{"step":"Check snake","result":"syntax valid","evidence":[{"kind":"verification","summary":"syntax valid","command":"tail -n +2 snake.js | head -n 20 | node --check -"}]}`), {Type: provider.ChunkDone}},
 		{{Type: provider.ChunkText, Text: "checked"}, {Type: provider.ChunkDone}},
 	}}
@@ -332,13 +332,13 @@ func TestDeliveryProfileRequiresActiveTodoForLateMutation(t *testing.T) {
 		{toolCallChunk("criteria", "todo_write", `{"todos":[{"content":"Ship main","status":"in_progress"}]}`), {Type: provider.ChunkDone}},
 		{toolCallChunk("write", "write_file", `{"path":"main.go","content":"package main"}`), {Type: provider.ChunkDone}},
 		{toolCallChunk("review", "read_file", `{"path":"main.go"}`), {Type: provider.ChunkDone}},
-		{toolCallChunk("verify", "bash", `{"command":"go test ./..."}`), {Type: provider.ChunkDone}},
+		{toolCallChunk("verify", "shell", `{"command":"go test ./..."}`), {Type: provider.ChunkDone}},
 		{toolCallChunk("signoff", "complete_step", `{"step":"Ship main","result":"done","evidence":[{"kind":"verification","summary":"tests pass","command":"go test ./..."}]}`), {Type: provider.ChunkDone}},
 		{toolCallChunk("late-write", "write_file", `{"path":"main.go","content":"package main // late"}`), {Type: provider.ChunkDone}},
 		{toolCallChunk("append-todo", "todo_write", `{"todos":[{"content":"Ship main","status":"completed"},{"content":"Apply review fix","status":"in_progress"}]}`), {Type: provider.ChunkDone}},
 		{toolCallChunk("retry-write", "write_file", `{"path":"main.go","content":"package main // reviewed"}`), {Type: provider.ChunkDone}},
 		{toolCallChunk("review-2", "read_file", `{"path":"main.go"}`), {Type: provider.ChunkDone}},
-		{toolCallChunk("verify-2", "bash", `{"command":"go test ./..."}`), {Type: provider.ChunkDone}},
+		{toolCallChunk("verify-2", "shell", `{"command":"go test ./..."}`), {Type: provider.ChunkDone}},
 		{toolCallChunk("signoff-2", "complete_step", `{"step":"Apply review fix","result":"done","evidence":[{"kind":"verification","summary":"tests pass","command":"go test ./..."}]}`), {Type: provider.ChunkDone}},
 		{{Type: provider.ChunkText, Text: "delivered"}, {Type: provider.ChunkDone}},
 	}}
@@ -374,13 +374,13 @@ func TestEvidenceFlowEnforcesProjectChecksAfterWrite(t *testing.T) {
 	}
 	reg := tool.NewRegistry()
 	reg.Add(fakeTool{name: "write_file", readOnly: false})
-	reg.Add(fakeTool{name: "bash", readOnly: false})
+	reg.Add(fakeTool{name: "shell", readOnly: false})
 	reg.Add(completeStep)
 
 	prov := &scriptedProvider{name: "p", turns: [][]provider.Chunk{
 		{
 			toolCallChunk("c1", "write_file", `{"path":"changed.go","content":"package main"}`),
-			toolCallChunk("c2", "bash", `{"command":"go test ./..."}`),
+			toolCallChunk("c2", "shell", `{"command":"go test ./..."}`),
 			toolCallChunk("c3", "complete_step", `{
 				"step":"Edit code",
 				"result":"changed.go updated",
@@ -483,7 +483,7 @@ func TestFinalReadinessAuditSkipsWhenGateDoesNotApply(t *testing.T) {
 func TestFinalReadinessBlocksUntilProjectCheckRunsAfterWriter(t *testing.T) {
 	reg := tool.NewRegistry()
 	reg.Add(fakeTool{name: "write_file", readOnly: false})
-	reg.Add(fakeTool{name: "bash", readOnly: false})
+	reg.Add(fakeTool{name: "shell", readOnly: false})
 	prov := &scriptedProvider{name: "p", turns: [][]provider.Chunk{
 		{
 			toolCallChunk("c1", "write_file", `{"path":"changed.go","content":"package main"}`),
@@ -491,7 +491,7 @@ func TestFinalReadinessBlocksUntilProjectCheckRunsAfterWriter(t *testing.T) {
 		},
 		{{Type: provider.ChunkText, Text: "premature"}, {Type: provider.ChunkDone}},
 		{
-			toolCallChunk("c2", "bash", `{"command":"go test ./..."}`),
+			toolCallChunk("c2", "shell", `{"command":"go test ./..."}`),
 			{Type: provider.ChunkDone},
 		},
 		{{Type: provider.ChunkText, Text: "verified done"}, {Type: provider.ChunkDone}},
@@ -509,15 +509,15 @@ func TestFinalReadinessBlocksUntilProjectCheckRunsAfterWriter(t *testing.T) {
 	if !sessionHasUserMessageContaining(a.session, "final-answer readiness") {
 		t.Fatal("missing synthetic readiness retry message")
 	}
-	if got := lastToolResult(a.session, "bash"); !strings.Contains(got, "bash done") {
-		t.Fatalf("bash tool result = %q, want command rerun after block", got)
+	if got := lastToolResult(a.session, "shell"); !strings.Contains(got, "shell done") {
+		t.Fatalf("shell tool result = %q, want command rerun after block", got)
 	}
 }
 
 func TestFinalReadinessAuditRecordsBlockAndRecovery(t *testing.T) {
 	reg := tool.NewRegistry()
 	reg.Add(fakeTool{name: "write_file", readOnly: false})
-	reg.Add(fakeTool{name: "bash", readOnly: false})
+	reg.Add(fakeTool{name: "shell", readOnly: false})
 	prov := &scriptedProvider{name: "p", turns: [][]provider.Chunk{
 		{
 			toolCallChunk("c1", "write_file", `{"path":"changed.go","content":"package main"}`),
@@ -525,7 +525,7 @@ func TestFinalReadinessAuditRecordsBlockAndRecovery(t *testing.T) {
 		},
 		{{Type: provider.ChunkText, Text: "premature"}, {Type: provider.ChunkDone}},
 		{
-			toolCallChunk("c2", "bash", `{"command":"go test ./..."}`),
+			toolCallChunk("c2", "shell", `{"command":"go test ./..."}`),
 			{Type: provider.ChunkDone},
 		},
 		{{Type: provider.ChunkText, Text: "verified done"}, {Type: provider.ChunkDone}},
@@ -553,17 +553,17 @@ func TestFinalReadinessAuditRecordsBlockAndRecovery(t *testing.T) {
 
 func TestFinalReadinessRejectsProjectCheckBeforeWriter(t *testing.T) {
 	reg := tool.NewRegistry()
-	reg.Add(fakeTool{name: "bash", readOnly: false})
+	reg.Add(fakeTool{name: "shell", readOnly: false})
 	reg.Add(fakeTool{name: "write_file", readOnly: false})
 	prov := &scriptedProvider{name: "p", turns: [][]provider.Chunk{
 		{
-			toolCallChunk("c1", "bash", `{"command":"go test ./..."}`),
+			toolCallChunk("c1", "shell", `{"command":"go test ./..."}`),
 			toolCallChunk("c2", "write_file", `{"path":"changed.go","content":"package main"}`),
 			{Type: provider.ChunkDone},
 		},
 		{{Type: provider.ChunkText, Text: "premature"}, {Type: provider.ChunkDone}},
 		{
-			toolCallChunk("c3", "bash", `{"command":"go test ./..."}`),
+			toolCallChunk("c3", "shell", `{"command":"go test ./..."}`),
 			{Type: provider.ChunkDone},
 		},
 		{{Type: provider.ChunkText, Text: "verified done"}, {Type: provider.ChunkDone}},
@@ -663,7 +663,7 @@ func TestFinalReadinessPermissionLoopGuardAllowsBlockedFinal(t *testing.T) {
 	}
 	reg := tool.NewRegistry()
 	reg.Add(fakeTool{name: "write_file", readOnly: false})
-	reg.Add(fakeTool{name: "bash", readOnly: false})
+	reg.Add(fakeTool{name: "shell", readOnly: false})
 	reg.Add(todoWrite)
 	prov := &scriptedProvider{name: "p", turns: [][]provider.Chunk{
 		{
@@ -672,30 +672,30 @@ func TestFinalReadinessPermissionLoopGuardAllowsBlockedFinal(t *testing.T) {
 			{Type: provider.ChunkDone},
 		},
 		{{Type: provider.ChunkText, Text: "premature final"}, {Type: provider.ChunkDone}},
-		{toolCallChunk("b1", "bash", `{"command":"go test ./..."}`), {Type: provider.ChunkDone}},
-		{toolCallChunk("b2", "bash", `{"command":"git status --short"}`), {Type: provider.ChunkDone}},
-		{toolCallChunk("b3", "bash", `{"command":"ls -la"}`), {Type: provider.ChunkDone}},
+		{toolCallChunk("b1", "shell", `{"command":"go test ./..."}`), {Type: provider.ChunkDone}},
+		{toolCallChunk("b2", "shell", `{"command":"git status --short"}`), {Type: provider.ChunkDone}},
+		{toolCallChunk("b3", "shell", `{"command":"ls -la"}`), {Type: provider.ChunkDone}},
 		{{Type: provider.ChunkText, Text: "blocked by permission"}, {Type: provider.ChunkDone}},
 	}}
 	sink, notices := noticeRecorder()
 	a := New(prov, reg, NewSession(""), Options{
-		Gate: &stubGate{deny: map[string]bool{"bash": true}},
+		Gate: &stubGate{deny: map[string]bool{"shell": true}},
 	}, sink)
 
-	if err := a.Run(context.Background(), "edit with todo, then hit bash permission blocks"); err != nil {
+	if err := a.Run(context.Background(), "edit with todo, then hit shell permission blocks"); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 	if prov.call != 6 {
-		t.Fatalf("provider calls = %d, want readiness retry, three blocked bash calls, then final", prov.call)
+		t.Fatalf("provider calls = %d, want readiness retry, three blocked shell calls, then final", prov.call)
 	}
 	if !sessionHasUserMessageContaining(a.session, "final-answer readiness") {
 		t.Fatal("missing synthetic readiness retry message")
 	}
-	if got := lastToolResult(a.session, "bash"); !strings.Contains(got, "[loop guard]") {
-		t.Fatalf("last bash result = %q, want permission loop guard", got)
+	if got := lastToolResult(a.session, "shell"); !strings.Contains(got, "[loop guard]") {
+		t.Fatalf("last shell result = %q, want permission loop guard", got)
 	}
-	if got := toolResults(a.session, "bash"); len(got) != stormBreakThreshold {
-		t.Fatalf("bash results = %d, want exactly %d blocked attempts", len(got), stormBreakThreshold)
+	if got := toolResults(a.session, "shell"); len(got) != stormBreakThreshold {
+		t.Fatalf("shell results = %d, want exactly %d blocked attempts", len(got), stormBreakThreshold)
 	}
 	if len(*notices) == 0 {
 		t.Fatal("loop guard should emit a user-facing notice")
@@ -714,7 +714,7 @@ func TestFinalReadinessPermissionLoopGuardAllowsBlockedFinalForBatch(t *testing.
 	}
 	reg := tool.NewRegistry()
 	reg.Add(fakeTool{name: "write_file", readOnly: false})
-	reg.Add(fakeTool{name: "bash", readOnly: false})
+	reg.Add(fakeTool{name: "shell", readOnly: false})
 	reg.Add(todoWrite)
 	prov := &scriptedProvider{name: "p", turns: [][]provider.Chunk{
 		{
@@ -724,35 +724,35 @@ func TestFinalReadinessPermissionLoopGuardAllowsBlockedFinalForBatch(t *testing.
 		},
 		{{Type: provider.ChunkText, Text: "premature final"}, {Type: provider.ChunkDone}},
 		{
-			toolCallChunk("b1a", "bash", `{"command":"go test ./..."}`),
-			toolCallChunk("b1b", "bash", `{"command":"go vet ./..."}`),
+			toolCallChunk("b1a", "shell", `{"command":"go test ./..."}`),
+			toolCallChunk("b1b", "shell", `{"command":"go vet ./..."}`),
 			{Type: provider.ChunkDone},
 		},
 		{
-			toolCallChunk("b2a", "bash", `{"command":"git status --short"}`),
-			toolCallChunk("b2b", "bash", `{"command":"git diff --stat"}`),
+			toolCallChunk("b2a", "shell", `{"command":"git status --short"}`),
+			toolCallChunk("b2b", "shell", `{"command":"git diff --stat"}`),
 			{Type: provider.ChunkDone},
 		},
 		{
-			toolCallChunk("b3a", "bash", `{"command":"ls -la"}`),
-			toolCallChunk("b3b", "bash", `{"command":"pwd"}`),
+			toolCallChunk("b3a", "shell", `{"command":"ls -la"}`),
+			toolCallChunk("b3b", "shell", `{"command":"pwd"}`),
 			{Type: provider.ChunkDone},
 		},
 		{{Type: provider.ChunkText, Text: "blocked by permission"}, {Type: provider.ChunkDone}},
 	}}
 	a := New(prov, reg, NewSession(""), Options{
-		Gate: &stubGate{deny: map[string]bool{"bash": true}},
+		Gate: &stubGate{deny: map[string]bool{"shell": true}},
 	}, event.Discard)
 
-	if err := a.Run(context.Background(), "edit with todo, then hit batched bash permission blocks"); err != nil {
+	if err := a.Run(context.Background(), "edit with todo, then hit batched shell permission blocks"); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 	if prov.call != 6 {
 		t.Fatalf("provider calls = %d, want readiness retry, three blocked batches, then final", prov.call)
 	}
-	results := toolResults(a.session, "bash")
+	results := toolResults(a.session, "shell")
 	if len(results) != 2*stormBreakThreshold {
-		t.Fatalf("bash results = %d, want %d blocked attempts across three batches", len(results), 2*stormBreakThreshold)
+		t.Fatalf("shell results = %d, want %d blocked attempts across three batches", len(results), 2*stormBreakThreshold)
 	}
 	if !strings.Contains(results[len(results)-2], "[loop guard]") {
 		t.Fatalf("first result of the guarded batch should carry the loop guard, got: %q", results[len(results)-2])
@@ -853,19 +853,19 @@ func TestFinalReadinessAuditRecordsTerminalError(t *testing.T) {
 }
 
 // TestEvidenceFlowRejectsUncitedCommand proves the loop rejects a sign-off whose
-// cited command was never run: bash ran "go test", complete_step cites "go vet".
+// cited command was never run: shell ran "go test", complete_step cites "go vet".
 func TestEvidenceFlowRejectsUncitedCommand(t *testing.T) {
 	completeStep, ok := tool.LookupBuiltin("complete_step")
 	if !ok {
 		t.Fatal("complete_step builtin not registered")
 	}
 	reg := tool.NewRegistry()
-	reg.Add(fakeTool{name: "bash", readOnly: false})
+	reg.Add(fakeTool{name: "shell", readOnly: false})
 	reg.Add(completeStep)
 
 	prov := &scriptedProvider{name: "p", turns: [][]provider.Chunk{
 		{
-			toolCallChunk("c1", "bash", `{"command":"go test ./..."}`),
+			toolCallChunk("c1", "shell", `{"command":"go test ./..."}`),
 			toolCallChunk("c2", "complete_step", `{
 				"step":"Vet the tree",
 				"result":"vet is clean",
@@ -1024,13 +1024,13 @@ func TestEvidenceFlowRecoversTodoCompletionAfterFailedCompleteStepWithProgress(t
 	}
 	reg := tool.NewRegistry()
 	reg.Add(todoWrite)
-	reg.Add(fakeTool{name: "bash", readOnly: false})
+	reg.Add(fakeTool{name: "shell", readOnly: false})
 	reg.Add(completeStep)
 
 	prov := &scriptedProvider{name: "p", turns: [][]provider.Chunk{
 		{
 			toolCallChunk("c1", "todo_write", `{"todos":[{"content":"Run project script","status":"in_progress"}]}`),
-			toolCallChunk("c2", "bash", `{"command":"python \"script.py\""}`),
+			toolCallChunk("c2", "shell", `{"command":"python \"script.py\""}`),
 			toolCallChunk("c3", "complete_step", `{
 				"step":"Run project script",
 				"result":"script ran",

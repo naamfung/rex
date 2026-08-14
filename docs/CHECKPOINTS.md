@@ -28,8 +28,8 @@ independent of git:
 - **Tracks only previewable edit-tool changes** — `write_file` / `edit_file` / `multi_edit`.
   File moves via `move_file` follow the same workspace permission boundary, but
   are not yet represented in checkpoint previews.
-  `bash` side effects are **not** tracked (no way to know what a shell command
-  touched), exactly as Claude Code. Risky bash is already permission-gated.
+  `shell` side effects are **not** tracked (no way to know what a shell command
+  touched), exactly as Claude Code. Risky shell is already permission-gated.
 - Full pre-edit content snapshots (simple; storage bounded by retention, below).
 
 An optional **git-backed mode** (v1's `auto-git-rollback`) is a possible Phase 2
@@ -48,7 +48,7 @@ for users who want git-level safety; it is explicitly out of scope here.
     file's turn-start content).
   - `Kind == create` (file did not exist) → store `Content = nil` so a restore
     *deletes* it. `modify`/`delete` → store `OldText`.
-  - `bash` has no `Previewer`, so it is naturally excluded — matching the
+  - `shell` has no `Previewer`, so it is naturally excluded — matching the
     "edit-tools only" contract.
 
 ## Data model
@@ -123,12 +123,12 @@ re-render uniformly.
 
 ## Non-goals & edge cases
 
-- **bash / external side effects** (`rm`, `mv`, DB writes, deploys) are not
+- **shell / external side effects** (`rm`, `mv`, DB writes, deploys) are not
   tracked — rewind cannot undo them (Claude Code parity).
 - **External edits between turns**: a snapshot holds the file's turn-start
   content, so restoring overwrites edits made outside rex in the meantime.
 - **Deletions**: an edit-tool deletion is restorable (snapshot has the content); a
-  `bash rm` is not.
+  `shell rm` is not.
 - **Large files**: full snapshots — retention cleanup bounds disk; revisit dedup
   (content-addressed snapshots) if it becomes a problem.
 

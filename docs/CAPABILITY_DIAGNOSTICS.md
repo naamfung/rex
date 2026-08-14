@@ -34,7 +34,7 @@ only when you explicitly want to start automatic MCP servers.
 
 Related (unchanged) doctor commands:
 
-```bash
+```shell
 rex doctor                  # env / providers / sandbox snapshot
 rex doctor session <id>     # support session bundle
 rex doctor redact-sessions  # redact secrets in session files
@@ -44,7 +44,7 @@ rex doctor redact-sessions  # redact secrets in session files
 
 ### 1. “Skill / command is missing or wrong”
 
-```bash
+```shell
 rex doctor capabilities --json | jq '.skills.entries, .commands.entries, .issues'
 ```
 
@@ -60,7 +60,7 @@ Then open **Settings → Skills** (or fix the file under `.rex/skills` /
 
 ### 2. “Project hooks never fire”
 
-```bash
+```shell
 rex doctor capabilities | sed -n '/Hooks/,/Plugins/p'
 ```
 
@@ -72,13 +72,13 @@ are **anchored** regexes: `file` does not match `read_file`.
 
 1. Static first (no side effects):
 
-   ```bash
+   ```shell
    rex doctor capabilities --json | jq '.mcp.servers, .issues[] | select(.subsystem=="mcp")'
    ```
 
 2. Only if you accept starting third-party servers:
 
-   ```bash
+   ```shell
    rex doctor capabilities --live --timeout 10s --json
    ```
 
@@ -110,7 +110,7 @@ My MCP server X is configured but the model never sees its tools — diagnose.
 
 The built-in skill is **inline** (`runAs: inline`). It tells the model to prefer:
 
-```bash
+```shell
 rex doctor capabilities --json
 ```
 
@@ -120,7 +120,7 @@ with `[skills].disabled_skills = ["rex-guide"]`.
 
 ## CLI reference
 
-```bash
+```shell
 rex doctor capabilities [--root PATH] [--json] [--live] [--timeout 5s]
 ```
 
@@ -151,7 +151,7 @@ only **reads** the active tab Host and never starts MCP.
 
 Examples:
 
-```bash
+```shell
 # Human-readable, current directory
 rex doctor capabilities
 

@@ -40,7 +40,7 @@ func TestCompatibilityRewindRequiresConfirmationForPartialCoverage(t *testing.T)
 		t.Fatal(err)
 	}
 	c.mutationObserver.AfterMutation("partial.txt", "write_file")
-	c.mutationObserver.RecordGap(checkpoint.CoverageGap{Reason: checkpoint.GapBashSideEffect, Tool: "bash"})
+	c.mutationObserver.RecordGap(checkpoint.CoverageGap{Reason: checkpoint.GapShellSideEffect, Tool: "shell"})
 
 	plan, err := c.PrepareRewind(0, RewindCode)
 	if err != nil {

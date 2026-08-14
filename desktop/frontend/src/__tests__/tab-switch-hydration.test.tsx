@@ -285,7 +285,7 @@ window.go = {
           handler({
             kind: "approval_request",
             tabId: backendActiveId,
-            approval: { id: `pending-${backendActiveId}`, tool: "bash", subject: `pending ${backendActiveId}` },
+            approval: { id: `pending-${backendActiveId}`, tool: "shell", subject: `pending ${backendActiveId}` },
           });
         }
       },
@@ -346,7 +346,7 @@ await waitFor("initial active tab", () => controller?.activeTabId === "tab-a" &&
 
 await act(async () => {
   for (const handler of eventHandlers) {
-    handler({ kind: "approval_request", tabId: "tab-b", approval: { id: "stale-tab-b", tool: "bash", subject: "stale tab B" } });
+    handler({ kind: "approval_request", tabId: "tab-b", approval: { id: "stale-tab-b", tool: "shell", subject: "stale tab B" } });
   }
   await flushPromises();
 });
@@ -369,7 +369,7 @@ eq(controller?.state.running, false, "tab activation clears the stale prompt lif
 
 await act(async () => {
   for (const handler of eventHandlers) {
-    handler({ kind: "approval_request", approval: { id: "old-backend-approval", tool: "bash", subject: "old backend approval" } });
+    handler({ kind: "approval_request", approval: { id: "old-backend-approval", tool: "shell", subject: "old backend approval" } });
   }
   await flushPromises();
 });
@@ -413,7 +413,7 @@ ok(!(controller?.state.items.some((item) => item.kind === "user" && item.text ==
 
 const historyCallsBeforeFallbackSync = historyCalls.length;
 await act(async () => {
-  for (const handler of eventHandlers) handler({ kind: "approval_request", tabId: "tab-b", approval: { id: "stale-fallback-approval", tool: "bash", subject: "stale fallback approval" } });
+  for (const handler of eventHandlers) handler({ kind: "approval_request", tabId: "tab-b", approval: { id: "stale-fallback-approval", tool: "shell", subject: "stale fallback approval" } });
   await flushPromises();
 });
 backendActiveId = "tab-b";
@@ -596,7 +596,7 @@ eq(controller?.state.hydratePlaceholderItems?.length ?? 0, 0, "topic history cle
 
 const historyCallsBeforeReopenD = historyCalls.length;
 await act(async () => {
-  for (const handler of eventHandlers) handler({ kind: "approval_request", tabId: "tab-d", approval: { id: "stale-approval", tool: "bash", subject: "stale approval" } });
+  for (const handler of eventHandlers) handler({ kind: "approval_request", tabId: "tab-d", approval: { id: "stale-approval", tool: "shell", subject: "stale approval" } });
   await controller?.switchTab("tab-a", tabA);
   await flushPromises();
 });

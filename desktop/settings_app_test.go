@@ -191,8 +191,8 @@ func TestSandboxEffectiveShellViewLabels(t *testing.T) {
 		shell sandbox.Shell
 		want  string
 	}{
-		{"bash", sandbox.Shell{Kind: sandbox.ShellBash, Path: "bash"}, "bash"},
-		{"git bash", sandbox.Shell{Kind: sandbox.ShellBash, Path: `C:\Program Files\Git\bin\bash.exe`}, "git-bash"},
+		{"shell", sandbox.Shell{Kind: sandbox.ShellShell, Path: "shell"}, "shell"},
+		{"git shell", sandbox.Shell{Kind: sandbox.ShellShell, Path: `C:\Program Files\Git\bin\shell.exe`}, "git-shell"},
 		{"windows powershell", sandbox.Shell{Kind: sandbox.ShellPowerShell, Path: "powershell"}, "powershell"},
 		{"pwsh", sandbox.Shell{Kind: sandbox.ShellPowerShell, Path: "pwsh"}, "pwsh"},
 	}
@@ -1388,7 +1388,7 @@ func TestSaveHooksSettingsPreservesUnknownSettingsKeys(t *testing.T) {
 	app := NewApp()
 	if err := app.SaveHooksSettings("global", []HookConfigView{{
 		Event:   string(hook.PreToolUse),
-		Match:   "bash",
+		Match:   "shell",
 		Command: "echo guard",
 	}}); err != nil {
 		t.Fatalf("SaveHooksSettings: %v", err)
@@ -1463,7 +1463,7 @@ func TestSaveHooksSettingsNormalizesQuotedNodeEvalHookCommand(t *testing.T) {
 	app := NewApp()
 	if err := app.SaveHooksSettings("global", []HookConfigView{{
 		Event:   string(hook.PreToolUse),
-		Match:   "bash",
+		Match:   "shell",
 		Command: bad,
 	}}); err != nil {
 		t.Fatalf("SaveHooksSettings: %v", err)

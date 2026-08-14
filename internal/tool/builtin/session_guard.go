@@ -177,8 +177,8 @@ func (g SessionDataGuard) denies(abs string) bool {
 	return len(parts) >= 2 && parts[1] == "sessions"
 }
 
-// CommandHint returns a warning to append to bash output when the command
-// references the guarded state trees, and "" otherwise. bash cannot know what a
+// CommandHint returns a warning to append to shell output when the command
+// references the guarded state trees, and "" otherwise. shell cannot know what a
 // command actually wrote (off mode runs raw, and write roots may legitimately
 // cover the state root), so this is a lexical check on the command text —
 // enough to break the agent's "write → app overwrites it → looks like my write

@@ -20,7 +20,7 @@ func TestMarkerStatesWorkflowAndPermissionBoundariesSeparately(t *testing.T) {
 
 	for _, call := range []Call{
 		{Name: "write_file"},
-		{Name: "bash"},
+		{Name: "shell"},
 		{Name: "task"},
 	} {
 		if got := (Policy{}).Decide(call); got.Blocked {

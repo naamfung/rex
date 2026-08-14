@@ -60,7 +60,7 @@ default_model = "deepseek-flash"   # executor; set [agent].planner_model to add 
 
 [agent]
 reasoning_language = "auto"      # visible reasoning text: auto|zh|en
-# plan_mode_read_only_commands = ["gh issue view"]   # legacy compatibility only; Plan bash now uses Permissions
+# plan_mode_read_only_commands = ["gh issue view"]   # legacy compatibility only; Plan shell now uses Permissions
 # planner_model = "deepseek-pro"      # optional low-frequency planner
 # subagent_model = "deepseek-pro"     # optional default for runAs=subagent skills
 # subagent_models = { review = "deepseek-pro", security_review = "deepseek-pro" }
@@ -79,7 +79,7 @@ api_key_env = "DEEPSEEK_API_KEY"
 
 [tools]
 enabled = []   # omit/empty = all built-ins
-bash_timeout_seconds = 120   # foreground safety cap; set 0 for no tool-local cap
+shell_timeout_seconds = 120   # foreground safety cap; set 0 for no tool-local cap
 mcp_startup_timeout_seconds = 30   # background initialize + tools/list safety cap
 mcp_call_timeout_seconds = 300   # default MCP call safety cap; per-plugin/tool overrides may raise it
 
@@ -95,8 +95,8 @@ enabled = true   # inject a stable startup summary of OS, shell, and common tool
 
 [permissions]
 mode  = "ask"                                # writer fallback when no rule matches: ask|allow|deny
-deny  = ["Bash(rm -rf*)", "Bash(git push*)"] # hard-blocked in every mode
-allow = ["Bash(go test:*)"]                  # never prompted
+deny  = ["Shell(rm -rf*)", "Shell(git push*)"] # hard-blocked in every mode
+allow = ["Shell(go test:*)"]                  # never prompted
 
 [sandbox]
 # workspace_root = ""          # file-writers confined here; empty = current dir
@@ -125,8 +125,8 @@ even when the server omits `readOnlyHint`; strict read-only sub-agents still
 require `readOnlyHint: true` and no `destructiveHint`.
 
 `[agent].plan_mode_read_only_commands` is also retained for config round trips,
-but the main Plan workflow no longer has a separate bash allowlist or trust
-prompt. Bash classification and approval use the same Permissions rules in Plan
+but the main Plan workflow no longer has a separate shell allowlist or trust
+prompt. Shell classification and approval use the same Permissions rules in Plan
 and Standard mode; the Sandbox remains the filesystem, process, and network
 boundary. Dedicated planner and read-only subagent runners keep their own strict
 read-only tool registry and foreground-command classifier.
@@ -144,7 +144,7 @@ The CLI can send a once-per-day anonymous active-install ping and bounded,
 content-free event counters to `https://crash.rex.io`. Configure the
 user-global policy with:
 
-```bash
+```shell
 rex config telemetry          # print the effective mode
 rex config telemetry auto     # default: local interactive TTY only
 rex config telemetry on       # also allow local headless `rex run`
@@ -188,7 +188,7 @@ before sending.
 
 Crash reports are never uploaded automatically. Review and manage them with:
 
-```bash
+```shell
 rex report                 # preview newest; prompt before sending on a TTY
 rex report list            # list local reports
 rex report show [ID]       # preview without sending
@@ -209,7 +209,7 @@ you want a desktop-style surface without installing the desktop app, when runnin
 Rex on a remote development box through a tunnel, or when you want a
 shareable view of a live session.
 
-```bash
+```shell
 cd your-project
 rex serve
 # open http://127.0.0.1:8787
@@ -220,7 +220,7 @@ default for local-only use. If you bind outside loopback, expose it through a
 tunnel, or put it behind a reverse proxy, enable authentication before sharing
 the URL:
 
-```bash
+```shell
 rex serve --auth token
 rex serve --addr 0.0.0.0:8787 --auth token
 rex serve --auth password --password 'temporary-password'
@@ -230,7 +230,7 @@ Token mode prints a share URL with `?token=...`; pass `--token` or set
 `[serve].token` to reuse a stable token. Password mode requires either
 `--password` at startup or a stored bcrypt hash:
 
-```bash
+```shell
 rex serve --hash-password --password 'strong-password'
 
 # <Rex home>/config.toml
@@ -288,7 +288,7 @@ target = "127.0.0.1:5432"
 
 CLI:
 
-```bash
+```shell
 rex remote add gpu-box dev@203.0.113.7 --workspace '~/projects/app'
 rex remote import --all              # import aliases; ssh -G resolves Include/Match rules when connecting
 rex remote test gpu-box              # dial + auth + host-key confirmation
@@ -625,21 +625,21 @@ Mode meanings:
 
 ## Permissions & sandbox
 
-Permissions gate each tool call: `deny` > `ask` > `allow` > fallback. Bash and
+Permissions gate each tool call: `deny` > `ask` > `allow` > fallback. Shell and
 file mutation tools require approval by default; read-only tools generally do
 not. Approvals are stored and matched as permission rules, not button labels:
-for example `Bash(npm run build)`, `Bash(npm run test:*)`, and `Edit(docs/**)`.
-`rex` can grant Bash as an exact command or as a conservative command
-prefix (for example `Bash(go test:*)`), while file-editing tools share session
+for example `Shell(npm run build)`, `Shell(npm run test:*)`, and `Edit(docs/**)`.
+`rex` can grant Shell as an exact command or as a conservative command
+prefix (for example `Shell(go test:*)`), while file-editing tools share session
 edit grants and persist path-scoped rules such as `Edit(src/app.go)`.
 Parameter/arithmetic expansions, assignments, heredocs, file redirects, and globs cannot reuse a bare
-Bash, prefix, or glob allow; a user-approved reusable choice saves the whole
-command as `Bash=<literal>`. They still follow normal fallback, so Auto executes
+Shell, prefix, or glob allow; a user-approved reusable choice saves the whole
+command as `Shell=<literal>`. They still follow normal fallback, so Auto executes
 them without an extra prompt. Command/process substitution, a dynamic command
 name, `eval`, `source`, shell `-c`, inline runtime code, and unparseable forms
 require a human in interactive Ask/Auto. Headless Ask/Auto/DontAsk reject that
 nested/indirect class unless an exact literal exists; YOLO may bypass it.
-Advanced users can set `[permissions] allow_dynamic_bash = true` to let an
+Advanced users can set `[permissions] allow_dynamic_shell = true` to let an
 Allow fallback, including Auto, cover that class; explicit `ask` and `deny`
 rules still take precedence.
 Because a headless run has no approval UI, the default Ask posture also fails
@@ -659,8 +659,8 @@ refuse any path outside `[sandbox] workspace_root` (default: the current dir, so
 edits stay in the project), resolving symlinks and `..` so a link can't tunnel
 out. `forbid_read` optionally hides sensitive files or directories from the agent's
 read/list/search tools; use absolute paths or `${HOME}` / `${VAR}` references,
-not `~`, because config expansion is environment-variable based. `bash` is
-itself jailed by default when an OS sandbox is available (`[sandbox] bash`,
+not `~`, because config expansion is environment-variable based. `shell` is
+itself jailed by default when an OS sandbox is available (`[sandbox] shell`,
 Seatbelt on macOS and bubblewrap on Linux):
 commands may write only those same roots plus platform-specific command
 temp/cache roots, cannot read configured `forbid_read` roots while the OS
@@ -669,19 +669,19 @@ Rex always removes saved provider and bot credential variables from tool
 subprocess environments and automatically adds its global credential `.env` to
 the runtime read-deny boundary. Project `.env` files keep their existing
 workspace-scoped behavior.
-**Windows note:** Rex does not ship an OS-level Bash sandbox on Windows.
+**Windows note:** Rex does not ship an OS-level Shell sandbox on Windows.
 The effective mode is fixed to `off`; even an older config containing
-`bash = "enforce"` resolves to `off`, `rex doctor` flags the ignored value,
-and the desktop selector is read-only. Bash commands therefore run unconfined,
+`shell = "enforce"` resolves to `off`, `rex doctor` flags the ignored value,
+and the desktop selector is read-only. Shell commands therefore run unconfined,
 while the dedicated file tools still enforce `workspace_root`, `allow_write`,
 and `forbid_read` in process. Saved credential variables are still removed from
 the child environment, but an approved unconfined shell runs as the user and is
 not a security boundary for other user-readable files.
 
-When no OS sandbox backend is available, `bash = "enforce"` refuses bash
+When no OS sandbox backend is available, `shell = "enforce"` refuses shell
 execution instead of running unconfined. Install the platform sandbox backend
 (bubblewrap/`bwrap` on Linux, `sandbox-exec` on macOS) or set
-`[sandbox] bash = "off"` to explicitly restore the pre-1.16 unconfined shell
+`[sandbox] shell = "off"` to explicitly restore the pre-1.16 unconfined shell
 behavior. On Windows the compatible value is always `off`.
 
 For coding-quality reports, run `rex doctor quality <branch-id-or-path>`
@@ -702,7 +702,7 @@ Use this when a skill, slash command, hook, plugin package, MCP server, or
 reference, JSON schema, and issue codes:
 **[Capability diagnostics](./CAPABILITY_DIAGNOSTICS.md)**.
 
-```bash
+```shell
 # Static (default): no network, no MCP child processes
 rex doctor capabilities
 
@@ -883,9 +883,9 @@ the task and final answer in the parent conversation.
 The headless CLI provides explicit management and execution commands without
 changing the ordinary `rex run` task semantics:
 
-```bash
+```shell
 rex subagent list
-rex subagent create reviewer --description "Review changes" --prompt-file reviewer.md --tools read_file,grep,bash
+rex subagent create reviewer --description "Review changes" --prompt-file reviewer.md --tools read_file,grep,shell
 rex subagent edit reviewer --effort high --model deepseek-pro
 rex subagent try reviewer "review the current diff"   # always read-only
 rex subagent run reviewer "review and fix the current diff"
@@ -1152,7 +1152,7 @@ fanout.
 Use `read_only_task` when planning needs isolated, deeper research without
 granting write-capable delegation. Use `read_only_skill` when the same need is
 best expressed through an existing skill. Both run ephemeral read-only
-subagents with only read-only research tools plus safe foreground bash, return
+subagents with only read-only research tools plus safe foreground shell, return
 only the final answer, and do not create resumable subagent transcripts.
 Read-only nested delegation may be available until `max_subagent_depth` is
 reached, but writer-capable `task` / `run_skill` remain unavailable inside these
@@ -1179,7 +1179,7 @@ the strict read-only entrances:
 | Desktop preview/review subagents | Read-only desktop analysis surfaces |
 
 The interactive two-model Planner uses a dedicated construction path
-(`NewPlannerAgent`): it still blocks bash, file writers, and ordinary writers,
+(`NewPlannerAgent`): it still blocks shell, file writers, and ordinary writers,
 but may call authorized, non-destructive MCP through the fixed
 `use_capability` proxy without requiring `readOnlyHint`. Direct `mcp__*`
 schemas never enter the Planner tool list, so MCP install/connect churn does
@@ -1221,7 +1221,7 @@ never exposes writers at all.
 Choose the startup runtime profile with
 `--profile economy|balanced|delivery` (for example, `rex run --profile
 delivery "fix and verify this bug"`). Economy starts with nine tools: direct
-read/bash/edit/write, background-shell lifecycle controls, `ask`, and
+read/shell/edit/write, background-shell lifecycle controls, `ask`, and
 `connect_tool_source`. Embedded docs, dedicated search/file/workflow tools,
 session history, memory mutation, slash commands, Skills, MCP, LSP, web access,
 installation, and subagents are connected only when the task needs them.

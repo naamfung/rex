@@ -12,13 +12,13 @@ This skill is **inlined**. Prefer evidence over guessing.
 
 1. Run a **static** capability report (no network, no MCP subprocesses):
 
-```bash
+```shell
 rex doctor capabilities --json
 ```
 
 2. Only if the user **explicitly** allows starting third-party MCP servers (may network and pass configured env/headers), run live probe:
 
-```bash
+```shell
 rex doctor capabilities --live --timeout 5s --json
 ```
 

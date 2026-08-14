@@ -97,17 +97,17 @@ func TestWorkspaceMoveFileBindsAndConfines(t *testing.T) {
 	}
 }
 
-// TestWorkspaceBashDir checks bash runs in the workspace directory.
-func TestWorkspaceBashDir(t *testing.T) {
+// TestWorkspaceShellDir checks shell runs in the workspace directory.
+func TestWorkspaceShellDir(t *testing.T) {
 	dir := t.TempDir()
-	b := byName(Workspace{Dir: dir}.Tools())["bash"]
+	b := byName(Workspace{Dir: dir}.Tools())["shell"]
 	out, err := b.Execute(context.Background(), argsJSON(t, map[string]any{"command": "pwd"}))
 	if err != nil {
-		t.Fatalf("bash: %v", err)
+		t.Fatalf("shell: %v", err)
 	}
 	// macOS /tmp is a symlink to /private/tmp; compare on the resolved base name.
 	if !strings.Contains(out, filepath.Base(dir)) {
-		t.Errorf("bash cwd = %q, want to contain %q", strings.TrimSpace(out), filepath.Base(dir))
+		t.Errorf("shell cwd = %q, want to contain %q", strings.TrimSpace(out), filepath.Base(dir))
 	}
 }
 
@@ -131,8 +131,8 @@ func TestWorkspacePreviewBinds(t *testing.T) {
 
 // TestWorkspaceEnabledFilter checks the enabled whitelist.
 func TestWorkspaceEnabledFilter(t *testing.T) {
-	got := byName(Workspace{Dir: t.TempDir()}.Tools("read_file", "bash", "todo_write", "wait"))
-	if len(got) != 4 || got["read_file"] == nil || got["bash"] == nil || got["todo_write"] == nil || got["wait"] == nil {
+	got := byName(Workspace{Dir: t.TempDir()}.Tools("read_file", "shell", "todo_write", "wait"))
+	if len(got) != 4 || got["read_file"] == nil || got["shell"] == nil || got["todo_write"] == nil || got["wait"] == nil {
 		t.Fatalf("enabled filter returned %d tools: %v", len(got), keys(got))
 	}
 }
@@ -142,7 +142,7 @@ func TestWorkspacePreservesSessionLevelBuiltins(t *testing.T) {
 	for _, name := range []string{
 		"todo_write",
 		"complete_step",
-		"bash_output",
+		"shell_output",
 		"kill_shell",
 		"wait",
 		"move_file",

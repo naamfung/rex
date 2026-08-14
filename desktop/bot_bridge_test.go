@@ -186,7 +186,7 @@ func TestBridgeApprovalRedactsSubjectInGroup(t *testing.T) {
 	env := newBridgeTestEnvSessions([]bot.DesktopSessionInfo{{TabID: "tab-1", Label: "会话一"}})
 	env.hub.SetWatch(testGroupRoute(), true)
 	<-env.persisted
-	env.hub.observe("tab-1", event.Event{Kind: event.ApprovalRequest, Approval: event.Approval{ID: "a1", Tool: "bash", Subject: "rm -rf /secret"}})
+	env.hub.observe("tab-1", event.Event{Kind: event.ApprovalRequest, Approval: event.Approval{ID: "a1", Tool: "shell", Subject: "rm -rf /secret"}})
 	call := env.waitNotification(t)
 	if strings.Contains(call.msg.Text, "rm -rf /secret") {
 		t.Fatalf("group notification leaked the command line: %q", call.msg.Text)
@@ -204,7 +204,7 @@ func TestBridgeApprovalShowsSubjectInDM(t *testing.T) {
 	env := newBridgeTestEnvSessions([]bot.DesktopSessionInfo{{TabID: "tab-1", Label: "会话一"}})
 	env.hub.SetWatch(testWatchRoute(), true)
 	<-env.persisted
-	env.hub.observe("tab-1", event.Event{Kind: event.ApprovalRequest, Approval: event.Approval{ID: "a1", Tool: "bash", Subject: "rm -rf build"}})
+	env.hub.observe("tab-1", event.Event{Kind: event.ApprovalRequest, Approval: event.Approval{ID: "a1", Tool: "shell", Subject: "rm -rf build"}})
 	call := env.waitNotification(t)
 	if !strings.Contains(call.msg.Text, "rm -rf build") {
 		t.Fatalf("DM notification should show the command line: %q", call.msg.Text)
@@ -234,7 +234,7 @@ func TestBridgeAskRedactsPromptAndOptionsInGroup(t *testing.T) {
 
 func TestBridgeSessionsIncludePendingIDs(t *testing.T) {
 	env := newBridgeTestEnvSessions([]bot.DesktopSessionInfo{{TabID: "tab-1", Label: "会话一"}})
-	env.hub.observe("tab-1", event.Event{Kind: event.ApprovalRequest, Approval: event.Approval{ID: "a1", Tool: "bash"}})
+	env.hub.observe("tab-1", event.Event{Kind: event.ApprovalRequest, Approval: event.Approval{ID: "a1", Tool: "shell"}})
 	env.hub.observe("tab-1", event.Event{Kind: event.AskRequest, Ask: event.Ask{ID: "q1", Questions: []event.AskQuestion{{ID: "x", Prompt: "?"}}}})
 	found := map[string]bool{}
 	for _, s := range env.hub.Sessions() {
@@ -268,14 +268,14 @@ func TestBridgeApprovalNotifiesWatchersAndRoutesApproval(t *testing.T) {
 	env.hub.SetWatch(testWatchRoute(), true)
 
 	env.hub.observe("tab-1", event.Event{Kind: event.ApprovalRequest, Approval: event.Approval{
-		ID: "appr-1", Tool: "bash", Subject: "rm -rf build",
+		ID: "appr-1", Tool: "shell", Subject: "rm -rf build",
 	}})
 
 	call := env.waitNotification(t)
 	if call.connectionID != "feishu-main" || call.msg.ChatID != "chat-god" {
 		t.Fatalf("notification routed to %s/%s, want feishu-main/chat-god", call.connectionID, call.msg.ChatID)
 	}
-	for _, want := range []string{"修复登录", "bash", "rm -rf build", "/desktop approve appr-1"} {
+	for _, want := range []string{"修复登录", "shell", "rm -rf build", "/desktop approve appr-1"} {
 		if !strings.Contains(call.msg.Text, want) {
 			t.Fatalf("notification text = %q, want it to contain %q", call.msg.Text, want)
 		}
@@ -309,7 +309,7 @@ func TestBridgeApprovalNotifiesWatchersAndRoutesApproval(t *testing.T) {
 func TestBridgePendingRecordedWithoutWatchers(t *testing.T) {
 	env := newBridgeTestEnv([]TabMeta{{ID: "tab-1", Label: "会话"}})
 
-	env.hub.observe("tab-1", event.Event{Kind: event.ApprovalRequest, Approval: event.Approval{ID: "appr-2", Tool: "bash"}})
+	env.hub.observe("tab-1", event.Event{Kind: event.ApprovalRequest, Approval: event.Approval{ID: "appr-2", Tool: "shell"}})
 	env.expectNoNotification(t)
 
 	if _, err := env.hub.Approve("appr-2", false); err != nil {
@@ -329,7 +329,7 @@ func TestBridgeTurnDoneClearsPendingAndNotifies(t *testing.T) {
 	env := newBridgeTestEnv([]TabMeta{{ID: "tab-1", Label: "会话一"}})
 	env.hub.SetWatch(testWatchRoute(), true)
 
-	env.hub.observe("tab-1", event.Event{Kind: event.ApprovalRequest, Approval: event.Approval{ID: "appr-3", Tool: "bash"}})
+	env.hub.observe("tab-1", event.Event{Kind: event.ApprovalRequest, Approval: event.Approval{ID: "appr-3", Tool: "shell"}})
 	env.waitNotification(t)
 
 	env.hub.observe("tab-1", event.Event{Kind: event.TurnDone})
@@ -504,7 +504,7 @@ func TestBridgeApprovalRoutesToDetachedSession(t *testing.T) {
 		{TabID: "tab-bg", Label: "后台任务", Detached: true, Ready: true},
 	})
 
-	env.hub.observe("tab-bg", event.Event{Kind: event.ApprovalRequest, Approval: event.Approval{ID: "appr-bg", Tool: "bash"}})
+	env.hub.observe("tab-bg", event.Event{Kind: event.ApprovalRequest, Approval: event.Approval{ID: "appr-bg", Tool: "shell"}})
 	if _, err := env.hub.Approve("appr-bg", true); err != nil {
 		t.Fatalf("Approve on detached session: %v", err)
 	}

@@ -23,7 +23,7 @@ func TestCompletedJobPersistsOutputAndReleasesMemory(t *testing.T) {
 	defer m.Close()
 	m.SetActiveSessionPath("session", sessionPath)
 
-	j := m.StartForSession("session", "bash", "persist", func(_ context.Context, out io.Writer) (string, error) {
+	j := m.StartForSession("session", "shell", "persist", func(_ context.Context, out io.Writer) (string, error) {
 		_, _ = io.WriteString(out, strings.Repeat("x", defaultTailBytes+1024))
 		return "", nil
 	})
@@ -58,7 +58,7 @@ func TestJobArtifactPreservesOutput(t *testing.T) {
 	m.SetActiveSessionPath("session", sessionPath)
 	secret := "sk-real-secret-value-123456"
 
-	j := m.StartForSession("session", "bash", "persist secret", func(_ context.Context, out io.Writer) (string, error) {
+	j := m.StartForSession("session", "shell", "persist secret", func(_ context.Context, out io.Writer) (string, error) {
 		_, _ = io.WriteString(out, "DEEPSEEK_API_KEY="+secret+"\n")
 		return "Authorization: Bearer ghp_abcdefghijklmnopqrstuvwxyz", nil
 	})
@@ -88,7 +88,7 @@ func TestJobArtifactMetadataPreservesLabel(t *testing.T) {
 	m.SetActiveSessionPath("session", sessionPath)
 	const secret = "sk-real-secret-value-123456"
 
-	j := m.StartForSession("session", "bash", "echo DEEPSEEK_API_KEY="+secret, func(context.Context, io.Writer) (string, error) {
+	j := m.StartForSession("session", "shell", "echo DEEPSEEK_API_KEY="+secret, func(context.Context, io.Writer) (string, error) {
 		return "", nil
 	})
 	<-j.done
@@ -193,18 +193,18 @@ func TestJobArtifactUsesPrivatePermissions(t *testing.T) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	logPath := filepath.Join(dir, "bash-1"+jobLogExt)
+	logPath := filepath.Join(dir, "shell-1"+jobLogExt)
 	if err := os.WriteFile(logPath, []byte("old redacted output"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
-	j := m.StartForSession("session", "bash", "echo API_KEY=raw-secret", func(_ context.Context, out io.Writer) (string, error) {
+	j := m.StartForSession("session", "shell", "echo API_KEY=raw-secret", func(_ context.Context, out io.Writer) (string, error) {
 		_, _ = io.WriteString(out, "API_KEY=raw-secret\n")
 		return "", nil
 	})
 	<-j.done
-	if j.ID != "bash-1" {
-		t.Fatalf("job id = %q, want bash-1", j.ID)
+	if j.ID != "shell-1" {
+		t.Fatalf("job id = %q, want shell-1", j.ID)
 	}
 	assertPrivateArtifactMode(t, logPath)
 	assertPrivateArtifactMode(t, filepath.Join(dir, j.ID+jobMetaExt))
@@ -253,7 +253,7 @@ func TestRestoreSessionArtifactsAndAdvanceSequence(t *testing.T) {
 		t.Fatalf("mutation-free task restored mutation evidence: %+v", got)
 	}
 
-	next := second.StartForSession("session", "bash", "next", func(context.Context, io.Writer) (string, error) {
+	next := second.StartForSession("session", "shell", "next", func(context.Context, io.Writer) (string, error) {
 		return "", nil
 	})
 	<-next.done
@@ -531,7 +531,7 @@ func TestTaskMutationEvidencePersistsWithoutSensitiveReceiptData(t *testing.T) {
 				Paths:    []string{"internal/agent/task.go"},
 			},
 			{
-				ToolName: "bash",
+				ToolName: "shell",
 				Success:  true,
 				Command:  "go test ./... --token=" + secret,
 			},
@@ -762,7 +762,7 @@ func TestSetActiveSessionPathMigratesRunningJobArtifacts(t *testing.T) {
 	release := make(chan struct{})
 	var releaseOnce sync.Once
 	defer releaseOnce.Do(func() { close(release) })
-	j := m.StartForSession("session", "bash", "migrate", func(_ context.Context, out io.Writer) (string, error) {
+	j := m.StartForSession("session", "shell", "migrate", func(_ context.Context, out io.Writer) (string, error) {
 		_, _ = io.WriteString(out, "before\n")
 		close(wroteBefore)
 		<-release
@@ -827,7 +827,7 @@ func TestMigrateArtifactDirFallsBackToCopyWhenRenameFails(t *testing.T) {
 	if err := os.MkdirAll(src, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(src, "bash-1.log"), []byte("persisted output"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(src, "shell-1.log"), []byte("persisted output"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -840,7 +840,7 @@ func TestMigrateArtifactDirFallsBackToCopyWhenRenameFails(t *testing.T) {
 	if err := migrateArtifactDir(src, dst); err != nil {
 		t.Fatalf("migrateArtifactDir: %v", err)
 	}
-	got, err := os.ReadFile(filepath.Join(dst, "bash-1.log"))
+	got, err := os.ReadFile(filepath.Join(dst, "shell-1.log"))
 	if err != nil {
 		t.Fatalf("read migrated artifact: %v", err)
 	}
@@ -848,9 +848,9 @@ func TestMigrateArtifactDirFallsBackToCopyWhenRenameFails(t *testing.T) {
 		t.Fatalf("migrated artifact = %q, want persisted output", got)
 	}
 	if runtime.GOOS != "windows" {
-		assertPrivateArtifactMode(t, filepath.Join(dst, "bash-1.log"))
+		assertPrivateArtifactMode(t, filepath.Join(dst, "shell-1.log"))
 	}
-	if _, err := os.Stat(filepath.Join(src, "bash-1.log")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(src, "shell-1.log")); !os.IsNotExist(err) {
 		t.Fatalf("source artifact should be removed after copy fallback, stat err = %v", err)
 	}
 }
@@ -954,7 +954,7 @@ func TestSetActiveSessionPathReportsMigrationFailure(t *testing.T) {
 
 func TestOutputReadsArtifactFromOffset(t *testing.T) {
 	dir := t.TempDir()
-	path := filepath.Join(dir, "bash-1.log")
+	path := filepath.Join(dir, "shell-1.log")
 	prefix := strings.Repeat("x", 2*defaultTailBytes)
 	suffix := "new output\n"
 	if err := os.WriteFile(path, []byte(prefix+suffix), 0o644); err != nil {
@@ -964,8 +964,8 @@ func TestOutputReadsArtifactFromOffset(t *testing.T) {
 	m := NewManager(event.Discard)
 	defer m.Close()
 	j := &Job{
-		ID:           "bash-1",
-		Kind:         "bash",
+		ID:           "shell-1",
+		Kind:         "shell",
 		SessionID:    "session",
 		status:       Running,
 		readOffset:   int64(len(prefix)),
@@ -994,7 +994,7 @@ func TestRestoredArtifactsAreScopedBySession(t *testing.T) {
 
 	first := NewManager(event.Discard)
 	first.SetActiveSessionPath("session-a", pathA)
-	jobA := first.StartForSession("session-a", "bash", "a", func(_ context.Context, out io.Writer) (string, error) {
+	jobA := first.StartForSession("session-a", "shell", "a", func(_ context.Context, out io.Writer) (string, error) {
 		_, _ = io.WriteString(out, "from-a")
 		return "", nil
 	})
@@ -1003,14 +1003,14 @@ func TestRestoredArtifactsAreScopedBySession(t *testing.T) {
 
 	second := NewManager(event.Discard)
 	second.SetActiveSessionPath("session-b", pathB)
-	jobB := second.StartForSession("session-b", "bash", "b", func(_ context.Context, out io.Writer) (string, error) {
+	jobB := second.StartForSession("session-b", "shell", "b", func(_ context.Context, out io.Writer) (string, error) {
 		_, _ = io.WriteString(out, "from-b")
 		return "", nil
 	})
 	<-jobB.done
 	second.Close()
 
-	if jobA.ID != "bash-1" || jobB.ID != "bash-1" {
+	if jobA.ID != "shell-1" || jobB.ID != "shell-1" {
 		t.Fatalf("test setup expected duplicate ids, got %s and %s", jobA.ID, jobB.ID)
 	}
 
@@ -1019,20 +1019,20 @@ func TestRestoredArtifactsAreScopedBySession(t *testing.T) {
 	m.SetActiveSessionPath("session-a", pathA)
 	m.SetActiveSessionPath("session-b", pathB)
 
-	resA := m.WaitForSession(context.Background(), "session-a", []string{"bash-1"}, 1)
+	resA := m.WaitForSession(context.Background(), "session-a", []string{"shell-1"}, 1)
 	if len(resA) != 1 || resA[0].Output != "from-a" {
 		t.Fatalf("session-a wait = %+v, want from-a", resA)
 	}
-	resB := m.WaitForSession(context.Background(), "session-b", []string{"bash-1"}, 1)
+	resB := m.WaitForSession(context.Background(), "session-b", []string{"shell-1"}, 1)
 	if len(resB) != 1 || resB[0].Output != "from-b" {
 		t.Fatalf("session-b wait = %+v, want from-b", resB)
 	}
 
-	next := m.StartForSession("session-b", "bash", "next", func(context.Context, io.Writer) (string, error) {
+	next := m.StartForSession("session-b", "shell", "next", func(context.Context, io.Writer) (string, error) {
 		return "", nil
 	})
 	<-next.done
-	if next.ID == "bash-1" {
-		t.Fatal("new job should not reuse restored bash-1")
+	if next.ID == "shell-1" {
+		t.Fatal("new job should not reuse restored shell-1")
 	}
 }

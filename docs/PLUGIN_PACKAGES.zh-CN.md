@@ -20,25 +20,25 @@ Rex 插件包把 skills、hooks 和 MCP servers 组织成一个可安装单元�
 
 只预览安装计划，不写文件：
 
-```bash
+```shell
 rex plugin install git:github.com/obra/superpowers --dry-run
 ```
 
 确认计划后安装：
 
-```bash
+```shell
 rex plugin install git:github.com/obra/superpowers --yes
 ```
 
 指定安装名称，或覆盖已安装的同名插件：
 
-```bash
+```shell
 rex plugin install git:github.com/obra/superpowers --name superpowers --replace --yes
 ```
 
 以开发模式使用本地目录：
 
-```bash
+```shell
 rex plugin install /path/to/plugin --link --replace --yes
 ```
 
@@ -67,13 +67,13 @@ CLI 安装参数：
 
 列出已安装插件：
 
-```bash
+```shell
 rex plugin list
 ```
 
 查看某个插件的元数据、根目录、来源以及导出的能力数量：
 
-```bash
+```shell
 rex plugin show superpowers
 ```
 
@@ -86,14 +86,14 @@ rex plugin show superpowers
 
 检查 manifest 和 skill roots 是否可读：
 
-```bash
+```shell
 rex plugin doctor superpowers
 ```
 
 工作区级能力总览（skills / hooks / MCP 合并 / 包根目录）见
 [能力诊断](./CAPABILITY_DIAGNOSTICS.zh-CN.md)：
 
-```bash
+```shell
 rex doctor capabilities --json
 # 桌面端：设置 → 诊断
 # Agent：  /rex-guide
@@ -101,14 +101,14 @@ rex doctor capabilities --json
 
 在不卸载的情况下启用或禁用插件：
 
-```bash
+```shell
 rex plugin disable superpowers
 rex plugin enable superpowers
 ```
 
 移除插件：
 
-```bash
+```shell
 rex plugin remove superpowers --yes
 ```
 
@@ -207,7 +207,7 @@ Rex 原生插件在根目录声明 `rex-plugin.json`：
       },
       {
         "command": "printf 'ready' && ./hooks/audit",
-        "shell": "bash",
+        "shell": "shell",
         "description": "Run a compound shell script"
       }
     ]
@@ -227,8 +227,8 @@ Rex 原生插件在根目录声明 `rex-plugin.json`：
 - 只要出现 `args`（包括 `"args": []`），就使用 **exec form**。`command`
   是可执行文件，每个参数都会按原值直接传递，不经过 Shell 解析或变量展开。
 - 未提供 `args` 且提供 `shell` 时，使用 **shell form**。完整 `command`
-  会原样交给 `bash`、`powershell`/`pwsh`、`cmd`（仅 Windows）或 `auto`。
-  Windows 上 `auto` 优先选择 Git Bash，找不到时回退 PowerShell。
+  会原样交给 `shell`、`powershell`/`pwsh`、`cmd`（仅 Windows）或 `auto`。
+  Windows 上 `auto` 优先选择 Git Shell，找不到时回退 PowerShell。
 - 既未声明 `args` 也未声明 `shell` 的已有原生 Hook 继续使用 Rex
   历史 Shell 命令行为；`shellCommand: true` 仍作为 shell form 的旧写法兼容。
 
@@ -275,10 +275,10 @@ Rex 的对应实现，并不代表导入 Hook 的每一种运行时决策都被�
 - `.claude/settings.json` 和 `hooks/hooks.json` 里的 command hooks 会按同名事件映射。
   `matcher`、`args`、`shell`、`async`、`env` 和 timeout 均会保留。Claude 的执行契约
   也会完整保留：只要出现 `args`（即使是空数组）就按 exec form 执行，并逐项原样传参；
-  省略 `args` 才按 shell form 执行，将原始命令交给声明的 Bash 或 PowerShell。
+  省略 `args` 才按 shell form 执行，将原始命令交给声明的 Shell 或 PowerShell。
   `matcher` 以及 Hook 脚本看到的
-  `tool_name` 会在 Rex 与 Claude 的工具名之间互译（`bash` ↔ `Bash`、
-  `write_file` ↔ `Write` 等），因此 `"Bash"` 这类 matcher 能正确触发；Rex 里所有会
+  `tool_name` 会在 Rex 与 Claude 的工具名之间互译（`shell` ↔ `Shell`、
+  `write_file` ↔ `Write` 等），因此 `"Shell"` 这类 matcher 能正确触发；Rex 里所有会
   启动子代理的工具（`task`、`read_only_task`、`parallel_tasks`，以及专用的
   `explore`/`research`/`review`/`security_review` 包装工具）都会映射到 Claude 唯一的
   `Agent` 工具，matcher 里旧名 `Task` 依然可用。`tool_input` 里字段名不同的键也会改名——
@@ -290,15 +290,15 @@ Rex 的对应实现，并不代表导入 Hook 的每一种运行时决策都被�
   工具的 `task` 改成 `Agent` 的 `prompt`，`parallel_tasks` 则会把各子任务的 prompt
   合成为 `Agent` 的 `prompt`（原 `tasks` 数组保留）——这样读取
   `.tool_input.file_path` 或 `.tool_input.prompt` 的防护 Hook 才不会因为拿到空值
-  而失败放行。旧的 `BashOutput`/`KillShell` matcher 仍能触发，但下发名称和字段使用
-  Claude 当前词汇；`bash_output` 会补齐 `TaskOutput` 的非阻塞必填字段，`wait` 也会
+  而失败放行。旧的 `ShellOutput`/`KillShell` matcher 仍能触发，但下发名称和字段使用
+  Claude 当前词汇；`shell_output` 会补齐 `TaskOutput` 的非阻塞必填字段，`wait` 也会
   映射为 `TaskOutput`，单任务等待时包含 `task_id`，无限等待时省略可选的
   `timeout`，而不是谎报 0 毫秒预算。`AskUserQuestion` 会补省略的
   `multiSelect:false` 和空选项描述，`TodoWrite` 会用任务内容补省略的 `activeForm`；
   `NotebookEdit` 则会从 Rex 接受的别名补 `new_source`，删除或空单元格操作补空串。
   相对的 `file_path`/`notebook_path` 会按载荷 `cwd` 解析为绝对路径，
   与 Claude 文件工具契约一致，前缀匹配的防护 Hook 检查的就是工具实际访问的路径。
-  `Bash` 的 `tool_response` 按 Claude 的 `{stdout, stderr, interrupted}` 形态下发
+  `Shell` 的 `tool_response` 按 Claude 的 `{stdout, stderr, interrupted}` 形态下发
   （Rex 的合并输出放在 `stdout`，失败错误文本作为 `stderr`），官方
   security-guidance 插件的 commit/push 检查读取的正是这些字段；其他工具的结果仍按
   原样透传。导入 Hook 的
@@ -306,12 +306,12 @@ Rex 的对应实现，并不代表导入 Hook 的每一种运行时决策都被�
   进程前展开 `${CLAUDE_PLUGIN_ROOT}` 和 `${REX_PLUGIN_ROOT}`，也兼容不带花括号的
   `$NAME` 与 Windows `%NAME%` 写法，因此插件相对路径不再依赖目标 shell 的环境变量
   语法。Windows 上未显式指定 Shell 的 shell-form Hook 会和 Rex Shell 工具一样，
-  优先选择 Git Bash，找不到时回退 PowerShell。显式 Bash Hook 以及旧式裸
-  `sh -c`/`bash -c` Hook 会复用 Git for Windows Bash 探测，即使 Bash 不在
+  优先选择 Git Shell，找不到时回退 PowerShell。显式 Shell Hook 以及旧式裸
+  `sh -c`/`shell -c` Hook 会复用 Git for Windows Shell 探测，即使 Shell 不在
   `cmd.exe` 的 `PATH` 中也能执行；带目录的显式解释器路径保持
-  不变。如果机器确实没有可用 Bash，hook 会返回清晰的依赖提示，而不是本地化的
-  “无法识别 sh”乱码。通过 `[tools.shell] prefer = "bash"` 和
-  `path = ".../bash.exe"` 配置的非标准目录或便携版 Bash 也会被显式 Bash Hook 复用。
+  不变。如果机器确实没有可用 Shell，hook 会返回清晰的依赖提示，而不是本地化的
+  “无法识别 sh”乱码。通过 `[tools.shell] prefer = "shell"` 和
+  `path = ".../shell.exe"` 配置的非标准目录或便携版 Shell 也会被显式 Shell Hook 复用。
   `rex plugin doctor <名称>` 和 `rex doctor capabilities` 会在 Hook 首次触发前
   报告缺失的 Shell 依赖。旧代码页输出也会在进入界面前转换为 UTF-8。`PreToolUse` 和
   `UserPromptSubmit` hook 仍可

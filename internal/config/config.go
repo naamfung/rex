@@ -210,7 +210,7 @@ func (c *Config) IgnoredProjectDefaultModel() string {
 // protections.
 type SecretsConfig struct {
 	// FilterSubprocessEnv strips credential-like environment variables
-	// (*_API_KEY, *TOKEN*, *SECRET*, ...) from tool subprocesses (bash, hooks,
+	// (*_API_KEY, *TOKEN*, *SECRET*, ...) from tool subprocesses (shell, hooks,
 	// LSP, MCP stdio). Default off: it breaks token-based workflows such as
 	// `gh`, HTTPS `git push`, and `npm publish`.
 	FilterSubprocessEnv bool `toml:"filter_subprocess_env"`
@@ -1103,16 +1103,16 @@ func (c *Config) IsSkillDisabled(name string) bool {
 // AllowWrite lists extra directories writers may also touch (e.g. a sibling repo
 // or a temp dir). ForbidRead lists files or directories the agent may not read or list
 // (e.g. ~/.ssh for secrets). Both support ${VAR} / ${VAR:-default} expansion. Reads are
-// unrestricted; confining `bash` is Phase 1 (OS-level sandbox).
+// unrestricted; confining `shell` is Phase 1 (OS-level sandbox).
 type SandboxConfig struct {
 	WorkspaceRoot string   `toml:"workspace_root"`
 	AllowWrite    []string `toml:"allow_write"`
 	ForbidRead    []string `toml:"forbid_read"`
-	// Bash is the OS-sandbox mode for the bash tool: "enforce" jails each
-	// command when an OS sandbox is available and refuses bash otherwise; "off"
+	// Shell is the OS-sandbox mode for the shell tool: "enforce" jails each
+	// command when an OS sandbox is available and refuses shell otherwise; "off"
 	// runs it unconfined. Empty uses the platform default.
-	Bash string `toml:"bash"`
-	// Network allows network egress from inside the bash sandbox. Defaults true
+	Shell string `toml:"shell"`
+	// Network allows network egress from inside the shell sandbox. Defaults true
 	// so module/package downloads keep working; the boundary is then writes.
 	Network bool `toml:"network"`
 }
@@ -1195,20 +1195,20 @@ func (c *Config) ForbidReadRootsForRoot(fallbackRoot string) []string {
 	return roots
 }
 
-// BashMode normalises the bash-sandbox mode for the current host.
-func (c *Config) BashMode() string {
-	return c.BashModeForGOOS(runtimeGOOS)
+// ShellMode normalises the shell-sandbox mode for the current host.
+func (c *Config) ShellMode() string {
+	return c.ShellModeForGOOS(runtimeGOOS)
 }
 
-// BashModeForGOOS normalises the bash-sandbox mode for tests and cross-platform
-// rendering. Windows has no OS-level Bash sandbox and forces the effective mode
+// ShellModeForGOOS normalises the shell-sandbox mode for tests and cross-platform
+// rendering. Windows has no OS-level Shell sandbox and forces the effective mode
 // off, even when older configs explicitly requested "enforce". macOS/Linux keep
 // the existing explicit-mode behavior.
-func (c *Config) BashModeForGOOS(goos string) string {
+func (c *Config) ShellModeForGOOS(goos string) string {
 	if goos == "windows" {
 		return "off"
 	}
-	switch strings.TrimSpace(c.Sandbox.Bash) {
+	switch strings.TrimSpace(c.Sandbox.Shell) {
 	case "enforce":
 		return "enforce"
 	case "off":
@@ -1286,7 +1286,7 @@ type AgentConfig struct {
 	// provider cache window. nil = default enabled.
 	ColdResumePrune *bool `toml:"cold_resume_prune"`
 	// PlanModeReadOnlyCommands is retained for old config/session round trips. Main
-	// Plan bash calls now use the ordinary Permissions classifier and Sandbox.
+	// Plan shell calls now use the ordinary Permissions classifier and Sandbox.
 	PlanModeReadOnlyCommands []string `toml:"plan_mode_read_only_commands"`
 }
 
@@ -1575,7 +1575,7 @@ func clonePricing(p *provider.Pricing) *provider.Pricing {
 // ToolsConfig selects which built-in tools are enabled. Empty means all of them.
 type ToolsConfig struct {
 	Enabled                  []string             `toml:"enabled"`
-	BashTimeoutSeconds       *int                 `toml:"bash_timeout_seconds"`
+	ShellTimeoutSeconds       *int                 `toml:"shell_timeout_seconds"`
 	MCPStartupTimeoutSeconds *int                 `toml:"mcp_startup_timeout_seconds"`
 	MCPCallTimeoutSeconds    *int                 `toml:"mcp_call_timeout_seconds"`
 	BackgroundJobs           BackgroundJobsConfig `toml:"background_jobs"`
@@ -1584,22 +1584,22 @@ type ToolsConfig struct {
 }
 
 const (
-	defaultBashTimeoutSeconds             = 120
+	defaultShellTimeoutSeconds             = 120
 	defaultMCPStartupTimeoutSeconds       = 30
 	defaultMCPCallTimeoutSeconds          = 300
 	defaultBackgroundJobStalledWarningSec = 900
 	maxBackgroundJobStalledWarningSec     = 86400
 )
 
-// BashTimeoutSeconds returns the foreground bash timeout in seconds. An omitted
+// ShellTimeoutSeconds returns the foreground shell timeout in seconds. An omitted
 // config keeps the historical 120s safety cap, explicit 0 disables the
 // tool-local cap, and positive values set a custom cap. Negative values fall
 // back to the default so a typo cannot silently remove the safety net.
-func (c *Config) BashTimeoutSeconds() int {
-	if c.Tools.BashTimeoutSeconds == nil || *c.Tools.BashTimeoutSeconds < 0 {
-		return defaultBashTimeoutSeconds
+func (c *Config) ShellTimeoutSeconds() int {
+	if c.Tools.ShellTimeoutSeconds == nil || *c.Tools.ShellTimeoutSeconds < 0 {
+		return defaultShellTimeoutSeconds
 	}
-	return *c.Tools.BashTimeoutSeconds
+	return *c.Tools.ShellTimeoutSeconds
 }
 
 // MCPCallTimeoutSeconds returns the default MCP JSON-RPC call timeout in
@@ -1651,9 +1651,9 @@ type SearchConfig struct {
 	RgPath string `toml:"rg_path"`
 }
 
-// ShellConfig chooses the interpreter the bash tool runs commands under. Prefer
-// is "auto" (default — real bash when present, else PowerShell on Windows),
-// "bash", or "powershell"/"pwsh" (force it; warn at startup and fall back to
+// ShellConfig chooses the interpreter the shell tool runs commands under. Prefer
+// is "auto" (default — real shell when present, else PowerShell on Windows),
+// "shell", or "powershell"/"pwsh" (force it; warn at startup and fall back to
 // auto if absent). Path optionally points at a specific shell executable.
 type ShellConfig struct {
 	Prefer string `toml:"prefer"`
@@ -1670,7 +1670,7 @@ type PermissionsConfig struct {
 	Allow            []string `toml:"allow"`
 	Ask              []string `toml:"ask"`
 	Deny             []string `toml:"deny"`
-	AllowDynamicBash bool     `toml:"allow_dynamic_bash"`
+	AllowDynamicShell bool     `toml:"allow_dynamic_shell"`
 }
 
 // MCPConfigSource records where a merged MCP entry came from. It is runtime
@@ -1854,8 +1854,8 @@ func Default() *Config {
 		// resolves to allow) while `rex` prompts before writers. Users add
 		// deny/allow rules to harden or quiet specific tools.
 		Permissions: PermissionsConfig{Mode: "ask"},
-		// Sandbox uses platform defaults: macOS/Linux jail bash by default;
-		// Windows has no OS-level Bash sandbox and always forces bash off.
+		// Sandbox uses platform defaults: macOS/Linux jail shell by default;
+		// Windows has no OS-level Shell sandbox and always forces shell off.
 		// Network=true here so an absent [sandbox] in a user's file keeps egress
 		// (zero value would wrongly deny it).
 		Sandbox: SandboxConfig{Network: true},

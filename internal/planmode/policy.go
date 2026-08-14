@@ -42,7 +42,7 @@ type Decision struct {
 }
 
 // ReadOnlyCommandTrust is retained for source compatibility with the legacy
-// Plan bash trust bridge. Decide no longer produces this request: bash safety is
+// Plan shell trust bridge. Decide no longer produces this request: shell safety is
 // classified by Permissions, and read-only subagents enforce their own runner
 // boundary directly.
 type ReadOnlyCommandTrust struct {

@@ -15,22 +15,22 @@ import (
 // agents can run concurrently with independent path roots — a desktop front-end
 // opening one tab per project, say. The process working directory is global and
 // cannot be made per-agent (os.Chdir is process-wide), so each tool instead
-// resolves relative paths against this directory and bash runs in it.
+// resolves relative paths against this directory and shell runs in it.
 //
 // Dir is that directory (empty yields process-cwd tools, byte-identical to the
 // compile-time built-ins). WriteRoots confines the file-writers (as
 // ConfineWriters); when empty and Dir is set, Dir itself becomes the sole write
 // root, so writes stay inside the project by default. ForbidReadRoots confines
 // the read/list/search built-ins so they cannot peek at the listed directories.
-// Bash is the OS-sandbox spec for the bash tool (as ConfineBash). SessionGuard
+// Shell is the OS-sandbox spec for the shell tool (as ConfineShell). SessionGuard
 // rejects writer-tool targets inside Rex's own session stores and makes
-// bash warn when a command references them (see SessionDataGuard).
+// shell warn when a command references them (see SessionDataGuard).
 type Workspace struct {
 	Dir             string
 	WriteRoots      []string
 	ForbidReadRoots []string
-	Bash            sandbox.Spec
-	BashTimeout     time.Duration
+	Shell            sandbox.Spec
+	ShellTimeout     time.Duration
 	Search          SearchSpec
 	ProxySpec       netclient.ProxySpec
 	ReadPaths       *PathResolver
@@ -41,7 +41,7 @@ type Workspace struct {
 	ManagedConfig ManagedConfigPaths
 	// FileOverlay, when non-nil, serves read_file/write_file content through the
 	// host transport (unsaved editor buffers) with disk fallback; Terminal, when
-	// non-nil, runs foreground bash in a host-owned terminal when the local OS
+	// non-nil, runs foreground shell in a host-owned terminal when the local OS
 	// sandbox is not enforcing. Both are nil outside host transports like ACP.
 	FileOverlay FileOverlay
 	Terminal    TerminalRunner
@@ -70,10 +70,10 @@ func (w Workspace) Tools(enabled ...string) []tool.Tool {
 		"delete_range":  deleteRange{workDir: w.Dir, roots: roots, guard: w.SessionGuard, managed: w.ManagedConfig},
 		"delete_symbol": deleteSymbol{workDir: w.Dir, roots: roots, guard: w.SessionGuard, managed: w.ManagedConfig},
 		"code_index":    codeIndex{workDir: w.Dir, forbidRoots: forbidRoots},
-		"bash":          bash{workDir: w.Dir, sb: w.Bash, timeout: w.BashTimeout, guard: w.SessionGuard, terminal: w.Terminal},
+		"shell":          shell{workDir: w.Dir, sb: w.Shell, timeout: w.ShellTimeout, guard: w.SessionGuard, terminal: w.Terminal},
 		"ls":            listDir{workDir: w.Dir, paths: w.ReadPaths, forbidRoots: forbidRoots},
 		"glob":          globTool{workDir: w.Dir, paths: w.ReadPaths, forbidRoots: forbidRoots},
-		"grep":          grepTool{workDir: w.Dir, paths: w.ReadPaths, rg: w.Search.RgPath, forbidRoots: forbidRoots, sb: w.Bash},
+		"grep":          grepTool{workDir: w.Dir, paths: w.ReadPaths, rg: w.Search.RgPath, forbidRoots: forbidRoots, sb: w.Shell},
 		"web_fetch":     webFetch{proxySpec: w.ProxySpec},
 	}
 	all := tool.Builtins()

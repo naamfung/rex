@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/usr/bin/env shell
 # Resolve and validate one native CLI release tag. Manual recovery exposes only
 # official versions; prerelease parsing remains for historical workflow calls.
 set -euo pipefail
@@ -26,7 +26,7 @@ if [[ ! "$tag" =~ $release_semver_re ]]; then
 	exit 1
 fi
 
-base_version="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.${BASH_REMATCH[3]}"
+base_version="${SHELL_REMATCH[1]}.${SHELL_REMATCH[2]}.${SHELL_REMATCH[3]}"
 version="${tag#v}"
 case "$version" in
 *-*) prerelease="true" ;;

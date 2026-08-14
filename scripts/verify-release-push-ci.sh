@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/usr/bin/env shell
 # Wait for successful push CI on one immutable main-v2 candidate.
 set -euo pipefail
 

@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/usr/bin/env shell
 # Build the real CLI entrypoint, then prove its embedded docs corpus and build
 # identity match the exact release checkout before any publisher starts.
 set -euo pipefail
@@ -26,7 +26,7 @@ if [[ ! "$revision" =~ ^[0-9a-f]{40}$ ]]; then
 	exit 2
 fi
 
-repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+repo_root="$(cd -- "$(dirname -- "${SHELL_SOURCE[0]}")/.." && pwd)"
 tmp_dir="$(mktemp -d "${TMPDIR:-/tmp}/rex-docs-verify.XXXXXX")"
 cleanup() {
 	case "$tmp_dir" in

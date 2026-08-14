@@ -31,7 +31,7 @@ func PowerShellUTF8Script(command string) string {
 type ShellKind int
 
 const (
-	ShellBash ShellKind = iota
+	ShellShell ShellKind = iota
 	ShellPowerShell
 )
 
@@ -39,10 +39,10 @@ func (k ShellKind) String() string {
 	if k == ShellPowerShell {
 		return "powershell"
 	}
-	return "bash"
+	return "shell"
 }
 
-// Shell is the resolved interpreter the bash tool executes commands with: a kind
+// Shell is the resolved interpreter the shell tool executes commands with: a kind
 // (so callers can adapt prompts) and the executable to invoke.
 type Shell struct {
 	Kind ShellKind
@@ -50,27 +50,27 @@ type Shell struct {
 }
 
 // ResolveShell picks the interpreter the shell tool runs commands under. With
-// prefer "auto"/"" it favours a real bash so the model's POSIX habits work and
-// only falls back to PowerShell on Windows when bash is absent. prefer "bash" or
+// prefer "auto"/"" it favours a real shell so the model's POSIX habits work and
+// only falls back to PowerShell on Windows when shell is absent. prefer "shell" or
 // "powershell"/"pwsh" forces that interpreter (path overrides the PATH lookup),
 // warning to warn and falling back to auto-detection if the forced one is
 // missing — so a typo or an uninstalled shell can never leave the tool broken.
 func ResolveShell(prefer, path string, warn io.Writer) Shell {
-	return resolveShell(prefer, path, warn, runtime.GOOS, exec.LookPath, fileExists, windowsBashCandidates(), windowsPowerShellCandidates(), probeBash, isWindowsWSLBash)
+	return resolveShell(prefer, path, warn, runtime.GOOS, exec.LookPath, fileExists, windowsShellCandidates(), windowsPowerShellCandidates(), probeShell, isWindowsWSLShell)
 }
 
 // resolveShell is ResolveShell with its environment lookups injected — including
-// the Git-for-Windows bash candidates, which derive from %ProgramFiles% and so
+// the Git-for-Windows shell candidates, which derive from %ProgramFiles% and so
 // are empty off Windows — so the decision table is deterministically testable on
 // any host.
-func resolveShell(prefer, path string, warn io.Writer, goos string, lookPath func(string) (string, error), exists func(string) bool, winBashCandidates []string, winPowerShellCandidates []string, probe func(string) bool, isWSL func(string) bool) Shell {
-	findBash := func() (Shell, bool) {
-		if p, err := lookPath("bash"); err == nil && !isWSL(p) && probe(p) {
-			return Shell{Kind: ShellBash, Path: p}, true
+func resolveShell(prefer, path string, warn io.Writer, goos string, lookPath func(string) (string, error), exists func(string) bool, winShellCandidates []string, winPowerShellCandidates []string, probe func(string) bool, isWSL func(string) bool) Shell {
+	findShell := func() (Shell, bool) {
+		if p, err := lookPath("shell"); err == nil && !isWSL(p) && probe(p) {
+			return Shell{Kind: ShellShell, Path: p}, true
 		}
-		for _, p := range winBashCandidates {
+		for _, p := range winShellCandidates {
 			if exists(p) && probe(p) {
-				return Shell{Kind: ShellBash, Path: p}, true
+				return Shell{Kind: ShellShell, Path: p}, true
 			}
 		}
 		return Shell{}, false
@@ -93,7 +93,7 @@ func resolveShell(prefer, path string, warn io.Writer, goos string, lookPath fun
 		return Shell{}, false
 	}
 	auto := func() Shell {
-		if sh, ok := findBash(); ok {
+		if sh, ok := findShell(); ok {
 			return sh
 		}
 		if goos == "windows" {
@@ -101,17 +101,17 @@ func resolveShell(prefer, path string, warn io.Writer, goos string, lookPath fun
 				return sh
 			}
 		}
-		return Shell{Kind: ShellBash, Path: "bash"}
+		return Shell{Kind: ShellShell, Path: "shell"}
 	}
 
 	switch strings.ToLower(strings.TrimSpace(prefer)) {
 	case "", "auto":
 		return auto()
-	case "bash":
+	case "shell":
 		if path != "" && exists(path) && probe(path) {
-			return Shell{Kind: ShellBash, Path: path}
+			return Shell{Kind: ShellShell, Path: path}
 		}
-		if sh, ok := findBash(); ok {
+		if sh, ok := findShell(); ok {
 			return sh
 		}
 		warnMissingShell(warn, prefer)
@@ -131,7 +131,7 @@ func resolveShell(prefer, path string, warn io.Writer, goos string, lookPath fun
 		return auto()
 	default:
 		if warn != nil {
-			fmt.Fprintf(warn, "warning: [tools.shell] prefer=%q is not recognised (use auto/bash/powershell); using auto-detection\n", prefer)
+			fmt.Fprintf(warn, "warning: [tools.shell] prefer=%q is not recognised (use auto/shell/powershell); using auto-detection\n", prefer)
 		}
 		return auto()
 	}
@@ -143,12 +143,12 @@ func warnMissingShell(warn io.Writer, prefer string) {
 	}
 }
 
-// isWindowsWSLBash reports whether a resolved bash path is the WSL launcher
-// Windows ships under %SystemRoot% (e.g. C:\Windows\System32\bash.exe). With WSL
+// isWindowsWSLShell reports whether a resolved shell path is the WSL launcher
+// Windows ships under %SystemRoot% (e.g. C:\Windows\System32\shell.exe). With WSL
 // installed it runs commands inside the Linux VM — where the Windows workspace is
 // a /mnt/<drive> path — so it must never be chosen for a native Windows workspace;
-// the only bash.exe Microsoft places under the Windows dir is that launcher.
-func isWindowsWSLBash(path string) bool {
+// the only shell.exe Microsoft places under the Windows dir is that launcher.
+func isWindowsWSLShell(path string) bool {
 	if runtime.GOOS != "windows" || path == "" {
 		return false
 	}
@@ -164,10 +164,10 @@ func isWindowsWSLBash(path string) bool {
 	return strings.HasPrefix(p, root)
 }
 
-// Windows ships a bash.exe launcher stub in %SystemRoot% that opens the WSL
-// install prompt instead of running anything, so confirm bash actually works
+// Windows ships a shell.exe launcher stub in %SystemRoot% that opens the WSL
+// install prompt instead of running anything, so confirm shell actually works
 // before trusting it. Timeout-bounded in case the stub blocks on that prompt.
-func probeBash(path string) bool {
+func probeShell(path string) bool {
 	if runtime.GOOS != "windows" {
 		return true
 	}
@@ -191,9 +191,9 @@ func pathBase(p string) string {
 	return p
 }
 
-// windowsBashCandidates lists the bash.exe paths a Git-for-Windows install
+// windowsShellCandidates lists the shell.exe paths a Git-for-Windows install
 // ships, across the usual program-files roots and a per-user install.
-func windowsBashCandidates() []string {
+func windowsShellCandidates() []string {
 	var roots []string
 	for _, env := range []string{"ProgramFiles", "ProgramW6432", "ProgramFiles(x86)"} {
 		if v := os.Getenv(env); v != "" {
@@ -206,8 +206,8 @@ func windowsBashCandidates() []string {
 	var out []string
 	for _, r := range roots {
 		out = append(out,
-			filepath.Join(r, "Git", "bin", "bash.exe"),
-			filepath.Join(r, "Git", "usr", "bin", "bash.exe"),
+			filepath.Join(r, "Git", "bin", "shell.exe"),
+			filepath.Join(r, "Git", "usr", "bin", "shell.exe"),
 		)
 	}
 	return out
@@ -235,7 +235,7 @@ func windowsPowerShellCandidates() []string {
 }
 
 // normalizeNullRedirects rewrites null-device redirect aliases to sink
-// ("/dev/null" for bash, "$null" for PowerShell), so permission-approved
+// ("/dev/null" for shell, "$null" for PowerShell), so permission-approved
 // null-sink commands discard output under the resolved shell. It handles
 // cmd.exe-style `nul`, PowerShell `$null`, and POSIX `/dev/null` while avoiding
 // quoted/escaped text.
@@ -368,7 +368,7 @@ func (s Shell) argv(command string) []string {
 	return []string{path, "-c", normalizeNullRedirects(command, "/dev/null")}
 }
 
-// SupportsChaining reports whether the shell parses '&&' / '||'. bash does;
+// SupportsChaining reports whether the shell parses '&&' / '||'. shell does;
 // Windows PowerShell 5.1 (powershell.exe) does not — only PowerShell 7+ (pwsh).
 func (s Shell) SupportsChaining() bool {
 	if s.Kind != ShellPowerShell {

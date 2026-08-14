@@ -242,9 +242,9 @@ func RenderTOMLForScope(c *Config, scope RenderScope) string {
 	}
 	fmt.Fprintf(&b, "cold_resume_prune   = %v   # elide stale tool results when reopening a session past the provider cache window\n", c.ColdResumePruneEnabled())
 	if len(c.Agent.PlanModeReadOnlyCommands) > 0 {
-		fmt.Fprintf(&b, "plan_mode_read_only_commands = %s   # legacy compatibility only; Plan bash uses Permissions\n", renderStringArray(c.Agent.PlanModeReadOnlyCommands))
+		fmt.Fprintf(&b, "plan_mode_read_only_commands = %s   # legacy compatibility only; Plan shell uses Permissions\n", renderStringArray(c.Agent.PlanModeReadOnlyCommands))
 	} else {
-		b.WriteString("# plan_mode_read_only_commands = [\"gh issue view\"]   # legacy compatibility only; Plan bash uses Permissions\n")
+		b.WriteString("# plan_mode_read_only_commands = [\"gh issue view\"]   # legacy compatibility only; Plan shell uses Permissions\n")
 	}
 	if c.Agent.PlannerModel != "" {
 		fmt.Fprintf(&b, "planner_model = %q   # low-frequency planner (two-model collaboration)\n", c.Agent.PlannerModel)
@@ -400,7 +400,7 @@ func RenderTOMLForScope(c *Config, scope RenderScope) string {
 		}
 		b.WriteString("]\n")
 	}
-	fmt.Fprintf(&b, "bash_timeout_seconds = %d   # foreground safety cap; set 0 for no tool-local cap\n", c.BashTimeoutSeconds())
+	fmt.Fprintf(&b, "shell_timeout_seconds = %d   # foreground safety cap; set 0 for no tool-local cap\n", c.ShellTimeoutSeconds())
 	fmt.Fprintf(&b, "mcp_startup_timeout_seconds = %d   # background initialize + tools/list safety cap; per-plugin overrides may raise it\n", c.MCPStartupTimeoutSeconds())
 	fmt.Fprintf(&b, "mcp_call_timeout_seconds = %d   # default MCP call safety cap; per-plugin/tool overrides may raise it\n\n", c.MCPCallTimeoutSeconds())
 
@@ -409,9 +409,9 @@ func RenderTOMLForScope(c *Config, scope RenderScope) string {
 
 	b.WriteString("[tools.shell]\n")
 	if c.Tools.Shell.Prefer != "" {
-		fmt.Fprintf(&b, "prefer = %q   # auto|bash|powershell|pwsh; empty/default = auto-detect\n", c.Tools.Shell.Prefer)
+		fmt.Fprintf(&b, "prefer = %q   # auto|shell|powershell|pwsh; empty/default = auto-detect\n", c.Tools.Shell.Prefer)
 	} else {
-		b.WriteString("# prefer = \"auto\"   # auto|bash|powershell|pwsh; empty/default = auto-detect\n")
+		b.WriteString("# prefer = \"auto\"   # auto|shell|powershell|pwsh; empty/default = auto-detect\n")
 	}
 	if c.Tools.Shell.Path != "" {
 		fmt.Fprintf(&b, "path   = %q   # absolute path to the shell executable; empty = PATH lookup\n\n", c.Tools.Shell.Path)
@@ -446,29 +446,29 @@ func RenderTOMLForScope(c *Config, scope RenderScope) string {
 	b.WriteString("[permissions]\n")
 	b.WriteString("# Per-call gating. mode = writer fallback when no rule matches: ask|allow|deny.\n")
 	b.WriteString("# Readers always default to allow. Precedence: deny > ask > allow > fallback.\n")
-	b.WriteString("# Rules are \"Tool\" or \"Tool(specifier)\"; e.g. Bash(go test:*), Edit(src/**).\n")
+	b.WriteString("# Rules are \"Tool\" or \"Tool(specifier)\"; e.g. Shell(go test:*), Edit(src/**).\n")
 	mode := c.Permissions.Mode
 	if mode == "" {
 		mode = "ask"
 	}
 	fmt.Fprintf(&b, "mode  = %q\n", mode)
-	if c.Permissions.AllowDynamicBash {
-		b.WriteString("allow_dynamic_bash = true   # advanced: let mode=allow cover command substitution and interpreter -c/-e\n")
+	if c.Permissions.AllowDynamicShell {
+		b.WriteString("allow_dynamic_shell = true   # advanced: let mode=allow cover command substitution and interpreter -c/-e\n")
 	} else {
-		b.WriteString("# allow_dynamic_bash = false   # advanced opt-in; deny/ask and exact rules still take precedence\n")
+		b.WriteString("# allow_dynamic_shell = false   # advanced opt-in; deny/ask and exact rules still take precedence\n")
 	}
-	b.WriteString(renderRuleList("deny", c.Permissions.Deny, `["Bash(rm -rf*)", "Bash(git push*)"]   # hard-blocked in every mode`))
-	b.WriteString(renderRuleList("allow", c.Permissions.Allow, `["Bash(go test:*)", "Bash(git status:*)"]   # never prompted`))
+	b.WriteString(renderRuleList("deny", c.Permissions.Deny, `["Shell(rm -rf*)", "Shell(git push*)"]   # hard-blocked in every mode`))
+	b.WriteString(renderRuleList("allow", c.Permissions.Allow, `["Shell(go test:*)", "Shell(git status:*)"]   # never prompted`))
 	b.WriteString(renderRuleList("ask", c.Permissions.Ask, `["Edit(src/**)"]   # force a prompt even if otherwise allowed`))
 	b.WriteString("\n")
 
 	b.WriteString("[sandbox]\n")
 	b.WriteString("# Confine tool blast radius. File-writers (write_file/edit_file/multi_edit/move_file)\n")
 	b.WriteString("# may only write under workspace_root (empty = current dir) and allow_write extras.\n")
-	b.WriteString("# bash = \"enforce\" jails each command in an OS sandbox when available;\n")
-	b.WriteString("# without one, bash execution is refused. Empty defaults to enforce on macOS/Linux.\n")
-	b.WriteString("# Windows has no OS-level Bash sandbox and fixes bash = \"off\".\n")
-	b.WriteString("# network allows sandboxed bash egress.\n")
+	b.WriteString("# shell = \"enforce\" jails each command in an OS sandbox when available;\n")
+	b.WriteString("# without one, shell execution is refused. Empty defaults to enforce on macOS/Linux.\n")
+	b.WriteString("# Windows has no OS-level Shell sandbox and fixes shell = \"off\".\n")
+	b.WriteString("# network allows sandboxed shell egress.\n")
 	if c.Sandbox.WorkspaceRoot != "" {
 		fmt.Fprintf(&b, "workspace_root = %q\n", c.Sandbox.WorkspaceRoot)
 	} else {
@@ -484,7 +484,7 @@ func RenderTOMLForScope(c *Config, scope RenderScope) string {
 	} else {
 		b.WriteString("# forbid_read = []                  # dirs the agent cannot read or list\n")
 	}
-	fmt.Fprintf(&b, "bash    = %q\n", c.BashMode())
+	fmt.Fprintf(&b, "shell    = %q\n", c.ShellMode())
 	fmt.Fprintf(&b, "network = %v\n", c.Sandbox.Network)
 	b.WriteString("\n")
 
@@ -1083,15 +1083,15 @@ func RenderTOMLProjectDelta(c *Config) string {
 
 	// [tools]
 	if len(c.Tools.Enabled) > 0 ||
-		(c.Tools.BashTimeoutSeconds != nil && *c.Tools.BashTimeoutSeconds != 0) ||
+		(c.Tools.ShellTimeoutSeconds != nil && *c.Tools.ShellTimeoutSeconds != 0) ||
 		(c.Tools.MCPStartupTimeoutSeconds != nil && *c.Tools.MCPStartupTimeoutSeconds > 0) ||
 		(c.Tools.MCPCallTimeoutSeconds != nil && *c.Tools.MCPCallTimeoutSeconds > 0) {
 		b.WriteString("[tools]\n")
 		if len(c.Tools.Enabled) > 0 {
 			fmt.Fprintf(&b, "enabled = %s\n", renderStringArray(c.Tools.Enabled))
 		}
-		if c.Tools.BashTimeoutSeconds != nil && *c.Tools.BashTimeoutSeconds != 0 {
-			fmt.Fprintf(&b, "bash_timeout_seconds = %d\n", *c.Tools.BashTimeoutSeconds)
+		if c.Tools.ShellTimeoutSeconds != nil && *c.Tools.ShellTimeoutSeconds != 0 {
+			fmt.Fprintf(&b, "shell_timeout_seconds = %d\n", *c.Tools.ShellTimeoutSeconds)
 		}
 		if c.Tools.MCPStartupTimeoutSeconds != nil && *c.Tools.MCPStartupTimeoutSeconds > 0 {
 			fmt.Fprintf(&b, "mcp_startup_timeout_seconds = %d\n", *c.Tools.MCPStartupTimeoutSeconds)
@@ -1155,8 +1155,8 @@ func RenderTOMLProjectDelta(c *Config) string {
 		if mode != "ask" {
 			fmt.Fprintf(&b, "mode = %q\n", mode)
 		}
-		if c.Permissions.AllowDynamicBash {
-			b.WriteString("allow_dynamic_bash = true\n")
+		if c.Permissions.AllowDynamicShell {
+			b.WriteString("allow_dynamic_shell = true\n")
 		}
 		if len(c.Permissions.Deny) > 0 {
 			fmt.Fprintf(&b, "deny = %s\n", renderStringArray(c.Permissions.Deny))
@@ -1179,11 +1179,11 @@ func RenderTOMLProjectDelta(c *Config) string {
 		if len(c.Sandbox.AllowWrite) > 0 {
 			fmt.Fprintf(&sandboxBuf, "allow_write = %s\n", renderStringArray(c.Sandbox.AllowWrite))
 		}
-		// Only persist a bash mode when its effective value differs from the
+		// Only persist a shell mode when its effective value differs from the
 		// platform default. On Windows, even explicit "enforce" currently
 		// resolves to "off", so project configs should not imply otherwise.
-		if strings.TrimSpace(c.Sandbox.Bash) != "" && c.BashMode() != d.BashModeForGOOS(runtimeGOOS) {
-			fmt.Fprintf(&sandboxBuf, "bash = %q\n", c.BashMode())
+		if strings.TrimSpace(c.Sandbox.Shell) != "" && c.ShellMode() != d.ShellModeForGOOS(runtimeGOOS) {
+			fmt.Fprintf(&sandboxBuf, "shell = %q\n", c.ShellMode())
 		}
 		if c.Sandbox.Network != d.Sandbox.Network {
 			fmt.Fprintf(&sandboxBuf, "network = %v\n", c.Sandbox.Network)

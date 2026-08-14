@@ -1221,7 +1221,7 @@ func TestServeSessionConfigRejectsBackgroundJobsWhileIdle(t *testing.T) {
 	var releaseOnce sync.Once
 	started := make(chan struct{})
 	sessionPath := transcriptPath(dir, nr.SessionID)
-	jm.StartForSession(agent.BranchID(sessionPath), "bash", "server", func(ctx context.Context, _ io.Writer) (string, error) {
+	jm.StartForSession(agent.BranchID(sessionPath), "shell", "server", func(ctx context.Context, _ io.Writer) (string, error) {
 		close(started)
 		select {
 		case <-release:
@@ -1398,7 +1398,7 @@ func TestServeQueuedSessionConfigDiscardedWhenPromptLeavesBackgroundJob(t *testi
 			close(startedTurn)
 			jm := factory.managerAt(t, 0)
 			jobOnce.Do(func() {
-				jm.StartForSession(jobs.SessionFromContext(ctx), "bash", "server", func(ctx context.Context, _ io.Writer) (string, error) {
+				jm.StartForSession(jobs.SessionFromContext(ctx), "shell", "server", func(ctx context.Context, _ io.Writer) (string, error) {
 					close(startedJob)
 					select {
 					case <-releaseJob:
@@ -2011,7 +2011,7 @@ func TestDeleteSessionFilesDeletesOwnedSubagents(t *testing.T) {
 	if err := os.MkdirAll(jobsDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(jobsDir, "bash-1.log"), []byte("output"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(jobsDir, "shell-1.log"), []byte("output"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -2042,7 +2042,7 @@ func TestReconcileCleanupPendingDeletesACPMeta(t *testing.T) {
 	if err := os.MkdirAll(jobsDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(jobsDir, "bash-1.log"), []byte("output"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(jobsDir, "shell-1.log"), []byte("output"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if err := agent.MarkCleanupPending(sessionPath, "delete"); err != nil {
@@ -2087,7 +2087,7 @@ func startNonCooperativeACPJob(t *testing.T, jm *jobs.Manager, sessionPath strin
 	t.Helper()
 	started := make(chan struct{})
 	release := make(chan struct{})
-	jm.StartForSession(agent.BranchID(sessionPath), "bash", "stuck job", func(ctx context.Context, _ io.Writer) (string, error) {
+	jm.StartForSession(agent.BranchID(sessionPath), "shell", "stuck job", func(ctx context.Context, _ io.Writer) (string, error) {
 		close(started)
 		<-ctx.Done()
 		<-release

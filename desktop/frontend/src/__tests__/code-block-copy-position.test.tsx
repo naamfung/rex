@@ -74,11 +74,11 @@ notOk(
   "creation unlabelled code styles do not target descendants inside pre",
 );
 ok(
-  selectorPresent(css, '.app--creation .msg--assistant .md .code[data-lang="bash"] + .code-block__copy'),
+  selectorPresent(css, '.app--creation .msg--assistant .md .code[data-lang="shell"] + .code-block__copy'),
   "creation shell code button styles target sibling copy buttons",
 );
 notOk(
-  selectorPresent(css, '.app--creation .msg--assistant .md .code[data-lang="bash"] .code-block__copy'),
+  selectorPresent(css, '.app--creation .msg--assistant .md .code[data-lang="shell"] .code-block__copy'),
   "creation shell code styles do not target descendants inside pre",
 );
 

@@ -12,17 +12,17 @@ import (
 	"rex/internal/planmode"
 )
 
-// End-to-end through the actual tools: a background bash job runs under a manager
-// injected on the context, the wait tool collects its output, and bash_output
+// End-to-end through the actual tools: a background shell job runs under a manager
+// injected on the context, the wait tool collects its output, and shell_output
 // reads it — the same path the agent drives.
-func TestBackgroundBashWaitAndOutput(t *testing.T) {
+func TestBackgroundShellWaitAndOutput(t *testing.T) {
 	m := jobs.NewManager(event.Discard)
 	defer m.Close()
 	ctx := jobs.WithManager(context.Background(), m)
 
-	start, err := bash{}.Execute(ctx, []byte(`{"command":"printf hello; sleep 0.3","run_in_background":true}`))
+	start, err := shell{}.Execute(ctx, []byte(`{"command":"printf hello; sleep 0.3","run_in_background":true}`))
 	if err != nil {
-		t.Fatalf("bash background: %v", err)
+		t.Fatalf("shell background: %v", err)
 	}
 	if !strings.Contains(start, "Started background job") {
 		t.Fatalf("unexpected start message: %q", start)
@@ -44,13 +44,13 @@ func TestBackgroundBashWaitAndOutput(t *testing.T) {
 		t.Errorf("wait output = %q, want it to report done with hello", wout)
 	}
 
-	// bash_output reads the buffered output (wait doesn't consume the read cursor).
-	bo, err := bashOutput{}.Execute(ctx, []byte(`{"job_id":"`+id+`"}`))
+	// shell_output reads the buffered output (wait doesn't consume the read cursor).
+	bo, err := shellOutput{}.Execute(ctx, []byte(`{"job_id":"`+id+`"}`))
 	if err != nil {
-		t.Fatalf("bash_output: %v", err)
+		t.Fatalf("shell_output: %v", err)
 	}
 	if !strings.Contains(bo, "hello") {
-		t.Errorf("bash_output = %q, want hello", bo)
+		t.Errorf("shell_output = %q, want hello", bo)
 	}
 }
 
@@ -153,8 +153,8 @@ func TestBackgroundKill(t *testing.T) {
 	defer m.Close()
 	ctx := jobs.WithManager(context.Background(), m)
 
-	if _, err := (bash{}).Execute(ctx, []byte(`{"command":"sleep 120","run_in_background":true}`)); err != nil {
-		t.Fatalf("bash background: %v", err)
+	if _, err := (shell{}).Execute(ctx, []byte(`{"command":"sleep 120","run_in_background":true}`)); err != nil {
+		t.Fatalf("shell background: %v", err)
 	}
 	id := m.Running()[0].ID
 
@@ -167,7 +167,7 @@ func TestBackgroundKill(t *testing.T) {
 	}
 	// 120s natural duration keeps the job far from finishing on its own, so the
 	// reap window is the only thing this measures: a loaded machine's slow
-	// process-tree teardown (up to ~bashWaitDelay) still fits, while a genuinely
+	// process-tree teardown (up to ~shellWaitDelay) still fits, while a genuinely
 	// broken kill trips the 40s timeout. Pairing the sleep with the timeout (as
 	// 10/10 did) raced natural completion against the reap.
 	res := m.Wait(ctx, []string{id}, 40)
@@ -178,14 +178,14 @@ func TestBackgroundKill(t *testing.T) {
 
 // kill_shell flips a job's status to Killed synchronously, well before its
 // cancelled run goroutine actually unwinds, flushes PublishEvidence, and closes
-// done. A bash_output poll that lands in that window must not note an empty
+// done. A shell_output poll that lands in that window must not note an empty
 // lease: the ledger's lease is idempotent per turn, so noting it early would
 // dedupe away every later retry in this same turn while the job's real
 // mutation evidence is still forthcoming — and a turn that goes on to deliver
 // would then commit (permanently drain) evidence nobody ever merged or
 // reviewed. This deterministically drives that exact window with channels
 // instead of a timing race.
-func TestKilledJobBashOutputDoesNotNoteLeaseBeforeEvidenceIsReady(t *testing.T) {
+func TestKilledJobShellOutputDoesNotNoteLeaseBeforeEvidenceIsReady(t *testing.T) {
 	m := jobs.NewManager(event.Discard)
 	defer m.Close()
 	ledger := evidence.NewLedger()
@@ -212,20 +212,20 @@ func TestKilledJobBashOutputDoesNotNoteLeaseBeforeEvidenceIsReady(t *testing.T) 
 	}
 	<-cancelSeen // the goroutine observed the cancellation but has not returned
 
-	// bash_output lands in the unwinding window: status already reports Killed,
+	// shell_output lands in the unwinding window: status already reports Killed,
 	// but the job's done channel is not closed yet and no evidence exists.
-	bo, err := bashOutput{}.Execute(ctx, []byte(`{"job_id":"`+j.ID+`"}`))
+	bo, err := shellOutput{}.Execute(ctx, []byte(`{"job_id":"`+j.ID+`"}`))
 	if err != nil {
-		t.Fatalf("bash_output during unwind: %v", err)
+		t.Fatalf("shell_output during unwind: %v", err)
 	}
 	if !strings.Contains(bo, "killed") {
-		t.Fatalf("bash_output during unwind = %q, want killed status", bo)
+		t.Fatalf("shell_output during unwind = %q, want killed status", bo)
 	}
 	if ledger.Summary().HasMutation() {
-		t.Fatal("bash_output merged mutation evidence before the job was ready")
+		t.Fatal("shell_output merged mutation evidence before the job was ready")
 	}
 	if leases := ledger.BackgroundLeases(); len(leases) != 0 {
-		t.Fatalf("bash_output noted a lease before the job was ready: %+v", leases)
+		t.Fatalf("shell_output noted a lease before the job was ready: %+v", leases)
 	}
 
 	close(release)
@@ -233,13 +233,13 @@ func TestKilledJobBashOutputDoesNotNoteLeaseBeforeEvidenceIsReady(t *testing.T) 
 		t.Fatalf("post-unwind wait = %+v, want one killed result", res)
 	}
 
-	// A later retry — the model calling bash_output again, or the next turn's
+	// A later retry — the model calling shell_output again, or the next turn's
 	// automatic re-lease — must still find the evidence, not a dead dedupe entry.
-	if _, err := (bashOutput{}).Execute(ctx, []byte(`{"job_id":"`+j.ID+`"}`)); err != nil {
-		t.Fatalf("bash_output after unwind: %v", err)
+	if _, err := (shellOutput{}).Execute(ctx, []byte(`{"job_id":"`+j.ID+`"}`)); err != nil {
+		t.Fatalf("shell_output after unwind: %v", err)
 	}
 	if !ledger.Summary().HasMutation() {
-		t.Fatal("bash_output did not collect the killed job's evidence once it became ready")
+		t.Fatal("shell_output did not collect the killed job's evidence once it became ready")
 	}
 	if leases := ledger.BackgroundLeases(); len(leases) != 1 {
 		t.Fatalf("leases = %+v, want exactly one lease recorded", leases)
@@ -250,10 +250,10 @@ func TestKilledJobBashOutputDoesNotNoteLeaseBeforeEvidenceIsReady(t *testing.T) 
 // rather than panicking.
 func TestBackgroundToolsNoManager(t *testing.T) {
 	ctx := context.Background()
-	if _, err := (bashOutput{}).Execute(ctx, []byte(`{"job_id":"bash-1"}`)); err == nil {
-		t.Error("bash_output without a manager should error")
+	if _, err := (shellOutput{}).Execute(ctx, []byte(`{"job_id":"shell-1"}`)); err == nil {
+		t.Error("shell_output without a manager should error")
 	}
-	if _, err := (bash{}).Execute(ctx, []byte(`{"command":"echo hi","run_in_background":true}`)); err == nil {
-		t.Error("background bash without a manager should error")
+	if _, err := (shell{}).Execute(ctx, []byte(`{"command":"echo hi","run_in_background":true}`)); err == nil {
+		t.Error("background shell without a manager should error")
 	}
 }

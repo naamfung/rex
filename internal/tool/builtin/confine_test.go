@@ -53,22 +53,22 @@ func TestConfineUnconfinedWhenNoRoots(t *testing.T) {
 	}
 }
 
-func TestRebindBashWriteRootsUsesMinimalWriteSurface(t *testing.T) {
+func TestRebindShellWriteRootsUsesMinimalWriteSurface(t *testing.T) {
 	root := t.TempDir()
 	claim := filepath.Join(root, "claimed")
-	tool, ok := RebindBashWriteRoots(ConfineBash(sandbox.Spec{
+	tool, ok := RebindShellWriteRoots(ConfineShell(sandbox.Spec{
 		Mode:       "enforce",
 		WriteRoots: []string{root},
 	}, SessionDataGuard{}), []string{claim})
 	if !ok {
-		t.Fatal("expected confined bash to be rebound")
+		t.Fatal("expected confined shell to be rebound")
 	}
-	rebound, ok := tool.(bash)
+	rebound, ok := tool.(shell)
 	if !ok {
-		t.Fatalf("rebound tool type = %T, want bash", tool)
+		t.Fatalf("rebound tool type = %T, want shell", tool)
 	}
 	if !rebound.sb.MinimalWrites {
-		t.Fatal("rebound bash must disable write allowances outside claim roots")
+		t.Fatal("rebound shell must disable write allowances outside claim roots")
 	}
 	want := realRoots([]string{claim})
 	if len(rebound.sb.WriteRoots) != 1 || rebound.sb.WriteRoots[0] != want[0] {
@@ -79,7 +79,7 @@ func TestRebindBashWriteRootsUsesMinimalWriteSurface(t *testing.T) {
 	}
 }
 
-func TestReboundBashCannotWriteOutsideClaim(t *testing.T) {
+func TestReboundShellCannotWriteOutsideClaim(t *testing.T) {
 	if !sandbox.Available() {
 		t.Skip("OS sandbox unavailable")
 	}
@@ -88,12 +88,12 @@ func TestReboundBashCannotWriteOutsideClaim(t *testing.T) {
 	if err := os.MkdirAll(claim, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	rebound, ok := RebindBashWriteRoots(ConfineBash(sandbox.Spec{
+	rebound, ok := RebindShellWriteRoots(ConfineShell(sandbox.Spec{
 		Mode:       "enforce",
 		WriteRoots: []string{root},
 	}, SessionDataGuard{}), []string{claim})
 	if !ok {
-		t.Fatal("expected confined bash to be rebound")
+		t.Fatal("expected confined shell to be rebound")
 	}
 
 	inside := filepath.Join(claim, "inside.txt")
@@ -109,7 +109,7 @@ func TestReboundBashCannotWriteOutsideClaim(t *testing.T) {
 	args, _ = json.Marshal(map[string]string{"command": fmt.Sprintf("printf escaped > %q", outside)})
 	_, _ = rebound.Execute(context.Background(), args)
 	if _, err := os.Stat(outside); !os.IsNotExist(err) {
-		t.Fatalf("rebound bash wrote outside claim, stat err=%v", err)
+		t.Fatalf("rebound shell wrote outside claim, stat err=%v", err)
 	}
 }
 
@@ -314,7 +314,7 @@ func TestManagedConfigWriteGatedOnApprover(t *testing.T) {
 	}
 }
 
-func TestBashSandboxConfinement(t *testing.T) {
+func TestShellSandboxConfinement(t *testing.T) {
 	if !sandbox.Available() {
 		t.Skip("OS sandbox not available")
 	}
@@ -322,55 +322,55 @@ func TestBashSandboxConfinement(t *testing.T) {
 	if err != nil {
 		t.Skipf("no home dir: %v", err)
 	}
-	work, err := os.MkdirTemp(home, ".rex-bashsb-*")
+	work, err := os.MkdirTemp(home, ".rex-shellsb-*")
 	if err != nil {
 		t.Skipf("cannot create work dir under home: %v", err)
 	}
 	t.Cleanup(func() { os.RemoveAll(work) })
 	t.Chdir(work)
 	spec := sandbox.Spec{Mode: "enforce", WriteRoots: []string{work}, Network: true}
-	b := ConfineBash(spec, SessionDataGuard{})
+	b := ConfineShell(spec, SessionDataGuard{})
 
 	// Writing inside the root works; writing to a sibling under $HOME is denied
-	// by the sandbox the bash tool wrapped the command in.
+	// by the sandbox the shell tool wrapped the command in.
 	inCommand := "echo hi > " + filepath.Join(work, "in.txt")
 	inArgs, _ := json.Marshal(map[string]string{"command": inCommand})
 	if _, err := b.Execute(context.Background(), inArgs); err != nil {
-		t.Fatalf("bash write inside root failed: %v", err)
+		t.Fatalf("shell write inside root failed: %v", err)
 	}
-	outPath := filepath.Join(home, ".rex-bashsb-escape.txt")
+	outPath := filepath.Join(home, ".rex-shellsb-escape.txt")
 	t.Cleanup(func() { os.Remove(outPath) })
 	outCommand := "echo nope > " + outPath
 	outArgs, _ := json.Marshal(map[string]string{"command": outCommand})
 	if _, err := b.Execute(context.Background(), outArgs); err == nil {
-		t.Error("bash write outside the workspace should be denied by the sandbox")
+		t.Error("shell write outside the workspace should be denied by the sandbox")
 	}
 	if _, err := os.Stat(outPath); !os.IsNotExist(err) {
 		t.Error("escaping write must not create the file")
 	}
 }
 
-func TestBashEnforceRejectsWhenSandboxUnavailable(t *testing.T) {
+func TestShellEnforceRejectsWhenSandboxUnavailable(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 
 	exe, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
 	}
-	b := bash{
+	b := shell{
 		sb: sandbox.Spec{
 			Mode:       "enforce",
 			WriteRoots: []string{t.TempDir()},
 		},
-		shell: sandbox.Shell{Kind: sandbox.ShellBash, Path: exe},
+		shell: sandbox.Shell{Kind: sandbox.ShellShell, Path: exe},
 	}
 
 	args, _ := json.Marshal(map[string]string{"command": "ignored"})
 	out, err := b.Execute(context.Background(), args)
 	if err == nil {
-		t.Fatal("bash should reject enforce mode when the OS sandbox is unavailable")
+		t.Fatal("shell should reject enforce mode when the OS sandbox is unavailable")
 	}
-	if !strings.Contains(err.Error(), "bash sandbox requested but unavailable") {
+	if !strings.Contains(err.Error(), "shell sandbox requested but unavailable") {
 		t.Fatalf("error = %q, want sandbox unavailable", err)
 	}
 	if out != "" {

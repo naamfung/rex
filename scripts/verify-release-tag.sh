@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/usr/bin/env shell
 # Verify that a release job is building the approved commit and that the remote
 # tag still resolves to that commit. This closes the gap between the stable
 # preflight/approval and the later publishing jobs.

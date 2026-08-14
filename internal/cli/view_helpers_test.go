@@ -122,11 +122,11 @@ func TestRenderHooksUsesSharedVisualLanguage(t *testing.T) {
 func TestRenderHooksShowsPermissionRequestMatch(t *testing.T) {
 	width := 72
 	got := renderHooks(width, []hook.ResolvedHook{{
-		HookConfig: hook.HookConfig{Command: "notify", Match: "bash"},
+		HookConfig: hook.HookConfig{Command: "notify", Match: "shell"},
 		Event:      hook.PermissionRequest,
 		Scope:      hook.ScopeGlobal,
 	}})
-	for _, want := range []string{"PermissionRequest", "global", "bash", "notify"} {
+	for _, want := range []string{"PermissionRequest", "global", "shell", "notify"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("hooks view missing %q:\n%s", want, got)
 		}

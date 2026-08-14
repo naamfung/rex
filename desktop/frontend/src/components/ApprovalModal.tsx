@@ -41,8 +41,8 @@ const APPROVAL_MODE_RANK: Record<ToolApprovalMode, number> = { ask: 0, auto: 1, 
 
 export function approvalToolLabel(tool: string, t: Translator): string {
   switch (tool) {
-    case "bash":
-      return t("approval.toolLabelBash");
+    case "shell":
+      return t("approval.toolLabelShell");
     case "edit_file":
       return t("approval.toolLabelEditFile");
     case "write_file":
@@ -75,7 +75,7 @@ export function approvalToolLabel(tool: string, t: Translator): string {
 const sandboxEscapeEnglishSubjectFallback = "run shell command unconfined once";
 const sandboxEscapeEnglishSubjectPrefix = "run unconfined once: ";
 const configWriteEnglishSubjectPrefix = "write Rex config: ";
-const planModeBashEnglishSubject = /^Trust (.+) as a read-only command prefix while planning\r?\nCommand: ([\s\S]+)$/;
+const planModeShellEnglishSubject = /^Trust (.+) as a read-only command prefix while planning\r?\nCommand: ([\s\S]+)$/;
 
 function localizeApprovalSubject(tool: string, subject: string, t: Translator): string {
   const trimmed = subject.trim();
@@ -100,9 +100,9 @@ function localizeApprovalSubject(tool: string, subject: string, t: Translator): 
   if (tool === "forget" && trimmed.startsWith("Archive memory ")) {
     return `${t("approval.memoryArchivePrefix")}${trimmed.slice("Archive memory ".length)}`;
   }
-  const bashTrust = trimmed.match(planModeBashEnglishSubject);
-  if (bashTrust) {
-    return t("approval.planModeBashTrustSubject", { prefix: bashTrust[1] ?? "", command: bashTrust[2] ?? "" });
+  const shellTrust = trimmed.match(planModeShellEnglishSubject);
+  if (shellTrust) {
+    return t("approval.planModeShellTrustSubject", { prefix: shellTrust[1] ?? "", command: shellTrust[2] ?? "" });
   }
   return trimmed;
 }
@@ -117,14 +117,14 @@ function localizeApprovalReason(tool: string, reason: string | undefined, t: Tra
     trimmed = remainingLines.join("\n").trim();
   }
   let localized = trimmed;
-  if (tool === "bash" && trimmed.includes("nested or indirect shell execution")) {
-    localized = t("approval.dynamicBashReason");
+  if (tool === "shell" && trimmed.includes("nested or indirect shell execution")) {
+    localized = t("approval.dynamicShellReason");
   }
   if (tool === "config_write") {
     localized = !trimmed || trimmed.includes("Rex-managed configuration file") ? t("approval.configWriteReason") : trimmed;
   }
   if (tool === "sandbox_escape") {
-    if (trimmed.includes("could not wrap this command") || trimmed.includes("does not provide an OS-level Bash sandbox")) {
+    if (trimmed.includes("could not wrap this command") || trimmed.includes("does not provide an OS-level Shell sandbox")) {
       localized = t("approval.sandboxEscapeWrapReason");
     } else if (
       trimmed.includes("failed while starting this command") ||
@@ -141,7 +141,7 @@ function localizeApprovalReason(tool: string, reason: string | undefined, t: Tra
 
 function localizePlanModeApprovalReason(tool: string, reason: string, t: Translator): string {
   if (tool === "plan_mode_read_only_command" && reason.includes("built-in read-only set")) {
-    return t("approval.planModeBashTrustReason");
+    return t("approval.planModeShellTrustReason");
   }
   return reason;
 }

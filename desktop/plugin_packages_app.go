@@ -327,7 +327,7 @@ func (a *App) PluginDoctor(name string) PluginView {
 		}
 		for _, issue := range hook.CheckPackageRuntime(pkg, runtimeOptions) {
 			p.Warnings = append(p.Warnings, fmt.Sprintf(
-				"%s hook is unavailable: %v; install Git for Windows or configure a usable Bash path",
+				"%s hook is unavailable: %v; install Git for Windows or configure a usable Shell path",
 				issue.Event, issue.Err,
 			))
 		}

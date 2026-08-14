@@ -33,7 +33,7 @@ ask_request = true   # notify when a question is waiting
 temperature       = 0.0
 # recovery_model = ""               # optional reviewer for low-risk automatic recovery; falls back to guardian_model then main model
 # reasoning_language = "auto"   # visible reasoning text: auto|zh|en
-# plan_mode_read_only_commands = ["gh issue view"]   # legacy compatibility only; Plan bash uses Permissions
+# plan_mode_read_only_commands = ["gh issue view"]   # legacy compatibility only; Plan shell uses Permissions
 soft_compact_ratio  = 0.5   # notice only; keeps the cache-first prefix intact
 tool_result_snip_ratio = 0.6   # snip stale tool results before summary compaction
 compact_ratio       = 0.8   # try compacting when prompt reaches this fraction
@@ -119,7 +119,7 @@ enabled = true   # inject a stable startup summary of OS, shell, and common tool
 
 [tools]
 enabled = []   # empty = all built-in tools
-bash_timeout_seconds = 120   # foreground safety cap; set 0 for no tool-local cap
+shell_timeout_seconds = 120   # foreground safety cap; set 0 for no tool-local cap
 mcp_startup_timeout_seconds = 30   # background initialize + tools/list safety cap; per-server overrides may raise it
 mcp_call_timeout_seconds = 300   # default MCP call safety cap; per-plugin/tool overrides may raise it
 
@@ -128,14 +128,14 @@ stalled_warning_seconds = 900   # warn once per background job after this many q
 
 # Sandbox confinement bounds the blast radius of tool calls. Writers may only
 # modify workspace_root (empty = current directory) plus allow_write. forbid_read
-# hides sensitive directories from read/list/search tools and from sandboxed bash
+# hides sensitive directories from read/list/search tools and from sandboxed shell
 # while OS-level sandboxing is active. Use absolute paths or ${HOME}; "~" is not
 # expanded in config values.
 # [sandbox]
 # workspace_root = ""
 # allow_write    = ["/tmp"]
 # forbid_read    = ["${HOME}/.ssh"]
-# bash           = "enforce"   # enforce (default on macOS/Linux) | off; Windows fixes this to off because it has no OS-level Bash sandbox
+# shell           = "enforce"   # enforce (default on macOS/Linux) | off; Windows fixes this to off because it has no OS-level Shell sandbox
 # network        = true
 
 # Skills are invokable playbooks (SKILL.md / <name>.md with frontmatter), found
@@ -155,8 +155,8 @@ stalled_warning_seconds = 900   # warn once per background job after this many q
 # Exit 0 = pass, exit 2 = block (PreToolUse / UserPromptSubmit only). Example
 # <Rex home>/settings.json:
 #   { "hooks": {
-#       "PreToolUse":  [ { "match": "bash", "command": "my-guard.sh" } ],
-#       "PermissionRequest": [ { "match": "bash", "command": "notify-send 'approval needed'" } ],
+#       "PreToolUse":  [ { "match": "shell", "command": "my-guard.sh" } ],
+#       "PermissionRequest": [ { "match": "shell", "command": "notify-send 'approval needed'" } ],
 #       "PostToolUse": [ { "match": ".*file", "command": "gofmt -w ." } ],
 #       "Stop":        [ { "command": "notify-send 'turn done'" } ] } }
 

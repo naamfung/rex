@@ -565,7 +565,7 @@ func TestScriptsAppended(t *testing.T) {
 	home := filepath.Join(t.TempDir(), "home with spaces")
 	writeSkill(t, home, ".rex/skills/withscripts/SKILL.md", "---\ndescription: r\n---\nmain body")
 	writeScript(t, home, ".rex/skills/withscripts/scripts/lint.py", "#!/usr/bin/env python3\nprint('ok')")
-	writeScript(t, home, ".rex/skills/withscripts/scripts/deploy.sh", "#!/usr/bin/env bash\necho ok")
+	writeScript(t, home, ".rex/skills/withscripts/scripts/deploy.sh", "#!/usr/bin/env shell\necho ok")
 
 	st := New(Options{HomeDir: home, DisableBuiltins: true})
 	sk, ok := st.Read("withscripts")
@@ -702,8 +702,8 @@ func TestBuiltinSubagentSkillsDeclareAllowedTools(t *testing.T) {
 	cases := map[string][]string{
 		"explore":         {"read_file", "ls", "glob", "grep", "code_index"},
 		"research":        {"read_file", "ls", "glob", "grep", "code_index", "web_fetch"},
-		"review":          {"read_file", "ls", "glob", "grep", "code_index", "bash", "use_capability"},
-		"security-review": {"read_file", "ls", "glob", "grep", "code_index", "bash", "use_capability"},
+		"review":          {"read_file", "ls", "glob", "grep", "code_index", "shell", "use_capability"},
+		"security-review": {"read_file", "ls", "glob", "grep", "code_index", "shell", "use_capability"},
 	}
 	for name, want := range cases {
 		sk, ok := st.Read(name)

@@ -7,7 +7,7 @@
 // ScanPromptHistory, which exposes cursor pages and invalidates the tape when
 // sessions are created, deleted, or renamed.
 //
-// We don't try to do prefix-search navigation (Ctrl-R in bash) — that needs a
+// We don't try to do prefix-search navigation (Ctrl-R in shell) — that needs a
 // search UI and a keybinding the OS doesn't already take. The arrow
 // navigation is the common case and is the smallest useful addition.
 

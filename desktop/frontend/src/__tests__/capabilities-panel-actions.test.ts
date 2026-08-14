@@ -229,12 +229,12 @@ ok(
 const subagentTools = [
   { name: "read_file", description: "Read files" },
   { name: "edit_file", description: "Edit files" },
-  { name: "bash", description: "Run commands" },
+  { name: "shell", description: "Run commands" },
 ];
 const firstCustomSelection = selectToolsOnFirstCustomUse(new Set(), subagentTools, false);
 ok(firstCustomSelection.size === subagentTools.length, "first custom-mode use should select every available tool");
 const savedCustomSelection = selectToolsOnFirstCustomUse(new Set(["read_file", "edit_file"]), subagentTools, true);
-ok(savedCustomSelection.size === 2 && !savedCustomSelection.has("bash"), "saved custom tool selections should be preserved");
+ok(savedCustomSelection.size === 2 && !savedCustomSelection.has("shell"), "saved custom tool selections should be preserved");
 ok(selectToolsOnFirstCustomUse(new Set(), subagentTools, true).size === 0, "returning to custom mode should preserve a deliberate empty selection");
 
 const subagentsSource = readFileSync(new URL("../components/SubagentsPanel.tsx", import.meta.url), "utf8");

@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/usr/bin/env shell
 # Validate the exact remote main-v2 candidate, then push the three immutable
 # Stable tags atomically. The v* tag activates the protected Stable relay.
 set -euo pipefail
@@ -10,7 +10,7 @@ fi
 
 version="$1"
 remote="${RELEASE_REMOTE:-origin}"
-script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+script_dir="$(cd -- "$(dirname -- "${SHELL_SOURCE[0]}")" && pwd)"
 
 for command in git gh jq node; do
 	command -v "$command" >/dev/null || {
@@ -25,7 +25,7 @@ if [[ ! "$candidate" =~ ^[0-9a-f]{40}$ ]]; then
 	exit 1
 fi
 git fetch --quiet --no-tags "$remote" refs/heads/main-v2
-bash "$script_dir/validate-stable-candidate.sh" "$version" "$candidate"
+shell "$script_dir/validate-stable-candidate.sh" "$version" "$candidate"
 
 tags=("v$version" "npm-v$version" "desktop-v$version")
 for tag in "${tags[@]}"; do
@@ -35,7 +35,7 @@ for tag in "${tags[@]}"; do
 	fi
 done
 
-bash "$script_dir/verify-release-push-ci.sh" "$candidate"
+shell "$script_dir/verify-release-push-ci.sh" "$candidate"
 
 # Include a no-op main-v2 update in the same atomic transaction. If main-v2
 # advanced while CI was running, this refspec becomes a non-fast-forward update

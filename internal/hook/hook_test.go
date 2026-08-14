@@ -77,12 +77,12 @@ func requireNode(t *testing.T) {
 // a larger value costs nothing when children exit normally.
 const realSpawnTimeout = 60 * time.Second
 
-const sampleSettings = `{"hooks":{"PreToolUse":[{"match":"bash","command":"echo pre"}],"Stop":[{"command":"echo stop"}]}}`
+const sampleSettings = `{"hooks":{"PreToolUse":[{"match":"shell","command":"echo pre"}],"Stop":[{"command":"echo stop"}]}}`
 
 func hookSettingsWithCommand(t *testing.T, event Event, command string) string {
 	t.Helper()
 	body, err := json.Marshal(Settings{Hooks: map[Event][]HookConfig{
-		event: []HookConfig{{Match: "bash", Command: command, Timeout: int(realSpawnTimeout / time.Millisecond)}},
+		event: []HookConfig{{Match: "shell", Command: command, Timeout: int(realSpawnTimeout / time.Millisecond)}},
 	}})
 	if err != nil {
 		t.Fatal(err)
@@ -122,14 +122,14 @@ func TestLoadDecodesGB18030GlobalSettings(t *testing.T) {
 func TestLoadDecodesUTF8BOMProjectSettings(t *testing.T) {
 	home := t.TempDir()
 	proj := t.TempDir()
-	body := `{"hooks":{"PreToolUse":[{"match":"bash","command":"echo pre"}]}}`
+	body := `{"hooks":{"PreToolUse":[{"match":"shell","command":"echo pre"}]}}`
 	writeHookTestBytes(t, ProjectSettingsPath(proj), fileencoding.Encode(body, fileencoding.UTF8BOM))
 
 	got := Load(LoadOptions{HomeDir: home, ProjectRoot: proj, Trusted: true})
 	if len(got) != 1 {
 		t.Fatalf("Load hooks = %+v, want one decoded project hook", got)
 	}
-	if got[0].Scope != ScopeProject || got[0].Event != PreToolUse || got[0].Match != "bash" || got[0].Command != "echo pre" {
+	if got[0].Scope != ScopeProject || got[0].Event != PreToolUse || got[0].Match != "shell" || got[0].Command != "echo pre" {
 		t.Fatalf("decoded project hook = %+v", got[0])
 	}
 }
@@ -157,9 +157,9 @@ func TestLoadNormalizesQuotedNodeEvalHooksPerProject(t *testing.T) {
 		if hooks[0].Command != want {
 			t.Fatalf("Load(%q) command = %q, want %q", project, hooks[0].Command, want)
 		}
-		rep := Run(context.Background(), Payload{Event: PreToolUse, Cwd: project, ToolName: "bash"}, hooks, nil)
-		if len(rep.Outcomes) != 1 || rep.Outcomes[0].Decision != DecisionPass || rep.Outcomes[0].Stdout != "bash" {
-			t.Fatalf("normalized hook outcome = %+v, want pass with bash stdout", rep)
+		rep := Run(context.Background(), Payload{Event: PreToolUse, Cwd: project, ToolName: "shell"}, hooks, nil)
+		if len(rep.Outcomes) != 1 || rep.Outcomes[0].Decision != DecisionPass || rep.Outcomes[0].Stdout != "shell" {
+			t.Fatalf("normalized hook outcome = %+v, want pass with shell stdout", rep)
 		}
 	}
 }
@@ -217,10 +217,10 @@ func TestNormalizeCommandRepairsOnlyStdinNodeEvalQuoting(t *testing.T) {
 				requireNode(t)
 				r := DefaultSpawner(context.Background(), SpawnInput{
 					Command: got,
-					Stdin:   `{"toolName":"bash"}`,
+					Stdin:   `{"toolName":"shell"}`,
 					Timeout: realSpawnTimeout,
 				})
-				if r.ExitCode != 0 || r.Stdout != "bash" {
+				if r.ExitCode != 0 || r.Stdout != "shell" {
 					t.Fatalf("normalized command did not execute: command=%q result=%+v", got, r)
 				}
 				return
@@ -395,14 +395,14 @@ func installSuperpowersV611HookFixture(t *testing.T, home string) string {
 
 func TestLoadPermissionRequestHook(t *testing.T) {
 	home := t.TempDir()
-	writeSettings(t, home, `{"hooks":{"PermissionRequest":[{"match":"bash","command":"notify"}]}}`)
+	writeSettings(t, home, `{"hooks":{"PermissionRequest":[{"match":"shell","command":"notify"}]}}`)
 
 	got := Load(LoadOptions{HomeDir: home})
 	if len(got) != 1 {
 		t.Fatalf("hooks count = %d, want 1", len(got))
 	}
-	if got[0].Event != PermissionRequest || got[0].Match != "bash" || got[0].Command != "notify" {
-		t.Fatalf("loaded hook = %+v, want PermissionRequest/bash/notify", got[0])
+	if got[0].Event != PermissionRequest || got[0].Match != "shell" || got[0].Command != "notify" {
+		t.Fatalf("loaded hook = %+v, want PermissionRequest/shell/notify", got[0])
 	}
 }
 
@@ -431,7 +431,7 @@ func TestLoadSuperpowersV611SessionStartExecutionContract(t *testing.T) {
 	}
 }
 
-func TestLoadSuperpowersV620PreservesExplicitBashRequirement(t *testing.T) {
+func TestLoadSuperpowersV620PreservesExplicitShellRequirement(t *testing.T) {
 	home := t.TempDir()
 	root := filepath.Join(home, ".rex", "plugins", "superpowers")
 	writeHookTestFile(t, filepath.Join(root, pluginpkg.CodexManifest), `{
@@ -446,7 +446,7 @@ func TestLoadSuperpowersV620PreservesExplicitBashRequirement(t *testing.T) {
       "hooks": [{
         "type": "command",
         "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.cmd\" session-start",
-        "shell": "bash",
+        "shell": "shell",
         "async": false
       }]
     }]
@@ -468,39 +468,39 @@ func TestLoadSuperpowersV620PreservesExplicitBashRequirement(t *testing.T) {
 		t.Fatalf("hooks = %+v, want the upstream superpowers 6.2.0 SessionStart hook", got)
 	}
 	h := got[0]
-	if h.ExecutionMode != ExecutionShell || h.Shell != "bash" || h.Argv != nil {
-		t.Fatalf("execution contract = mode %q shell %q argv %#v, want explicit Bash shell form",
+	if h.ExecutionMode != ExecutionShell || h.Shell != "shell" || h.Argv != nil {
+		t.Fatalf("execution contract = mode %q shell %q argv %#v, want explicit Shell shell form",
 			h.ExecutionMode, h.Shell, h.Argv)
 	}
-	if !requiresWindowsBash(h.HookConfig) {
-		t.Fatal("superpowers 6.2.0 hook should declare a Windows Bash runtime dependency")
+	if !requiresWindowsShell(h.HookConfig) {
+		t.Fatal("superpowers 6.2.0 hook should declare a Windows Shell runtime dependency")
 	}
 	if want := `"` + filepath.ToSlash(root) + `/hooks/run-hook.cmd" session-start`; h.Command != want {
 		t.Fatalf("command = %q, want %q", h.Command, want)
 	}
 }
 
-func TestPluginExplicitBashCommandUsesPOSIXCompatibleRoot(t *testing.T) {
+func TestPluginExplicitShellCommandUsesPOSIXCompatibleRoot(t *testing.T) {
 	root := `C:\Users\Test User\AppData\Roaming\rex\plugins\superpowers`
 	config := pluginHookExecutionConfigForPlatform(pluginpkg.Hook{
 		Command:      `"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.cmd" session-start`,
 		ShellCommand: true,
-		Shell:        "bash",
+		Shell:        "shell",
 	}, root, "windows")
 	want := `"C:/Users/Test User/AppData/Roaming/rex/plugins/superpowers/hooks/run-hook.cmd" session-start`
 	if config.Command != want {
-		t.Fatalf("explicit Bash command = %q, want POSIX-compatible root %q", config.Command, want)
+		t.Fatalf("explicit Shell command = %q, want POSIX-compatible root %q", config.Command, want)
 	}
 }
 
-func TestExplicitBashRuntimeUsesConfiguredPath(t *testing.T) {
-	wantPath := filepath.Join(t.TempDir(), "PortableGit", "bin", "bash.exe")
+func TestExplicitShellRuntimeUsesConfiguredPath(t *testing.T) {
+	wantPath := filepath.Join(t.TempDir(), "PortableGit", "bin", "shell.exe")
 	var resolvedPath string
-	options := RuntimeOptionsForShell("bash", wantPath)
+	options := RuntimeOptionsForShell("shell", wantPath)
 	err := checkRuntimeForPlatform(HookConfig{
 		Command:       `"C:\\Users\\Test User\\plugins\\superpowers\\hooks\\run-hook.cmd" session-start`,
 		ExecutionMode: ExecutionShell,
-		Shell:         "bash",
+		Shell:         "shell",
 	}, options, "windows", func(path string) (string, error) {
 		resolvedPath = path
 		return path, nil
@@ -509,20 +509,20 @@ func TestExplicitBashRuntimeUsesConfiguredPath(t *testing.T) {
 		t.Fatal(err)
 	}
 	if resolvedPath != wantPath {
-		t.Fatalf("resolved Bash path = %q, want configured path %q", resolvedPath, wantPath)
+		t.Fatalf("resolved Shell path = %q, want configured path %q", resolvedPath, wantPath)
 	}
 }
 
-func TestExplicitBashRuntimeReportsMissingDependency(t *testing.T) {
+func TestExplicitShellRuntimeReportsMissingDependency(t *testing.T) {
 	err := checkRuntimeForPlatform(HookConfig{
 		Command:       `"C:\\Users\\Test User\\plugins\\superpowers\\hooks\\run-hook.cmd" session-start`,
 		ExecutionMode: ExecutionShell,
-		Shell:         "bash",
+		Shell:         "shell",
 	}, RuntimeOptions{}, "windows", func(string) (string, error) {
-		return "", missingWindowsHookBashError()
+		return "", missingWindowsHookShellError()
 	})
-	if err == nil || !strings.Contains(err.Error(), "Git Bash") {
-		t.Fatalf("missing Bash runtime error = %v", err)
+	if err == nil || !strings.Contains(err.Error(), "Git Shell") {
+		t.Fatalf("missing Shell runtime error = %v", err)
 	}
 }
 
@@ -536,7 +536,7 @@ func TestLoadIncludesPluginSessionStartHook(t *testing.T) {
   "version": "6.1.0",
   "skills": "./skills/"
 }`)
-	writeHookTestFile(t, filepath.Join(root, "hooks", "session-start-codex"), "#!/usr/bin/env bash\necho ok\n")
+	writeHookTestFile(t, filepath.Join(root, "hooks", "session-start-codex"), "#!/usr/bin/env shell\necho ok\n")
 	if err := pluginpkg.Upsert(rexHome, pluginpkg.InstalledPlugin{
 		Name:         "superpowers",
 		Root:         "plugins/superpowers",
@@ -576,7 +576,7 @@ func TestLoadIncludesPluginClaudeCompatibilityHooks(t *testing.T) {
   "hooks": {
     "PostToolUse": [
       {
-        "matcher": "bash",
+        "matcher": "shell",
         "hooks": [
           { "type": "command", "command": "node hooks/post-tool.js", "timeout": 2 }
         ]
@@ -615,7 +615,7 @@ func TestLoadIncludesPluginClaudeCompatibilityHooks(t *testing.T) {
 	if h := byEvent[SessionStart]; h.ContextFile != filepath.Join(root, "CLAUDE.md") || h.Command != "" {
 		t.Fatalf("SessionStart hook = %+v, want CLAUDE.md context file", h)
 	}
-	if h := byEvent[PostToolUse]; h.Match != "bash" || h.Command != "node hooks/post-tool.js" || h.Timeout != 2000 || h.Cwd != root {
+	if h := byEvent[PostToolUse]; h.Match != "shell" || h.Command != "node hooks/post-tool.js" || h.Timeout != 2000 || h.Cwd != root {
 		t.Fatalf("PostToolUse hook = %+v", h)
 	}
 	if h := byEvent[UserPromptSubmit]; h.Command != "node hooks/prompt.js" || h.Cwd != root {
@@ -638,7 +638,7 @@ func TestLoadPluginHooksPreservesExecutionContract(t *testing.T) {
   "hooks": {
     "SessionStart": [
       {"command":"bin/check","args":[],"shellCommand":true},
-      {"command":"printf 'one' && printf 'two'","shell":"bash"}
+      {"command":"printf 'one' && printf 'two'","shell":"shell"}
     ]
   }
 }`)
@@ -661,9 +661,9 @@ func TestLoadPluginHooksPreservesExecutionContract(t *testing.T) {
 	if want := filepath.Join(root, "bin", "check"); got[0].Command != want {
 		t.Fatalf("exec command = %q, want plugin-relative %q", got[0].Command, want)
 	}
-	if got[1].ExecutionMode != ExecutionShell || got[1].Shell != "bash" ||
+	if got[1].ExecutionMode != ExecutionShell || got[1].Shell != "shell" ||
 		got[1].Command != "printf 'one' && printf 'two'" {
-		t.Fatalf("shell hook = %+v, want raw Bash shell form", got[1])
+		t.Fatalf("shell hook = %+v, want raw Shell shell form", got[1])
 	}
 }
 
@@ -762,7 +762,7 @@ func TestExpandPluginRootDoesNotReprocessResolvedRoot(t *testing.T) {
 
 func TestWindowsPOSIXShellInvocationPreservesQuotedScript(t *testing.T) {
 	command := `sh -c '[ -n "${CLAUDE_PLUGIN_ROOT:-}" ] || { echo "plugin root missing" >&2; exit 1; }'`
-	wantShell := `C:\Program Files\Git\bin\bash.exe`
+	wantShell := `C:\Program Files\Git\bin\shell.exe`
 	gotShell, gotArgs, matched, err := windowsPOSIXShellInvocationWith(command, func() (string, error) {
 		return wantShell, nil
 	})
@@ -778,12 +778,12 @@ func TestWindowsPOSIXShellInvocationPreservesQuotedScript(t *testing.T) {
 	}
 }
 
-func TestWindowsPOSIXShellInvocationRejectsMissingBashClearly(t *testing.T) {
-	_, _, matched, err := windowsPOSIXShellInvocationWith(`bash -lc 'printf ok'`, func() (string, error) {
-		return "", missingWindowsHookBashError()
+func TestWindowsPOSIXShellInvocationRejectsMissingShellClearly(t *testing.T) {
+	_, _, matched, err := windowsPOSIXShellInvocationWith(`shell -lc 'printf ok'`, func() (string, error) {
+		return "", missingWindowsHookShellError()
 	})
-	if !matched || err == nil || !strings.Contains(err.Error(), "Git Bash") {
-		t.Fatalf("missing Bash matched=%v err=%v", matched, err)
+	if !matched || err == nil || !strings.Contains(err.Error(), "Git Shell") {
+		t.Fatalf("missing Shell matched=%v err=%v", matched, err)
 	}
 	called := false
 	_, _, matched, err = windowsPOSIXShellInvocationWith(`node hook.mjs`, func() (string, error) {
@@ -795,8 +795,8 @@ func TestWindowsPOSIXShellInvocationRejectsMissingBashClearly(t *testing.T) {
 	}
 }
 
-func TestWindowsPOSIXShellExecFormUsesDiscoveredBash(t *testing.T) {
-	wantShell := `C:\Program Files\Git\bin\bash.exe`
+func TestWindowsPOSIXShellExecFormUsesDiscoveredShell(t *testing.T) {
+	wantShell := `C:\Program Files\Git\bin\shell.exe`
 	wantArgs := []string{"-lc", `printf "%s" "$HOOK_TEST_MARKER"`}
 	gotShell, gotArgs, matched, err := windowsPOSIXShellArgvInvocationWith("sh", wantArgs, func() (string, error) {
 		return wantShell, nil
@@ -879,18 +879,18 @@ func TestWindowsPOSIXShellPreservesExplicitInterpreterPaths(t *testing.T) {
 	called := false
 	resolve := func() (string, error) {
 		called = true
-		return `C:\Program Files\Git\bin\bash.exe`, nil
+		return `C:\Program Files\Git\bin\shell.exe`, nil
 	}
-	command := `"C:\Custom MSYS2\usr\bin\bash.exe" -c 'printf ok'`
+	command := `"C:\Custom MSYS2\usr\bin\shell.exe" -c 'printf ok'`
 	if _, _, matched, err := windowsPOSIXShellInvocationWith(command, resolve); matched || err != nil || called {
 		t.Fatalf("explicit shell command matched=%v err=%v resolver_called=%v", matched, err, called)
 	}
-	if _, _, matched, err := windowsPOSIXShellArgvInvocationWith(`C:\Custom\bin\bash.exe`, []string{"-c", "printf ok"}, resolve); matched || err != nil || called {
+	if _, _, matched, err := windowsPOSIXShellArgvInvocationWith(`C:\Custom\bin\shell.exe`, []string{"-c", "printf ok"}, resolve); matched || err != nil || called {
 		t.Fatalf("explicit shell argv matched=%v err=%v resolver_called=%v", matched, err, called)
 	}
 }
 
-func TestHasCommandStringFlagParsesBashOptions(t *testing.T) {
+func TestHasCommandStringFlagParsesShellOptions(t *testing.T) {
 	tests := []struct {
 		name string
 		args []string
@@ -902,7 +902,7 @@ func TestHasCommandStringFlagParsesBashOptions(t *testing.T) {
 		{name: "inline set option operand", args: []string{"-oc", "script.sh"}, want: false},
 		{name: "shopt before command", args: []string{"-O", "extglob", "-c", "printf ok"}, want: true},
 		{name: "set option before command", args: []string{"-o", "pipefail", "-c", "printf ok"}, want: true},
-		{name: "rcfile before command", args: []string{"--rcfile", "custom.bashrc", "-c", "printf ok"}, want: true},
+		{name: "rcfile before command", args: []string{"--rcfile", "custom.shellrc", "-c", "printf ok"}, want: true},
 		{name: "option terminator", args: []string{"--", "-c", "printf ok"}, want: false},
 		{name: "missing command string", args: []string{"-c"}, want: false},
 	}
@@ -915,17 +915,17 @@ func TestHasCommandStringFlagParsesBashOptions(t *testing.T) {
 	}
 }
 
-func TestDefaultSpawnerUsesGitBashForExplicitShOnWindows(t *testing.T) {
+func TestDefaultSpawnerUsesGitShellForExplicitShOnWindows(t *testing.T) {
 	if runtime.GOOS != "windows" {
-		t.Skip("exercises Git for Windows Bash discovery")
+		t.Skip("exercises Git for Windows Shell discovery")
 	}
 	r := DefaultSpawner(context.Background(), SpawnInput{
 		Command: `sh -c 'printf "%s" "$HOOK_TEST_MARKER"'`,
 		Timeout: realSpawnTimeout,
-		Env:     map[string]string{"HOOK_TEST_MARKER": "git-bash-ok"},
+		Env:     map[string]string{"HOOK_TEST_MARKER": "git-shell-ok"},
 	})
-	if r.ExitCode != 0 || r.Stdout != "git-bash-ok" {
-		t.Fatalf("explicit sh hook did not run through Git Bash: %+v", r)
+	if r.ExitCode != 0 || r.Stdout != "git-shell-ok" {
+		t.Fatalf("explicit sh hook did not run through Git Shell: %+v", r)
 	}
 }
 
@@ -1015,29 +1015,29 @@ func TestMatchesTool(t *testing.T) {
 	if !MatchesTool(pre(".*file"), "read_file") {
 		t.Error(`".*file" should match "read_file"`)
 	}
-	if !MatchesTool(pre("bash"), "bash") {
-		t.Error(`"bash" should match "bash"`)
+	if !MatchesTool(pre("shell"), "shell") {
+		t.Error(`"shell" should match "shell"`)
 	}
 	if !MatchesTool(pre("*"), "anything") || !MatchesTool(pre(""), "anything") {
 		t.Error(`"*"/"" should match every tool`)
 	}
-	if MatchesTool(pre("["), "bash") {
+	if MatchesTool(pre("["), "shell") {
 		t.Error("malformed regex should not fire")
 	}
 	perm := func(match string) ResolvedHook {
 		return ResolvedHook{HookConfig: HookConfig{Match: match}, Event: PermissionRequest}
 	}
-	if !MatchesTool(perm("bash"), "bash") {
-		t.Error(`PermissionRequest "bash" should match "bash"`)
+	if !MatchesTool(perm("shell"), "shell") {
+		t.Error(`PermissionRequest "shell" should match "shell"`)
 	}
-	if MatchesTool(perm("bash"), "read_file") {
-		t.Error(`PermissionRequest "bash" must not match "read_file"`)
+	if MatchesTool(perm("shell"), "read_file") {
+		t.Error(`PermissionRequest "shell" must not match "read_file"`)
 	}
-	if MatchesTool(perm("["), "bash") {
+	if MatchesTool(perm("["), "shell") {
 		t.Error("malformed PermissionRequest regex should not fire")
 	}
 	// Non-tool events always match regardless of the match field.
-	prompt := ResolvedHook{HookConfig: HookConfig{Match: "bash"}, Event: UserPromptSubmit}
+	prompt := ResolvedHook{HookConfig: HookConfig{Match: "shell"}, Event: UserPromptSubmit}
 	if !MatchesTool(prompt, "") {
 		t.Error("non-tool events should always match")
 	}
@@ -1047,8 +1047,8 @@ func TestMatchesToolTranslatesClaudeToolNames(t *testing.T) {
 	claude := func(match string) ResolvedHook {
 		return ResolvedHook{HookConfig: HookConfig{Match: match, PayloadFormat: "claude"}, Event: PreToolUse}
 	}
-	if !MatchesTool(claude("Bash"), "bash") {
-		t.Error(`Claude matcher "Bash" should match Rex tool "bash"`)
+	if !MatchesTool(claude("Shell"), "shell") {
+		t.Error(`Claude matcher "Shell" should match Rex tool "shell"`)
 	}
 	if !MatchesTool(claude("Write|Edit"), "write_file") {
 		t.Error(`Claude matcher "Write|Edit" should match Rex tool "write_file"`)
@@ -1056,12 +1056,12 @@ func TestMatchesToolTranslatesClaudeToolNames(t *testing.T) {
 	if !MatchesTool(claude("Write|Edit"), "edit_file") {
 		t.Error(`Claude matcher "Write|Edit" should match Rex tool "edit_file"`)
 	}
-	if MatchesTool(claude("Bash"), "write_file") {
-		t.Error(`Claude matcher "Bash" must not match Rex tool "write_file"`)
+	if MatchesTool(claude("Shell"), "write_file") {
+		t.Error(`Claude matcher "Shell" must not match Rex tool "write_file"`)
 	}
 	// A native (non-Claude) hook's matcher stays in Rex's own vocabulary.
-	native := ResolvedHook{HookConfig: HookConfig{Match: "bash"}, Event: PreToolUse}
-	if MatchesTool(native, "Bash") {
+	native := ResolvedHook{HookConfig: HookConfig{Match: "shell"}, Event: PreToolUse}
+	if MatchesTool(native, "Shell") {
 		t.Error("native hook matcher must not be interpreted against Claude tool names")
 	}
 	// The subagent tool was renamed "Task" -> "Agent" by Claude; a matcher
@@ -1075,9 +1075,9 @@ func TestMatchesToolTranslatesClaudeToolNames(t *testing.T) {
 	if !MatchesTool(claude("AskUserQuestion"), "ask") {
 		t.Error(`Claude matcher "AskUserQuestion" should match Rex tool "ask"`)
 	}
-	for _, name := range []string{"bash_output", "wait"} {
-		if !MatchesTool(claude("TaskOutput"), name) || !MatchesTool(claude("BashOutput"), name) {
-			t.Errorf(`current "TaskOutput" and legacy "BashOutput" matchers should match Rex tool %q`, name)
+	for _, name := range []string{"shell_output", "wait"} {
+		if !MatchesTool(claude("TaskOutput"), name) || !MatchesTool(claude("ShellOutput"), name) {
+			t.Errorf(`current "TaskOutput" and legacy "ShellOutput" matchers should match Rex tool %q`, name)
 		}
 	}
 	if !MatchesTool(claude("TaskStop"), "kill_shell") || !MatchesTool(claude("KillShell"), "kill_shell") {
@@ -1098,8 +1098,8 @@ func TestClaudeFacingToolNameUsesCurrentNames(t *testing.T) {
 	if got := claudeFacingToolName("read_only_skill"); got != "Skill" {
 		t.Errorf(`claudeFacingToolName("read_only_skill") = %q, want "Skill"`, got)
 	}
-	if got := claudeFacingToolName("bash_output"); got != "TaskOutput" {
-		t.Errorf(`claudeFacingToolName("bash_output") = %q, want "TaskOutput"`, got)
+	if got := claudeFacingToolName("shell_output"); got != "TaskOutput" {
+		t.Errorf(`claudeFacingToolName("shell_output") = %q, want "TaskOutput"`, got)
 	}
 	if got := claudeFacingToolName("kill_shell"); got != "TaskStop" {
 		t.Errorf(`claudeFacingToolName("kill_shell") = %q, want "TaskStop"`, got)
@@ -1141,10 +1141,10 @@ func TestClaudeFacingToolInputAdaptsMappedTools(t *testing.T) {
 		{"notebook-edit-source-alias", "notebook_edit", `{"path":"nb.ipynb","cell_id":"c1","content":"x"}`, `{"notebook_path":"nb.ipynb","cell_id":"c1","content":"x","new_source":"x"}`},
 		{"run_skill", "run_skill", `{"name":"deploy","arguments":"prod"}`, `{"skill":"deploy","args":"prod"}`},
 		{"read_only_skill", "read_only_skill", `{"name":"explore","arguments":"map the auth flow"}`, `{"skill":"explore","args":"map the auth flow"}`},
-		{"task-output", "bash_output", `{"job_id":"bash-1","filter":"err"}`, `{"task_id":"bash-1","filter":"err","block":false,"timeout":0}`},
+		{"task-output", "shell_output", `{"job_id":"shell-1","filter":"err"}`, `{"task_id":"shell-1","filter":"err","block":false,"timeout":0}`},
 		{"task-output-wait-one", "wait", `{"job_ids":["task-1"],"timeout_seconds":3}`, `{"job_ids":["task-1"],"timeout_seconds":3,"task_id":"task-1","block":true,"timeout":3000}`},
 		{"task-output-wait-many", "wait", `{"job_ids":["task-1","task-2"]}`, `{"job_ids":["task-1","task-2"],"block":true}`},
-		{"task-stop", "kill_shell", `{"job_id":"bash-1"}`, `{"task_id":"bash-1"}`},
+		{"task-stop", "kill_shell", `{"job_id":"shell-1"}`, `{"task_id":"shell-1"}`},
 		{"ask-defaults", "ask", `{"questions":[{"question":"Which?","header":"Choice","options":[{"label":"A"},{"label":"B","description":"Keep B"}]}]}`, `{"questions":[{"question":"Which?","header":"Choice","multiSelect":false,"options":[{"label":"A","description":""},{"label":"B","description":"Keep B"}]}]}`},
 		{"todo-default-active-form", "todo_write", `{"todos":[{"content":"Run tests","status":"pending"},{"content":"Ship it","status":"completed","activeForm":"Shipping it"}]}`, `{"todos":[{"content":"Run tests","status":"pending","activeForm":"Run tests"},{"content":"Ship it","status":"completed","activeForm":"Shipping it"}]}`},
 		{"task-default-description", "task", `{"prompt":"do it"}`, `{"prompt":"do it","description":"Run delegated subagent task"}`},
@@ -1155,7 +1155,7 @@ func TestClaudeFacingToolInputAdaptsMappedTools(t *testing.T) {
 		{"review-wrapper", "review", `{"task":"review the diff"}`, `{"prompt":"review the diff","description":"Review the current changes"}`},
 		{"security-review-wrapper", "security_review", `{"task":"audit the diff"}`, `{"prompt":"audit the diff","description":"Review security risks"}`},
 		{"web_fetch-unchanged", "web_fetch", `{"url":"https://example.com"}`, `{"url":"https://example.com"}`},
-		{"bash-unchanged", "bash", `{"command":"ls"}`, `{"command":"ls"}`},
+		{"shell-unchanged", "shell", `{"command":"ls"}`, `{"command":"ls"}`},
 		{"grep-unchanged", "grep", `{"pattern":"foo","path":"."}`, `{"pattern":"foo","path":"."}`},
 	}
 	for _, c := range cases {
@@ -1415,7 +1415,7 @@ func TestRunStopsAtFirstBlock(t *testing.T) {
 		ran = append(ran, in.Command)
 		return SpawnResult{ExitCode: 2} // first blocks
 	}
-	rep := Run(context.Background(), Payload{Event: PreToolUse, ToolName: "bash"}, hooks, spawner)
+	rep := Run(context.Background(), Payload{Event: PreToolUse, ToolName: "shell"}, hooks, spawner)
 	if !rep.Blocked {
 		t.Error("report should be blocked")
 	}
@@ -1429,7 +1429,7 @@ func TestRunHonorsClaudeJSONDenyOnExitZero(t *testing.T) {
 		{HookConfig: HookConfig{Command: "guard", PayloadFormat: "claude"}, Event: PreToolUse},
 	}
 	denyJSON := `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"rm -rf blocked"}}`
-	rep := Run(context.Background(), Payload{Event: PreToolUse, ToolName: "bash"}, hooks,
+	rep := Run(context.Background(), Payload{Event: PreToolUse, ToolName: "shell"}, hooks,
 		func(_ context.Context, in SpawnInput) SpawnResult { return SpawnResult{ExitCode: 0, Stdout: denyJSON} })
 	if !rep.Blocked {
 		t.Fatal("exit-0 hook with a Claude JSON deny decision should block")
@@ -1447,7 +1447,7 @@ func TestRunNativeHookIgnoresPermissionDecisionField(t *testing.T) {
 		{HookConfig: HookConfig{Command: "guard"}, Event: PreToolUse},
 	}
 	denyJSON := `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny"}}`
-	rep := Run(context.Background(), Payload{Event: PreToolUse, ToolName: "bash"}, hooks,
+	rep := Run(context.Background(), Payload{Event: PreToolUse, ToolName: "shell"}, hooks,
 		func(_ context.Context, in SpawnInput) SpawnResult { return SpawnResult{ExitCode: 0, Stdout: denyJSON} })
 	if rep.Blocked {
 		t.Fatal("native hook JSON output should not be interpreted as a Claude deny decision")
@@ -1458,7 +1458,7 @@ func TestRunClaudePermissionRequestExit2Blocks(t *testing.T) {
 	hooks := []ResolvedHook{
 		{HookConfig: HookConfig{Command: "guard", PayloadFormat: "claude"}, Event: PermissionRequest},
 	}
-	rep := Run(context.Background(), Payload{Event: PermissionRequest, ToolName: "bash"}, hooks,
+	rep := Run(context.Background(), Payload{Event: PermissionRequest, ToolName: "shell"}, hooks,
 		func(_ context.Context, in SpawnInput) SpawnResult { return SpawnResult{ExitCode: 2} })
 	if !rep.Blocked {
 		t.Fatal("Claude-imported PermissionRequest hook exiting 2 should block")
@@ -1470,7 +1470,7 @@ func TestRunClaudePermissionRequestJSONAllow(t *testing.T) {
 		{HookConfig: HookConfig{Command: "guard", PayloadFormat: "claude"}, Event: PermissionRequest},
 	}
 	allowJSON := `{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}`
-	rep := Run(context.Background(), Payload{Event: PermissionRequest, ToolName: "bash"}, hooks,
+	rep := Run(context.Background(), Payload{Event: PermissionRequest, ToolName: "shell"}, hooks,
 		func(_ context.Context, in SpawnInput) SpawnResult { return SpawnResult{ExitCode: 0, Stdout: allowJSON} })
 	if rep.Blocked {
 		t.Fatal("an allow decision must not block")
@@ -1494,7 +1494,7 @@ func TestRunHonorsUserPromptSubmitTopLevelDeny(t *testing.T) {
 
 func TestRunFiltersByEventAndTool(t *testing.T) {
 	hooks := []ResolvedHook{
-		{HookConfig: HookConfig{Command: "a", Match: "bash"}, Event: PreToolUse},
+		{HookConfig: HookConfig{Command: "a", Match: "shell"}, Event: PreToolUse},
 		{HookConfig: HookConfig{Command: "b", Match: "read_file"}, Event: PreToolUse},
 		{HookConfig: HookConfig{Command: "c"}, Event: PostToolUse},
 	}
@@ -1503,7 +1503,7 @@ func TestRunFiltersByEventAndTool(t *testing.T) {
 		ran = append(ran, in.Command)
 		return SpawnResult{ExitCode: 0}
 	}
-	Run(context.Background(), Payload{Event: PreToolUse, ToolName: "bash"}, hooks, spawner)
+	Run(context.Background(), Payload{Event: PreToolUse, ToolName: "shell"}, hooks, spawner)
 	if len(ran) != 1 || ran[0] != "a" {
 		t.Errorf("only the matching PreToolUse hook should run, got %v", ran)
 	}
@@ -1522,7 +1522,7 @@ func TestRunClaudePayloadAndDirectArgs(t *testing.T) {
 	var input SpawnInput
 	Run(context.Background(), Payload{
 		Event: PostToolUseFailure, SessionID: "session-1", Cwd: "/workspace",
-		ToolName: "bash", ToolArgs: json.RawMessage(`{"command":"false"}`),
+		ToolName: "shell", ToolArgs: json.RawMessage(`{"command":"false"}`),
 		ToolResult: "remote: denied", Error: "exit 1",
 	}, hooks, func(_ context.Context, in SpawnInput) SpawnResult { input = in; return SpawnResult{ExitCode: 0} })
 	if input.Command != "/tmp/agent-critter" || input.Mode != ExecutionExec || len(input.Args) != 1 || input.Args[0] != "--hook" {
@@ -1535,12 +1535,12 @@ func TestRunClaudePayloadAndDirectArgs(t *testing.T) {
 	if payload["hook_event_name"] != string(PostToolUseFailure) || payload["session_id"] != "session-1" || payload["error"] != "exit 1" {
 		t.Fatalf("Claude payload = %#v", payload)
 	}
-	if payload["tool_name"] != "Bash" {
-		t.Fatalf("Claude payload tool_name = %v, want the Claude vocabulary name Bash for Rex tool bash", payload["tool_name"])
+	if payload["tool_name"] != "Shell" {
+		t.Fatalf("Claude payload tool_name = %v, want the Claude vocabulary name Shell for Rex tool shell", payload["tool_name"])
 	}
 	response, ok := payload["tool_response"].(map[string]any)
 	if !ok || response["stdout"] != "remote: denied" || response["stderr"] != "exit 1" || response["interrupted"] != false {
-		t.Fatalf("Claude tool_response = %#v, want Claude's Bash shape {stdout, stderr, interrupted}", payload["tool_response"])
+		t.Fatalf("Claude tool_response = %#v, want Claude's Shell shape {stdout, stderr, interrupted}", payload["tool_response"])
 	}
 	if _, exists := payload["event"]; exists {
 		t.Fatalf("native payload field leaked into Claude payload: %#v", payload)
@@ -1622,13 +1622,13 @@ func TestClaudeToolResponsePreservesPlainText(t *testing.T) {
 	}
 }
 
-// TestClaudeToolResponseBashShape checks that a Bash tool_response is the
+// TestClaudeToolResponseShellShape checks that a Shell tool_response is the
 // object Claude's contract (and the official security-guidance plugin's
 // commit/push checks) expect — {stdout, stderr, interrupted} — never a bare
 // string, and never raw JSON even when the command's output happens to be a
 // valid JSON document.
-func TestClaudeToolResponseBashShape(t *testing.T) {
-	stdin := marshalPayload(Payload{Event: PostToolUse, ToolName: "bash", ToolResult: `{"looks":"like json"}`}, "claude")
+func TestClaudeToolResponseShellShape(t *testing.T) {
+	stdin := marshalPayload(Payload{Event: PostToolUse, ToolName: "shell", ToolResult: `{"looks":"like json"}`}, "claude")
 	var payload map[string]any
 	if err := json.Unmarshal([]byte(stdin), &payload); err != nil {
 		t.Fatal(err)
@@ -1643,7 +1643,7 @@ func TestClaudeToolResponseBashShape(t *testing.T) {
 
 	// An interrupted failure carries the error and the interrupt flag.
 	stdin = marshalPayload(Payload{
-		Event: PostToolUseFailure, ToolName: "bash",
+		Event: PostToolUseFailure, ToolName: "shell",
 		ToolResult: "partial", Error: "context canceled", IsInterrupt: true,
 	}, "claude")
 	if err := json.Unmarshal([]byte(stdin), &payload); err != nil {
@@ -1654,8 +1654,8 @@ func TestClaudeToolResponseBashShape(t *testing.T) {
 		t.Fatalf("failure tool_response = %#v, want {stdout, stderr, interrupted:true}", payload["tool_response"])
 	}
 
-	// PreToolUse has no result yet: no fabricated Bash response object.
-	stdin = marshalPayload(Payload{Event: PreToolUse, ToolName: "bash", ToolArgs: json.RawMessage(`{"command":"ls"}`)}, "claude")
+	// PreToolUse has no result yet: no fabricated Shell response object.
+	stdin = marshalPayload(Payload{Event: PreToolUse, ToolName: "shell", ToolArgs: json.RawMessage(`{"command":"ls"}`)}, "claude")
 	if err := json.Unmarshal([]byte(stdin), &payload); err != nil {
 		t.Fatal(err)
 	}
@@ -1686,7 +1686,7 @@ func TestRunAsyncHookReturnsBeforeSpawnerFinishes(t *testing.T) {
 
 func TestRunFiltersPermissionRequestByTool(t *testing.T) {
 	hooks := []ResolvedHook{
-		{HookConfig: HookConfig{Command: "a", Match: "bash"}, Event: PermissionRequest},
+		{HookConfig: HookConfig{Command: "a", Match: "shell"}, Event: PermissionRequest},
 		{HookConfig: HookConfig{Command: "b", Match: "read_file"}, Event: PermissionRequest},
 		{HookConfig: HookConfig{Command: "c"}, Event: Notification},
 	}
@@ -1695,7 +1695,7 @@ func TestRunFiltersPermissionRequestByTool(t *testing.T) {
 		ran = append(ran, in.Command)
 		return SpawnResult{ExitCode: 0}
 	}
-	Run(context.Background(), Payload{Event: PermissionRequest, ToolName: "bash"}, hooks, spawner)
+	Run(context.Background(), Payload{Event: PermissionRequest, ToolName: "shell"}, hooks, spawner)
 	if len(ran) != 1 || ran[0] != "a" {
 		t.Errorf("only the matching PermissionRequest hook should run, got %v", ran)
 	}
@@ -1735,7 +1735,7 @@ func TestDefaultSpawnerExplicitShellPreservesCompoundScript(t *testing.T) {
 	r := DefaultSpawner(context.Background(), SpawnInput{
 		Command: `printf '%s' "$HOOK_TEST_MARKER" && printf '%s' '|done'`,
 		Mode:    ExecutionShell,
-		Shell:   "bash",
+		Shell:   "shell",
 		Env:     map[string]string{"HOOK_TEST_MARKER": "shell"},
 		Timeout: realSpawnTimeout,
 	})
@@ -1796,14 +1796,14 @@ func TestWellFormedNodeEvalKeepsShellSemantics(t *testing.T) {
 	}
 	r := DefaultSpawner(context.Background(), SpawnInput{
 		Command: command,
-		Stdin:   `{"toolName":"bash"}`,
+		Stdin:   `{"toolName":"shell"}`,
 		Timeout: realSpawnTimeout,
 		Env:     map[string]string{"HOOK_TEST_MARKER": "expanded-"},
 	})
 	if r.ExitCode != 0 {
 		t.Fatalf("spawn failed: %+v", r)
 	}
-	if r.Stdout != "expanded-bash" {
-		t.Fatalf("stdout = %q, want %q — $VAR expansion was lost (command bypassed the shell)", r.Stdout, "expanded-bash")
+	if r.Stdout != "expanded-shell" {
+		t.Fatalf("stdout = %q, want %q — $VAR expansion was lost (command bypassed the shell)", r.Stdout, "expanded-shell")
 	}
 }

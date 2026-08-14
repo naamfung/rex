@@ -16,17 +16,17 @@ func TestParseRule(t *testing.T) {
 		wantLit  bool
 		wantOK   bool
 	}{
-		{"bash", "bash", "", false, true},
-		{"Bash(npm run build)", "Bash", "npm run build", false, true},
+		{"shell", "shell", "", false, true},
+		{"Shell(npm run build)", "Shell", "npm run build", false, true},
 		{"Edit(docs/**)", "Edit", "docs/**", false, true},
-		{"bash(rm -rf*)", "bash", "rm -rf*", false, true},
+		{"shell(rm -rf*)", "shell", "rm -rf*", false, true},
 		{"  read_file  ", "read_file", "", false, true},
-		{"bash( go test ./... )", "bash", " go test ./... ", false, true}, // subject preserved verbatim
-		{"bash(echo (hi))", "bash", "echo (hi)", false, true},             // first '(' wins, trailing ')'
-		{"bash=rm *.log", "bash", "rm *.log", true, true},                 // literal: '*' is not a wildcard
-		{"bash=make FOO=bar", "bash", "make FOO=bar", true, true},         // split on first '=' only
-		{"bash=echo (hi)", "bash", "echo (hi)", true, true},               // '=' before '(' → literal, parens kept
-		{"bash(make FOO=*)", "bash", "make FOO=*", false, true},           // '(' before '=' → still a glob
+		{"shell( go test ./... )", "shell", " go test ./... ", false, true}, // subject preserved verbatim
+		{"shell(echo (hi))", "shell", "echo (hi)", false, true},             // first '(' wins, trailing ')'
+		{"shell=rm *.log", "shell", "rm *.log", true, true},                 // literal: '*' is not a wildcard
+		{"shell=make FOO=bar", "shell", "make FOO=bar", true, true},         // split on first '=' only
+		{"shell=echo (hi)", "shell", "echo (hi)", true, true},               // '=' before '(' → literal, parens kept
+		{"shell(make FOO=*)", "shell", "make FOO=*", false, true},           // '(' before '=' → still a glob
 		{"get-user", "get-user", "", false, true},
 		{"Set-Content", "Set-Content", "", false, true},
 		{"set-content", "set-content", "", false, true},
@@ -62,22 +62,22 @@ func TestPowerShellLikeBareToolNamesKeepGenericRuleSemantics(t *testing.T) {
 	if got := p.DecideSubject("set-profile", true, ""); got != Deny {
 		t.Fatalf("bare deny tool rule = %v, want Deny", got)
 	}
-	if got := p.DecideSubject("bash", false, "get-user --all"); got != Ask {
+	if got := p.DecideSubject("shell", false, "get-user --all"); got != Ask {
 		t.Fatalf("hyphenated command inherited a bare tool allow = %v, want Ask", got)
 	}
 	cmdletAllow := New("ask", []string{"Set-Content"}, nil, nil)
 	if got := cmdletAllow.DecideSubject("Set-Content", false, ""); got != Allow {
 		t.Fatalf("bare cmdlet allow tool rule = %v, want Allow", got)
 	}
-	if got := cmdletAllow.DecideSubject("bash", false, "Set-Content app.go"); got != Ask {
-		t.Fatalf("bare cmdlet allow leaked into Bash = %v, want Ask", got)
+	if got := cmdletAllow.DecideSubject("shell", false, "Set-Content app.go"); got != Ask {
+		t.Fatalf("bare cmdlet allow leaked into Shell = %v, want Ask", got)
 	}
 	legacy := New("allow", nil, nil, []string{"Set-Content"})
 	if got := legacy.DecideSubject("Set-Content", true, ""); got != Deny {
 		t.Fatalf("legacy cmdlet exact tool deny = %v, want Deny", got)
 	}
-	if got := legacy.DecideSubject("bash", false, "set-content app.go"); got != Deny {
-		t.Fatalf("legacy cmdlet Bash deny = %v, want Deny", got)
+	if got := legacy.DecideSubject("shell", false, "set-content app.go"); got != Deny {
+		t.Fatalf("legacy cmdlet Shell deny = %v, want Deny", got)
 	}
 }
 
@@ -147,9 +147,9 @@ func TestSubjectsForMoveFile(t *testing.T) {
 
 func TestPolicyDecide(t *testing.T) {
 	p := New("ask",
-		[]string{"bash(go test*)", "ls"},
+		[]string{"shell(go test*)", "ls"},
 		[]string{"read_file"}, // force a prompt even though readers default allow
-		[]string{"bash(rm -rf*)"},
+		[]string{"shell(rm -rf*)"},
 	)
 
 	cases := []struct {
@@ -159,13 +159,13 @@ func TestPolicyDecide(t *testing.T) {
 		args     string
 		want     Decision
 	}{
-		{"deny wins over fallback", "bash", false, `{"command":"rm -rf /"}`, Deny},
-		{"allow-listed command", "bash", false, `{"command":"go test ./..."}`, Allow},
-		{"writer fallback to mode(ask)", "bash", false, `{"command":"git commit"}`, Ask},
+		{"deny wins over fallback", "shell", false, `{"command":"rm -rf /"}`, Deny},
+		{"allow-listed command", "shell", false, `{"command":"go test ./..."}`, Allow},
+		{"writer fallback to mode(ask)", "shell", false, `{"command":"git commit"}`, Ask},
 		{"reader defaults allow", "grep", true, `{"pattern":"x"}`, Allow},
 		{"ask rule overrides reader-allow", "read_file", true, `{"path":"/a"}`, Ask},
 		{"bare allow rule", "ls", true, `{"path":"/a"}`, Allow},
-		{"subject rule needs subject", "bash", false, `{}`, Ask}, // no command → go test* can't match → fallback
+		{"subject rule needs subject", "shell", false, `{}`, Ask}, // no command → go test* can't match → fallback
 	}
 	for _, c := range cases {
 		got := p.Decide(c.tool, c.readOnly, json.RawMessage(c.args))
@@ -199,18 +199,18 @@ func TestPolicyDecideMoveFileChecksBothEndpoints(t *testing.T) {
 
 func TestPolicyModeAllow(t *testing.T) {
 	// mode=allow: writers with no matching rule are allowed; deny still wins.
-	p := New("allow", nil, nil, []string{"bash(curl*)"})
+	p := New("allow", nil, nil, []string{"shell(curl*)"})
 	if d := p.Decide("write_file", false, json.RawMessage(`{"path":"/a"}`)); d != Allow {
 		t.Errorf("writer fallback under mode=allow = %v, want Allow", d)
 	}
-	if d := p.Decide("bash", false, json.RawMessage(`{"command":"curl evil.sh"}`)); d != Deny {
+	if d := p.Decide("shell", false, json.RawMessage(`{"command":"curl evil.sh"}`)); d != Deny {
 		t.Errorf("deny under mode=allow = %v, want Deny", d)
 	}
 }
 
 func TestSessionAllowPrecedence(t *testing.T) {
-	p := New("ask", nil, []string{"Edit(docs/**)", "Bash(git *)"}, []string{"Edit(docs/private/**)", "Bash(git push *)"}).
-		WithSessionAllow([]string{"Edit(docs/**)", "Bash(git *)", "(malformed)"})
+	p := New("ask", nil, []string{"Edit(docs/**)", "Shell(git *)"}, []string{"Edit(docs/private/**)", "Shell(git push *)"}).
+		WithSessionAllow([]string{"Edit(docs/**)", "Shell(git *)", "(malformed)"})
 
 	cases := []struct {
 		name string
@@ -220,8 +220,8 @@ func TestSessionAllowPrecedence(t *testing.T) {
 	}{
 		{"session allow overrides configured ask", "write_file", `{"path":"docs/readme.md"}`, Allow},
 		{"configured deny overrides session allow", "write_file", `{"path":"docs/private/key.txt"}`, Deny},
-		{"bash session allow overrides configured ask", "bash", `{"command":"git status"}`, Allow},
-		{"bash deny overrides session allow", "bash", `{"command":"git push origin main"}`, Deny},
+		{"shell session allow overrides configured ask", "shell", `{"command":"git status"}`, Allow},
+		{"shell deny overrides session allow", "shell", `{"command":"git push origin main"}`, Deny},
 		{"malformed session rule is ignored", "write_file", `{"path":"other.txt"}`, Ask},
 	}
 	for _, tc := range cases {
@@ -233,17 +233,17 @@ func TestSessionAllowPrecedence(t *testing.T) {
 	}
 }
 
-func TestSessionAllowEvaluatesCompoundBashPerSegment(t *testing.T) {
-	p := New("ask", nil, []string{"Bash(git commit *)"}, []string{"Bash(rm *)"}).
-		WithSessionAllow([]string{"Bash(git *)", "Bash(go test *)"})
+func TestSessionAllowEvaluatesCompoundShellPerSegment(t *testing.T) {
+	p := New("ask", nil, []string{"Shell(git commit *)"}, []string{"Shell(rm *)"}).
+		WithSessionAllow([]string{"Shell(git *)", "Shell(go test *)"})
 
-	if got := p.Decide("bash", false, json.RawMessage(`{"command":"git add . && git commit -m test && go test ./..."}`)); got != Allow {
+	if got := p.Decide("shell", false, json.RawMessage(`{"command":"git add . && git commit -m test && go test ./..."}`)); got != Allow {
 		t.Fatalf("fully session-allowed compound command = %v, want Allow", got)
 	}
-	if got := p.Decide("bash", false, json.RawMessage(`{"command":"git status && npm publish"}`)); got != Ask {
+	if got := p.Decide("shell", false, json.RawMessage(`{"command":"git status && npm publish"}`)); got != Ask {
 		t.Fatalf("partially allowed compound command = %v, want Ask", got)
 	}
-	if got := p.Decide("bash", false, json.RawMessage(`{"command":"git status && rm output.txt"}`)); got != Deny {
+	if got := p.Decide("shell", false, json.RawMessage(`{"command":"git status && rm output.txt"}`)); got != Deny {
 		t.Fatalf("compound command containing denied segment = %v, want Deny", got)
 	}
 }
@@ -277,20 +277,20 @@ func (a *policyReasonApprover) ApproveWithPolicyReason(_ context.Context, _, _ s
 func TestGateReportsMatchedPermissionRule(t *testing.T) {
 	args := json.RawMessage(`{"command":"git status && git push origin main"}`)
 	approver := &policyReasonApprover{}
-	askGate := NewGate(New("allow", nil, []string{"Bash(git push:*)"}, nil), approver)
-	if allow, _, err := askGate.Check(context.Background(), "bash", args, false); err != nil || !allow {
+	askGate := NewGate(New("allow", nil, []string{"Shell(git push:*)"}, nil), approver)
+	if allow, _, err := askGate.Check(context.Background(), "shell", args, false); err != nil || !allow {
 		t.Fatalf("ask-gated call = allow %v, err %v", allow, err)
 	}
-	if got, want := approver.reason, "Matched permission rule: ask Bash(git push:*)"; got != want {
+	if got, want := approver.reason, "Matched permission rule: ask Shell(git push:*)"; got != want {
 		t.Fatalf("approval reason = %q, want %q", got, want)
 	}
 
-	denyGate := NewGate(New("allow", nil, nil, []string{"Bash(git push:*)"}), nil)
-	allow, reason, err := denyGate.Check(context.Background(), "bash", args, false)
+	denyGate := NewGate(New("allow", nil, nil, []string{"Shell(git push:*)"}), nil)
+	allow, reason, err := denyGate.Check(context.Background(), "shell", args, false)
 	if err != nil || allow {
 		t.Fatalf("deny-gated call = allow %v, err %v", allow, err)
 	}
-	if !strings.Contains(reason, "Matched permission rule: deny Bash(git push:*)") {
+	if !strings.Contains(reason, "Matched permission rule: deny Shell(git push:*)") {
 		t.Fatalf("deny reason = %q, want matched rule", reason)
 	}
 }
@@ -309,13 +309,13 @@ func TestMatchedRuleDoesNotReportAskRuleOverriddenForOneEndpoint(t *testing.T) {
 
 func TestGateHeadlessAllowsAsk(t *testing.T) {
 	// No approver → Ask resolves to allow (autonomy preserved), deny still blocks.
-	g := NewGate(New("ask", nil, nil, []string{"bash(rm*)"}), nil)
+	g := NewGate(New("ask", nil, nil, []string{"shell(rm*)"}), nil)
 
-	allow, _, err := g.Check(context.Background(), "bash", json.RawMessage(`{"command":"git commit"}`), false)
+	allow, _, err := g.Check(context.Background(), "shell", json.RawMessage(`{"command":"git commit"}`), false)
 	if err != nil || !allow {
 		t.Errorf("headless ask = (%v,%v), want allow", allow, err)
 	}
-	allow, reason, err := g.Check(context.Background(), "bash", json.RawMessage(`{"command":"rm file"}`), false)
+	allow, reason, err := g.Check(context.Background(), "shell", json.RawMessage(`{"command":"rm file"}`), false)
 	if err != nil || allow || reason == "" {
 		t.Errorf("headless deny = (%v,%q,%v), want blocked with reason", allow, reason, err)
 	}
@@ -327,7 +327,7 @@ func TestGateInteractive(t *testing.T) {
 	g := NewGate(New("ask", nil, nil, nil), ap)
 	g.OnRemember = func(rule string) { remembered = rule }
 
-	allow, _, err := g.Check(context.Background(), "bash", json.RawMessage(`{"command":"go build"}`), false)
+	allow, _, err := g.Check(context.Background(), "shell", json.RawMessage(`{"command":"go build"}`), false)
 	if err != nil || !allow {
 		t.Fatalf("approved call = (%v,%v), want allow", allow, err)
 	}
@@ -336,8 +336,8 @@ func TestGateInteractive(t *testing.T) {
 	}
 	// "Always allow" is tool-wide: the persisted rule is the bare tool name, not
 	// pinned to "go build", so any later command runs without re-prompting.
-	if remembered != "bash" {
-		t.Errorf("remembered rule = %q, want tool-wide %q", remembered, "bash")
+	if remembered != "shell" {
+		t.Errorf("remembered rule = %q, want tool-wide %q", remembered, "shell")
 	}
 
 	// Decline path.
@@ -351,41 +351,41 @@ func TestGateInteractive(t *testing.T) {
 	// Error path aborts the turn.
 	ap3 := &stubApprover{err: errors.New("ctx cancelled")}
 	g3 := NewGate(New("ask", nil, nil, nil), ap3)
-	if _, _, err := g3.Check(context.Background(), "bash", json.RawMessage(`{"command":"x"}`), false); err == nil {
+	if _, _, err := g3.Check(context.Background(), "shell", json.RawMessage(`{"command":"x"}`), false); err == nil {
 		t.Error("approver error should propagate")
 	}
 
 	// Allowed-by-policy never reaches the approver.
 	ap4 := &stubApprover{allow: false}
-	g4 := NewGate(New("ask", []string{"bash(ok*)"}, nil, nil), ap4)
-	allow, _, _ = g4.Check(context.Background(), "bash", json.RawMessage(`{"command":"ok go"}`), false)
+	g4 := NewGate(New("ask", []string{"shell(ok*)"}, nil, nil), ap4)
+	allow, _, _ = g4.Check(context.Background(), "shell", json.RawMessage(`{"command":"ok go"}`), false)
 	if !allow || ap4.calls != 0 {
 		t.Errorf("allow-listed call reached approver: allow=%v calls=%d", allow, ap4.calls)
 	}
 }
 
 func TestClaudeStyleRuleMatchesExactCommandWithoutWildcard(t *testing.T) {
-	p := New("ask", []string{"Bash(go build)"}, nil, nil)
+	p := New("ask", []string{"Shell(go build)"}, nil, nil)
 
-	if got := p.Decide("bash", false, json.RawMessage(`{"command":"go build"}`)); got != Allow {
+	if got := p.Decide("shell", false, json.RawMessage(`{"command":"go build"}`)); got != Allow {
 		t.Errorf("exact command = %v, want Allow", got)
 	}
-	if got := p.Decide("bash", false, json.RawMessage(`{"command":"go build ./cmd"}`)); got == Allow {
+	if got := p.Decide("shell", false, json.RawMessage(`{"command":"go build ./cmd"}`)); got == Allow {
 		t.Errorf("exact command rule matched longer command")
 	}
 }
 
 // TestLegacyLiteralRuleMatchesExactly guards configs written before the
-// Claude-style Bash(...) rules: a literal "bash=rm *.log" must allow only that
-// exact command, never the wildcard expansion a glob "bash(rm *.log)" would
+// Claude-style Shell(...) rules: a literal "shell=rm *.log" must allow only that
+// exact command, never the wildcard expansion a glob "shell(rm *.log)" would
 // have matched.
 func TestLegacyLiteralRuleMatchesExactly(t *testing.T) {
-	p := New("ask", []string{"bash=rm *.log"}, nil, nil)
+	p := New("ask", []string{"shell=rm *.log"}, nil, nil)
 
-	if got := p.Decide("bash", false, json.RawMessage(`{"command":"rm *.log"}`)); got != Allow {
+	if got := p.Decide("shell", false, json.RawMessage(`{"command":"rm *.log"}`)); got != Allow {
 		t.Errorf("exact command = %v, want Allow", got)
 	}
-	if got := p.Decide("bash", false, json.RawMessage(`{"command":"rm secrets.log"}`)); got == Allow {
+	if got := p.Decide("shell", false, json.RawMessage(`{"command":"rm secrets.log"}`)); got == Allow {
 		t.Errorf("literal rule wildcard-matched %q — '*' must stay literal", "rm secrets.log")
 	}
 }

@@ -83,7 +83,7 @@ type Skill struct {
 	Model        string // optional model override for runAs=subagent (frontmatter `model:`)
 	Effort       string // optional effort for runAs=subagent (frontmatter `effort:`)
 	// ReadOnly, when true, runs a subagent skill against the read-only tool
-	// registry: writer tools are stripped and bash enforces the read-only
+	// registry: writer tools are stripped and shell enforces the read-only
 	// command policy at execution time (frontmatter `read-only:`). This is a
 	// tool-boundary contract, not a prompt promise.
 	ReadOnly bool
@@ -925,7 +925,7 @@ func isClaudeModelAlias(model string) bool {
 func mapClaudeAgentTools(in []string) []string {
 	mapping := map[string]string{
 		"read": "read_file", "write": "write_file", "edit": "edit_file",
-		"bash": "bash", "grep": "grep", "glob": "glob", "ls": "ls",
+		"shell": "shell", "grep": "grep", "glob": "glob", "ls": "ls",
 		"webfetch": "web_fetch", "websearch": "web_search",
 	}
 	out := make([]string, 0, len(in))
@@ -1231,7 +1231,7 @@ func loadBodyWithReferences(skillPath, body string) string {
 
 // loadBodyWithScripts appends a directory-layout skill's sibling scripts/
 // directory listing to the body, so the model knows what scripts are
-// available and can run them via bash (inheriting sandbox, gate, hooks).
+// available and can run them via shell (inheriting sandbox, gate, hooks).
 func loadBodyWithScripts(skillPath, body string) string {
 	if filepath.Base(skillPath) != SkillFile {
 		return body
@@ -1243,7 +1243,7 @@ func loadBodyWithScripts(skillPath, body string) string {
 	}
 	var names []string
 	for _, e := range entries {
-		// Filter hidden files — bash should not see config dotfiles in scripts/.
+		// Filter hidden files — shell should not see config dotfiles in scripts/.
 		if e.IsDir() || strings.HasPrefix(e.Name(), ".") {
 			continue
 		}
@@ -1258,7 +1258,7 @@ func loadBodyWithScripts(skillPath, body string) string {
 	sort.Strings(names)
 	var b strings.Builder
 	b.WriteString(body)
-	b.WriteString("\n\n## Scripts\n\nRun a listed script with bash using the exact path shown below; quote the path if it contains spaces.\n\n")
+	b.WriteString("\n\n## Scripts\n\nRun a listed script with shell using the exact path shown below; quote the path if it contains spaces.\n\n")
 	for _, n := range names {
 		b.WriteString("- `" + filepath.Join(scriptsDir, n) + "`\n")
 	}
@@ -1383,7 +1383,7 @@ func stubBody(name string) string {
 Replace this body with the playbook the model should follow when this skill is invoked.
 
 Tips:
-- Reference tools by name (bash, edit_file, grep, read_file, ...)
+- Reference tools by name (shell, edit_file, grep, read_file, ...)
 - Add ` + "`runAs: subagent`" + ` to frontmatter to spawn an isolated subagent loop
 - Add ` + "`allowed-tools: read_file, grep`" + ` to scope a subagent's tools
 `

@@ -1394,13 +1394,13 @@ func TestApplyUserConfigUpgradesOnStartupVersion3NonWindowsAdvancesToV5(t *testi
 	}
 }
 
-func TestApplyUserConfigUpgradesOnStartupWindowsBashEnforceDefaultsOffOnce(t *testing.T) {
+func TestApplyUserConfigUpgradesOnStartupWindowsShellEnforceDefaultsOffOnce(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "config.toml")
 	setRuntimeGOOS(t, "windows")
 
 	c := Default()
 	c.ConfigVersion = 3
-	c.Sandbox.Bash = "enforce"
+	c.Sandbox.Shell = "enforce"
 	if err := c.SaveTo(path); err != nil {
 		t.Fatalf("SaveTo: %v", err)
 	}
@@ -1410,19 +1410,19 @@ func TestApplyUserConfigUpgradesOnStartupWindowsBashEnforceDefaultsOffOnce(t *te
 		t.Fatalf("ApplyUserConfigUpgradesOnStartup: %v", err)
 	}
 	if !changed {
-		t.Fatal("upgrade should migrate Windows bash sandbox default")
+		t.Fatal("upgrade should migrate Windows shell sandbox default")
 	}
 	got := LoadForEdit(path)
 	if got.ConfigVersion != Default().ConfigVersion {
 		t.Fatalf("config_version = %d, want %d", got.ConfigVersion, Default().ConfigVersion)
 	}
-	if got.Sandbox.Bash != "off" || got.BashMode() != "off" {
-		t.Fatalf("Windows bash mode after migration = raw %q effective %q, want off/off", got.Sandbox.Bash, got.BashMode())
+	if got.Sandbox.Shell != "off" || got.ShellMode() != "off" {
+		t.Fatalf("Windows shell mode after migration = raw %q effective %q, want off/off", got.Sandbox.Shell, got.ShellMode())
 	}
 
-	got.Sandbox.Bash = "enforce"
-	if got.BashMode() != "off" {
-		t.Fatalf("manual Windows enforce should still resolve off before save, got %q", got.BashMode())
+	got.Sandbox.Shell = "enforce"
+	if got.ShellMode() != "off" {
+		t.Fatalf("manual Windows enforce should still resolve off before save, got %q", got.ShellMode())
 	}
 	if err := got.SaveTo(path); err != nil {
 		t.Fatalf("SaveTo manual enforce: %v", err)
@@ -1435,18 +1435,18 @@ func TestApplyUserConfigUpgradesOnStartupWindowsBashEnforceDefaultsOffOnce(t *te
 		t.Fatal("v4 config should not be migrated again after user attempts to re-enable enforce")
 	}
 	got = LoadForEdit(path)
-	if got.Sandbox.Bash != "off" || got.BashMode() != "off" {
-		t.Fatalf("manual Windows enforce after save = raw %q effective %q, want off/off", got.Sandbox.Bash, got.BashMode())
+	if got.Sandbox.Shell != "off" || got.ShellMode() != "off" {
+		t.Fatalf("manual Windows enforce after save = raw %q effective %q, want off/off", got.Sandbox.Shell, got.ShellMode())
 	}
 }
 
-func TestApplyUserConfigUpgradesOnStartupWindowsBashOffOnlyMarksVersion(t *testing.T) {
+func TestApplyUserConfigUpgradesOnStartupWindowsShellOffOnlyMarksVersion(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "config.toml")
 	setRuntimeGOOS(t, "windows")
 
 	c := Default()
 	c.ConfigVersion = 3
-	c.Sandbox.Bash = "off"
+	c.Sandbox.Shell = "off"
 	if err := c.SaveTo(path); err != nil {
 		t.Fatalf("SaveTo: %v", err)
 	}
@@ -1462,8 +1462,8 @@ func TestApplyUserConfigUpgradesOnStartupWindowsBashOffOnlyMarksVersion(t *testi
 	if got.ConfigVersion != Default().ConfigVersion {
 		t.Fatalf("config_version = %d, want %d", got.ConfigVersion, Default().ConfigVersion)
 	}
-	if got.Sandbox.Bash != "off" || got.BashMode() != "off" {
-		t.Fatalf("Windows bash mode after marker migration = raw %q effective %q, want off/off", got.Sandbox.Bash, got.BashMode())
+	if got.Sandbox.Shell != "off" || got.ShellMode() != "off" {
+		t.Fatalf("Windows shell mode after marker migration = raw %q effective %q, want off/off", got.Sandbox.Shell, got.ShellMode())
 	}
 }
 

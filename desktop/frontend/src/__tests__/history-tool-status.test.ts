@@ -110,8 +110,8 @@ const archivedResult = toolItems([
     role: "assistant",
     content: "",
     toolCalls: [{
-      id: "archived-bash",
-      name: "bash",
+      id: "archived-shell",
+      name: "shell",
       arguments: "",
       argumentsArchived: true,
       subject: "printf x",
@@ -121,8 +121,8 @@ const archivedResult = toolItems([
   {
     role: "tool",
     content: "",
-    toolCallId: "archived-bash",
-    toolName: "bash",
+    toolCallId: "archived-shell",
+    toolName: "shell",
     toolResultArchived: true,
   },
 ] as HistoryMessage[]);
@@ -139,7 +139,7 @@ const archivedError = toolItems([
     content: "",
     toolCalls: [{
       id: "archived-error",
-      name: "bash",
+      name: "shell",
       arguments: "",
       argumentsArchived: true,
       subject: "rm protected",
@@ -149,7 +149,7 @@ const archivedError = toolItems([
     role: "tool",
     content: "error: permission denied",
     toolCallId: "archived-error",
-    toolName: "bash",
+    toolName: "shell",
     toolResultArchived: true,
     toolResultError: "error: permission denied",
   },

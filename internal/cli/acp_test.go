@@ -31,7 +31,7 @@ func TestACPBuiltinToolsKeepSessionLevelBuiltins(t *testing.T) {
 	for _, name := range []string{
 		"todo_write",
 		"complete_step",
-		"bash_output",
+		"shell_output",
 		"kill_shell",
 		"wait",
 		"move_file",
@@ -73,7 +73,7 @@ func TestACPRejectsInvalidSupervisorFlags(t *testing.T) {
 	for _, args := range [][]string{
 		{"--planner=maybe"},
 		{"--sandbox-network=maybe"},
-		{"--sandbox-bash=maybe"},
+		{"--sandbox-shell=maybe"},
 	} {
 		if rc := acpCommand(args, "test-version"); rc != 2 {
 			t.Fatalf("acpCommand(%v) rc = %d, want 2", args, rc)
@@ -90,7 +90,7 @@ planner_model = "configured-planner"
 
 [sandbox]
 network = true
-bash = "off"
+shell = "off"
 
 allow_write = ["../outside"]
 `), 0o644); err != nil {
@@ -98,7 +98,7 @@ allow_write = ["../outside"]
 	}
 	off := false
 	factory := &acpFactory{
-		plannerOff: true, networkOverride: &off, bashOverride: "enforce", workspaceOnly: true,
+		plannerOff: true, networkOverride: &off, shellOverride: "enforce", workspaceOnly: true,
 	}
 	state, err := factory.SessionRuntimeState(context.Background(), acp.SessionRuntimeStateParams{
 		Cwd: project, Model: "configured-planner", RuntimeProfile: "balanced",
@@ -117,14 +117,14 @@ allow_write = ["../outside"]
 func TestACPSupervisorRuntimeStateDegradesWhenSandboxIsUnavailable(t *testing.T) {
 	isolateCLIConfigHome(t)
 	project := t.TempDir()
-	if err := os.WriteFile(filepath.Join(project, "rex.toml"), []byte("[sandbox]\nbash = \"enforce\"\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(project, "rex.toml"), []byte("[sandbox]\nshell = \"enforce\"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	unavailable := func() bool { return false }
 	params := acp.SessionRuntimeStateParams{Cwd: project, RuntimeProfile: "balanced"}
 
 	state, err := (&acpFactory{
-		bashOverride: "enforce", sandboxAvailable: unavailable,
+		shellOverride: "enforce", sandboxAvailable: unavailable,
 	}).SessionRuntimeState(context.Background(), params)
 	if err != nil {
 		t.Fatalf("default ACP startup must report unavailable sandbox instead of failing: %v", err)
@@ -134,7 +134,7 @@ func TestACPSupervisorRuntimeStateDegradesWhenSandboxIsUnavailable(t *testing.T)
 	}
 
 	_, err = (&acpFactory{
-		bashOverride: "enforce", requireSandbox: true, sandboxAvailable: unavailable,
+		shellOverride: "enforce", requireSandbox: true, sandboxAvailable: unavailable,
 	}).SessionRuntimeState(context.Background(), params)
 	if err == nil || !strings.Contains(err.Error(), "sandbox unavailable") {
 		t.Fatalf("explicit enforce must fail closed, got %v", err)

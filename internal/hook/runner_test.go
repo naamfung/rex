@@ -68,7 +68,7 @@ func TestToolMutationHooksEnabled(t *testing.T) {
 
 func TestRunnerPreToolUseNoHooks(t *testing.T) {
 	r := NewRunner(nil, "/tmp", nil, nil)
-	block, msg := r.PreToolUse(context.Background(), "bash", nil)
+	block, msg := r.PreToolUse(context.Background(), "shell", nil)
 	if block || msg != "" {
 		t.Errorf("no hooks should pass: block=%v msg=%q", block, msg)
 	}
@@ -82,7 +82,7 @@ func TestRunnerPreToolUsePass(t *testing.T) {
 		return SpawnResult{ExitCode: 0}
 	}
 	r := NewRunner(hooks, "/tmp", spawner, nil)
-	block, msg := r.PreToolUse(context.Background(), "bash", nil)
+	block, msg := r.PreToolUse(context.Background(), "shell", nil)
 	if block {
 		t.Errorf("exit 0 should not block: msg=%q", msg)
 	}
@@ -98,7 +98,7 @@ func TestRunnerPreToolUseBlock(t *testing.T) {
 	var notified string
 	notify := func(msg string) { notified = msg }
 	r := NewRunner(hooks, "/tmp", spawner, notify)
-	block, msg := r.PreToolUse(context.Background(), "bash", nil)
+	block, msg := r.PreToolUse(context.Background(), "shell", nil)
 	if !block {
 		t.Error("exit 2 on PreToolUse should block")
 	}
@@ -115,7 +115,7 @@ func TestRunnerPreToolUseBlock(t *testing.T) {
 func TestRunnerPostToolUseNoHooks(t *testing.T) {
 	r := NewRunner(nil, "/tmp", nil, nil)
 	// Should not panic.
-	r.PostToolUse(context.Background(), "bash", nil, "ok")
+	r.PostToolUse(context.Background(), "shell", nil, "ok")
 }
 
 func TestRunnerPostToolUseWarn(t *testing.T) {
@@ -128,7 +128,7 @@ func TestRunnerPostToolUseWarn(t *testing.T) {
 	var notified string
 	notify := func(msg string) { notified = msg }
 	r := NewRunner(hooks, "/tmp", spawner, notify)
-	r.PostToolUse(context.Background(), "bash", nil, "result")
+	r.PostToolUse(context.Background(), "shell", nil, "result")
 	if notified == "" {
 		t.Error("PostToolUse warn should notify")
 	}
@@ -144,7 +144,7 @@ func TestRunnerPostToolUseFailurePreservesNativeObserver(t *testing.T) {
 		commands = append(commands, in.Command)
 		return SpawnResult{ExitCode: 0}
 	}, nil)
-	r.PostToolUseFailure(context.Background(), "bash", json.RawMessage(`{}`), "failed", errors.New("exit 1"))
+	r.PostToolUseFailure(context.Background(), "shell", json.RawMessage(`{}`), "failed", errors.New("exit 1"))
 	if got := strings.Join(commands, ","); got != "claude-failure,native-post" {
 		t.Fatalf("failure observers = %q", got)
 	}
@@ -154,7 +154,7 @@ func TestRunnerPostToolUseFailurePreservesNativeObserver(t *testing.T) {
 
 func TestRunnerPermissionRequestPayload(t *testing.T) {
 	hooks := []ResolvedHook{
-		{HookConfig: HookConfig{Command: "notify", Match: "bash"}, Event: PermissionRequest},
+		{HookConfig: HookConfig{Command: "notify", Match: "shell"}, Event: PermissionRequest},
 	}
 	var got Payload
 	spawner := func(_ context.Context, in SpawnInput) SpawnResult {
@@ -165,13 +165,13 @@ func TestRunnerPermissionRequestPayload(t *testing.T) {
 	}
 	args := json.RawMessage(`{"command":"go test ./..."}`)
 	r := NewRunner(hooks, "/tmp", spawner, nil)
-	r.PermissionRequest(context.Background(), "bash", "go test ./...", args)
+	r.PermissionRequest(context.Background(), "shell", "go test ./...", args)
 
 	if got.Event != PermissionRequest {
 		t.Errorf("Event = %q, want PermissionRequest", got.Event)
 	}
-	if got.ToolName != "bash" {
-		t.Errorf("ToolName = %q, want bash", got.ToolName)
+	if got.ToolName != "shell" {
+		t.Errorf("ToolName = %q, want shell", got.ToolName)
 	}
 	if got.Subject != "go test ./..." {
 		t.Errorf("Subject = %q, want command subject", got.Subject)
@@ -190,7 +190,7 @@ func TestRunnerPermissionRequestWarnOnly(t *testing.T) {
 	}
 	var notified string
 	r := NewRunner(hooks, "/tmp", spawner, func(msg string) { notified = msg })
-	decision, _ := r.PermissionRequest(context.Background(), "bash", "go test", nil)
+	decision, _ := r.PermissionRequest(context.Background(), "shell", "go test", nil)
 	if decision != nil {
 		t.Errorf("native PermissionRequest hook must stay advisory-only, got decision=%v", *decision)
 	}
@@ -207,20 +207,20 @@ func TestRunnerPermissionRequestClaudeDecisions(t *testing.T) {
 
 	denyJSON := `{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny"}}}`
 	r := NewRunner(claudeHooks, "/tmp", spawnerReturning(denyJSON), nil)
-	decision, _ := r.PermissionRequest(context.Background(), "bash", "rm -rf /", nil)
+	decision, _ := r.PermissionRequest(context.Background(), "shell", "rm -rf /", nil)
 	if decision == nil || *decision != false {
 		t.Fatalf("Claude deny decision = %v, want false", decision)
 	}
 
 	allowJSON := `{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}`
 	r = NewRunner(claudeHooks, "/tmp", spawnerReturning(allowJSON), nil)
-	decision, _ = r.PermissionRequest(context.Background(), "bash", "go test", nil)
+	decision, _ = r.PermissionRequest(context.Background(), "shell", "go test", nil)
 	if decision == nil || *decision != true {
 		t.Fatalf("Claude allow decision = %v, want true", decision)
 	}
 
 	r = NewRunner(claudeHooks, "/tmp", spawnerReturning(""), nil)
-	decision, _ = r.PermissionRequest(context.Background(), "bash", "go test", nil)
+	decision, _ = r.PermissionRequest(context.Background(), "shell", "go test", nil)
 	if decision != nil {
 		t.Fatalf("no opinion from the hook should return a nil decision, got %v", *decision)
 	}
@@ -480,7 +480,7 @@ func TestPayloadJSON(t *testing.T) {
 	p := Payload{
 		Event:    PreToolUse,
 		Cwd:      "/tmp",
-		ToolName: "bash",
+		ToolName: "shell",
 		ToolArgs: args,
 		Turn:     1,
 	}
@@ -495,7 +495,7 @@ func TestPayloadJSON(t *testing.T) {
 	if decoded.Event != PreToolUse {
 		t.Errorf("Event = %q", decoded.Event)
 	}
-	if decoded.ToolName != "bash" {
+	if decoded.ToolName != "shell" {
 		t.Errorf("ToolName = %q", decoded.ToolName)
 	}
 	if decoded.Turn != 1 {

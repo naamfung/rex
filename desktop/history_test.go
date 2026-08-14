@@ -24,11 +24,11 @@ func TestHistoryMessagesIncludeAssistantReasoning(t *testing.T) {
 	msgs := []provider.Message{
 		{Role: provider.RoleUser, Content: "expanded prompt", CreatedAt: 1_718_000_000_000},
 		{Role: provider.RoleAssistant, Content: "answer", ReasoningContent: "thinking trace", WorkDurationMs: 24_000, ToolCalls: []provider.ToolCall{{
-			ID: "call_1", Name: "bash", Arguments: `{"command":"pwd"}`,
+			ID: "call_1", Name: "shell", Arguments: `{"command":"pwd"}`,
 		}}, MemoryCitations: []provider.MemoryCitation{{
-			ID: "mem-1", Source: "Memory v5", Note: "use previous bash failure", Kind: "constraint",
+			ID: "mem-1", Source: "Memory v5", Note: "use previous shell failure", Kind: "constraint",
 		}}},
-		{Role: provider.RoleTool, Name: "bash", ToolCallID: "call_1", Content: "tool output", ReasoningContent: "ignored by frontend filter"},
+		{Role: provider.RoleTool, Name: "shell", ToolCallID: "call_1", Content: "tool output", ReasoningContent: "ignored by frontend filter"},
 		{Role: provider.RoleAssistant, ReasoningContent: "tool-call-only thinking"},
 	}
 
@@ -57,16 +57,16 @@ func TestHistoryMessagesIncludeAssistantReasoning(t *testing.T) {
 	if got[1].WorkDurationMs != 24_000 {
 		t.Fatalf("assistant work duration = %d, want 24000", got[1].WorkDurationMs)
 	}
-	if len(got[1].MemoryCitations) != 1 || got[1].MemoryCitations[0].Note != "use previous bash failure" {
+	if len(got[1].MemoryCitations) != 1 || got[1].MemoryCitations[0].Note != "use previous shell failure" {
 		t.Fatalf("assistant memory citations not preserved: %+v", got[1].MemoryCitations)
 	}
-	if len(got[1].ToolCalls) != 1 || got[1].ToolCalls[0].ID != "call_1" || got[1].ToolCalls[0].Name != "bash" {
+	if len(got[1].ToolCalls) != 1 || got[1].ToolCalls[0].ID != "call_1" || got[1].ToolCalls[0].Name != "shell" {
 		t.Fatalf("assistant tool calls not preserved: %+v", got[1].ToolCalls)
 	}
 	if !got[1].ToolCalls[0].ArgumentsArchived || got[1].ToolCalls[0].Arguments != "" || got[1].ToolCalls[0].Subject != "pwd" {
 		t.Fatalf("assistant tool call was not restored as lightweight metadata: %+v", got[1].ToolCalls[0])
 	}
-	if got[2].ToolCallID != "call_1" || got[2].ToolName != "bash" || got[2].Content != "" || !got[2].ToolResultArchived {
+	if got[2].ToolCallID != "call_1" || got[2].ToolName != "shell" || got[2].Content != "" || !got[2].ToolResultArchived {
 		t.Fatalf("tool result details not preserved: %+v", got[2])
 	}
 	if got[2].Reasoning != "" {
@@ -249,7 +249,7 @@ func TestHistoryPageFromMessagesWindowsByUserTurn(t *testing.T) {
 		{Role: "notice", Content: "session restored"},
 		{Role: "user", Content: "first"},
 		{Role: "assistant", Content: "one"},
-		{Role: "tool", ToolName: "bash", Content: "tool one"},
+		{Role: "tool", ToolName: "shell", Content: "tool one"},
 		{Role: "user", Content: "second"},
 		{Role: "assistant", Content: "two"},
 		{Role: "user", Content: "third"},
@@ -663,9 +663,9 @@ func TestHistoryMessagesArchiveCompletedToolPayloads(t *testing.T) {
 	largeOutput := strings.Repeat("line of output\n", 600)
 	msgs := []provider.Message{
 		{Role: provider.RoleAssistant, ToolCalls: []provider.ToolCall{{
-			ID: "call_large", Name: "bash", Arguments: largeArgs,
+			ID: "call_large", Name: "shell", Arguments: largeArgs,
 		}}},
-		{Role: provider.RoleTool, Name: "bash", ToolCallID: "call_large", Content: largeOutput},
+		{Role: provider.RoleTool, Name: "shell", ToolCallID: "call_large", Content: largeOutput},
 	}
 
 	got := historyMessages(msgs, func(content string) string { return content })
@@ -775,9 +775,9 @@ func TestHistoryMessagesKeepBoundedToolErrors(t *testing.T) {
 	largeError := "error: " + strings.Repeat("permission denied ", 400)
 	msgs := []provider.Message{
 		{Role: provider.RoleAssistant, ToolCalls: []provider.ToolCall{{
-			ID: "call_error", Name: "bash", Arguments: `{"command":"rm protected"}`,
+			ID: "call_error", Name: "shell", Arguments: `{"command":"rm protected"}`,
 		}}},
-		{Role: provider.RoleTool, Name: "bash", ToolCallID: "call_error", Content: largeError},
+		{Role: provider.RoleTool, Name: "shell", ToolCallID: "call_error", Content: largeError},
 	}
 
 	got := historyMessages(msgs, func(content string) string { return content })
@@ -803,9 +803,9 @@ func TestHistoryMessagesClipToolErrorsAtUTF8Boundary(t *testing.T) {
 	largeError := "error: " + strings.Repeat("权限不足", 1000)
 	msgs := []provider.Message{
 		{Role: provider.RoleAssistant, ToolCalls: []provider.ToolCall{{
-			ID: "call_unicode_error", Name: "bash", Arguments: `{"command":"rm 受保护文件"}`,
+			ID: "call_unicode_error", Name: "shell", Arguments: `{"command":"rm 受保护文件"}`,
 		}}},
-		{Role: provider.RoleTool, Name: "bash", ToolCallID: "call_unicode_error", Content: largeError},
+		{Role: provider.RoleTool, Name: "shell", ToolCallID: "call_unicode_error", Content: largeError},
 	}
 
 	got := historyMessages(msgs, func(content string) string { return content })
@@ -845,9 +845,9 @@ func TestHistoryMessagesPreserveUnaddressableToolPayloads(t *testing.T) {
 	output := "legacy output\n" + strings.Repeat("detail\n", 8)
 	msgs := []provider.Message{
 		{Role: provider.RoleAssistant, ToolCalls: []provider.ToolCall{{
-			Name: "bash", Arguments: args,
+			Name: "shell", Arguments: args,
 		}}},
-		{Role: provider.RoleTool, Name: "bash", Content: output},
+		{Role: provider.RoleTool, Name: "shell", Content: output},
 	}
 
 	got := historyMessages(msgs, func(content string) string { return content })

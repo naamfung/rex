@@ -39,7 +39,7 @@ function syntheticTranscriptItems(turns: number, toolsPerTurn: number): Item[] {
       items.push({
         kind: "tool",
         id: `t${seq++}`,
-        name: "bash",
+        name: "shell",
         args: "",
         readOnly: false,
         status: "done",

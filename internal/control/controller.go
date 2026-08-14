@@ -332,7 +332,7 @@ type RememberResult struct {
 	Err       error
 }
 
-// PlanModeReadOnlyCommandTrustResult describes what happened when a trusted bash
+// PlanModeReadOnlyCommandTrustResult describes what happened when a trusted shell
 // command prefix was persisted for plan-mode research.
 type PlanModeReadOnlyCommandTrustResult struct {
 	Prefix    string
@@ -447,10 +447,10 @@ type Options struct {
 	// matches the agent's configured [tools.shell] choice. Zero value = auto.
 	Shell sandbox.Shell
 	// OnRemember, when set, is invoked with a new allow rule the user chose to
-	// persist to disk (e.g. "Bash(go test:*)"). The callback is wired into the
+	// persist to disk (e.g. "Shell(go test:*)"). The callback is wired into the
 	// permission Gate on EnableInteractiveApproval.
 	OnRemember func(rule string) RememberResult
-	// OnRememberPlanModeReadOnlyCommand persists a bash command prefix as trusted
+	// OnRememberPlanModeReadOnlyCommand persists a shell command prefix as trusted
 	// read-only when the user chooses "always allow" from the plan-mode trust
 	// prompt.
 	OnRememberPlanModeReadOnlyCommand func(prefix string) PlanModeReadOnlyCommandTrustResult
@@ -1474,11 +1474,11 @@ func (c *Controller) applyPrometheus(input, display string) {
 }
 
 // shellTimeout is the maximum time a user-invoked "!command" may run. Matches
-// the bash tool's timeout so behaviour is consistent across invocation paths.
+// the shell tool's timeout so behaviour is consistent across invocation paths.
 const shellTimeout = 120 * time.Second
 
 // shellWaitDelay bounds how long cmd.Run() waits after context cancellation for
-// the child's pipes to drain, matching the bash tool's WaitDelay.
+// the child's pipes to drain, matching the shell tool's WaitDelay.
 const shellWaitDelay = 5 * time.Second
 
 // shellWriter forwards each chunk of shell output to a callback, so RunShell
@@ -1502,7 +1502,7 @@ func shellCommandPreview(command string) string {
 
 // RunShell executes a shell command directly (bypassing the model) and streams
 // the output as ToolDispatch/ToolProgress/ToolResult events. It uses the same
-// bash-tool infrastructure (shell resolution, timeout) and shares the runGuarded
+// shell-tool infrastructure (shell resolution, timeout) and shares the runGuarded
 // lock with model turns — only one can run at a time. User-invoked "!" commands
 // run without the OS sandbox (the user typed the command explicitly).
 func (c *Controller) RunShell(command string) {
@@ -1529,7 +1529,7 @@ func (c *Controller) RunShell(command string) {
 			Kind: event.ToolDispatch,
 			Tool: event.Tool{
 				ID:   id,
-				Name: "bash",
+				Name: "shell",
 				Args: fmt.Sprintf(`{"command":%q}`, command),
 			},
 		})
@@ -1564,27 +1564,27 @@ func (c *Controller) RunShell(command string) {
 		if ctx.Err() == context.Canceled {
 			c.sink.Emit(event.Event{
 				Kind: event.ToolResult,
-				Tool: event.Tool{ID: id, Name: "bash", Output: out, Err: i18n.M.TurnCancelled, DurationMs: durationMs},
+				Tool: event.Tool{ID: id, Name: "shell", Output: out, Err: i18n.M.TurnCancelled, DurationMs: durationMs},
 			})
 			return nil
 		}
 		if ctx.Err() == context.DeadlineExceeded {
 			c.sink.Emit(event.Event{
 				Kind: event.ToolResult,
-				Tool: event.Tool{ID: id, Name: "bash", Output: out, Err: fmt.Sprintf(i18n.M.ShellExecTimeoutFmt, shellTimeout), DurationMs: durationMs},
+				Tool: event.Tool{ID: id, Name: "shell", Output: out, Err: fmt.Sprintf(i18n.M.ShellExecTimeoutFmt, shellTimeout), DurationMs: durationMs},
 			})
 			return nil
 		}
 		if err != nil {
 			c.sink.Emit(event.Event{
 				Kind: event.ToolResult,
-				Tool: event.Tool{ID: id, Name: "bash", Output: out, Err: fmt.Sprintf(i18n.M.ShellExecFailedFmt, err), DurationMs: durationMs},
+				Tool: event.Tool{ID: id, Name: "shell", Output: out, Err: fmt.Sprintf(i18n.M.ShellExecFailedFmt, err), DurationMs: durationMs},
 			})
 			return nil
 		}
 		c.sink.Emit(event.Event{
 			Kind: event.ToolResult,
-			Tool: event.Tool{ID: id, Name: "bash", Output: out, DurationMs: durationMs},
+			Tool: event.Tool{ID: id, Name: "shell", Output: out, DurationMs: durationMs},
 		})
 		return nil
 	})
@@ -5269,7 +5269,7 @@ func (c *Controller) ToolApprovalMode() string {
 }
 
 // SetAutoApproveTools turns YOLO tool auto-approval on or off for the session:
-// while on, every tool approval request is auto-allowed (writers and bash run
+// while on, every tool approval request is auto-allowed (writers and shell run
 // without asking). Ask requests and plan approval still reach the user. Deny
 // rules still block. Runtime-only — never written to config.
 func (c *Controller) SetAutoApproveTools(on bool) {
@@ -5389,7 +5389,7 @@ func (c *Controller) Memory() *memory.Set {
 // from the public Approve command (different signature, different direction).
 type gateApprover struct{ c *Controller }
 
-const dynamicBashApprovalReason = "This command uses nested or indirect shell execution. Auto and broad allow rules cannot verify the inner command; approve this exact command or use YOLO."
+const dynamicShellApprovalReason = "This command uses nested or indirect shell execution. Auto and broad allow rules cannot verify the inner command; approve this exact command or use YOLO."
 
 func (g gateApprover) Approve(ctx context.Context, tool, subject string, args json.RawMessage) (bool, bool, error) {
 	allow, remember, _, err := g.ApproveWithReason(ctx, tool, subject, args)
@@ -5419,9 +5419,9 @@ func (g gateApprover) approveWithPolicyReason(ctx context.Context, tool, subject
 		return true, false, "", nil
 	}
 	subject = approvalDisplaySubject(tool, subject, args)
-	requireHuman := strings.EqualFold(tool, "bash") && permission.BashSubjectRequiresExplicitApproval(subject)
+	requireHuman := strings.EqualFold(tool, "shell") && permission.ShellSubjectRequiresExplicitApproval(subject)
 	// Check pre-approval first, before any prompt or Guardian review. Dynamic
-	// Bash accepts only YOLO or an exact session grant here; ordinary calls also
+	// Shell accepts only YOLO or an exact session grant here; ordinary calls also
 	// accept the just-approved-plan window. Deny rules already bit at the policy
 	// level before this point.
 	if requireHuman && g.c.approval.preApprovedForRequiredHuman(tool, subject) {
@@ -5449,7 +5449,7 @@ func (g gateApprover) approveWithPolicyReason(ctx context.Context, tool, subject
 		return true, remember, "", nil
 	}
 	if requireHuman {
-		reason := combineApprovalReasons(policyReason, dynamicBashApprovalReason)
+		reason := combineApprovalReasons(policyReason, dynamicShellApprovalReason)
 		allow, remember, err := g.c.requestApprovalWithReasonOptions(ctx, tool, subject, args, reason, approvalDecisionOptions{requireHuman: true})
 		return allow, remember, "", err
 	}
@@ -5533,10 +5533,10 @@ func (p planModeReadOnlyTrustApprover) CheckPlanModeReadOnlyTrust(ctx context.Co
 	if prefix == "" {
 		return false, "missing plan-mode read-only command prefix", nil
 	}
-	return p.checkBashReadOnlyCommandTrust(ctx, req, prefix)
+	return p.checkShellReadOnlyCommandTrust(ctx, req, prefix)
 }
 
-func (p planModeReadOnlyTrustApprover) checkBashReadOnlyCommandTrust(ctx context.Context, req agent.PlanModeReadOnlyTrustRequest, prefix string) (bool, string, error) {
+func (p planModeReadOnlyTrustApprover) checkShellReadOnlyCommandTrust(ctx context.Context, req agent.PlanModeReadOnlyTrustRequest, prefix string) (bool, string, error) {
 	if p.c.approval.planModeReadOnlyCommandTrusted(prefix) {
 		return true, "", nil
 	}
@@ -5544,14 +5544,14 @@ func (p planModeReadOnlyTrustApprover) checkBashReadOnlyCommandTrust(ctx context
 	if command == "" {
 		command = strings.TrimSpace(string(req.Args))
 	}
-	subject := fmt.Sprintf(i18n.M.PlanModeBashTrustSubjectFmt, prefix, command)
-	reason := i18n.M.PlanModeBashTrustReason
+	subject := fmt.Sprintf(i18n.M.PlanModeShellTrustSubjectFmt, prefix, command)
+	reason := i18n.M.PlanModeShellTrustReason
 	reply, err := p.c.requestFreshApprovalDecision(ctx, agent.PlanModeReadOnlyCommandApprovalTool, subject, req.Args, reason)
 	if err != nil {
 		return false, "approval aborted", err
 	}
 	if !reply.allow {
-		return false, i18n.M.PlanModeBashTrustDeclined, nil
+		return false, i18n.M.PlanModeShellTrustDeclined, nil
 	}
 	if reply.session {
 		p.c.approval.grantPlanModeReadOnlyCommand(prefix)

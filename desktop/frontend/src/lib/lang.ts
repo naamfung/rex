@@ -13,9 +13,9 @@ export const ALIASES: Record<string, string> = {
   cjs: "javascript",
   coffee: "coffeescript",
   // Shell
-  sh: "bash",
-  shell: "bash",
-  zsh: "bash",
+  sh: "shell",
+  shell: "shell",
+  zsh: "shell",
   // Python
   py: "python",
   // Rust
@@ -122,9 +122,9 @@ export const FILE_LANGUAGE_BY_EXTENSION: Readonly<Record<string, string>> = {
   xaml: "xaml",
   html: "html",
   // Shell
-  sh: "bash",
-  bash: "bash",
-  zsh: "bash",
+  sh: "shell",
+  shell: "shell",
+  zsh: "shell",
   // Python
   py: "python",
   // Rust

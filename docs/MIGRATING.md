@@ -128,7 +128,7 @@ freshness, recovery, cache, privacy, and remote-workspace contract.
 
 ## What's the same
 
-The agent core carries over: the loop, tools (read/write/edit/glob/grep/bash/…),
+The agent core carries over: the loop, tools (read/write/edit/glob/grep/shell/…),
 subagents (`task`, explore/research/review), skills, hooks, plan mode, MCP client,
 and DeepSeek prefix-cache–oriented design.
 
@@ -159,7 +159,7 @@ and DeepSeek prefix-cache–oriented design.
 - **stdio MCP connections are persistent.** This fixes stateful servers that
   lost browser/session state when writer calls received a fresh process.
 - **Plan mode and permission policy are now independent**: Plan directs the
-  model to plan first. Ordinary built-in and Bash calls still use the active
+  model to plan first. Ordinary built-in and Shell calls still use the active
   Ask/Auto/YOLO rules and Sandbox, while installed MCP and proxy-resolved MCP
   writer/destructive targets plus readers from unauthorized servers stay hard-blocked for the
   whole planning phase. Explicit execution-phase tools such as `complete_step` also
@@ -177,7 +177,7 @@ and DeepSeek prefix-cache–oriented design.
   or explicitly authorizing a server now makes all of its tools directly usable.
 - **Read-only subagent research**: use `read_only_task` for generic isolated
   research in plan mode, or `read_only_skill` when the work should follow an
-  existing skill. Both expose only read-only tools and safe foreground bash, do
+  existing skill. Both expose only read-only tools and safe foreground shell, do
   not write resumable transcripts, and keep writer-capable `task` / `run_skill`
   out of those explicitly read-only child registries. Ordinary writer-capable
   delegation in Plan uses Permissions/Sandbox.
@@ -186,7 +186,7 @@ and DeepSeek prefix-cache–oriented design.
   experience, prefer the Wails desktop app; CLI/TUI remains the terminal-native
   path.
 - Some granular v1 tools are intentionally consolidated (e.g. file-management ops
-  go through `bash`); a few v1 tools are not yet ported (tracked on Discussions).
+  go through `shell`); a few v1 tools are not yet ported (tracked on Discussions).
 
 ## File encoding
 

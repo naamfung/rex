@@ -272,7 +272,7 @@ func longCat20Prices(models []string) map[string]*provider.Pricing {
 
 const (
 	deepSeekPricingResetConfigVersion      = 3
-	windowsBashSandboxDefaultConfigVersion = 4
+	windowsShellSandboxDefaultConfigVersion = 4
 	retiredAutoPlanConfigVersion           = 5
 )
 
@@ -310,8 +310,8 @@ func ApplyUserConfigUpgradesOnStartup(path string) (bool, error) {
 		resetOfficialProviderPricingDefaults(cfg)
 		changed = true
 	}
-	if shouldMarkWindowsBashSandboxDefaultUpgrade(header.ConfigVersion) {
-		resetWindowsBashSandboxDefaultOnUpgrade(cfg)
+	if shouldMarkWindowsShellSandboxDefaultUpgrade(header.ConfigVersion) {
+		resetWindowsShellSandboxDefaultOnUpgrade(cfg)
 		// Mark the Windows v4 migration even when the user was already on off,
 		// so a later manual enforce choice is not treated as the old template default.
 		changed = true
@@ -338,18 +338,18 @@ func ResetOfficialProviderPricingOnUpgrade(path string) (bool, error) {
 	return ApplyUserConfigUpgradesOnStartup(path)
 }
 
-func shouldMarkWindowsBashSandboxDefaultUpgrade(fromVersion int) bool {
-	return runtimeGOOS == "windows" && fromVersion < windowsBashSandboxDefaultConfigVersion
+func shouldMarkWindowsShellSandboxDefaultUpgrade(fromVersion int) bool {
+	return runtimeGOOS == "windows" && fromVersion < windowsShellSandboxDefaultConfigVersion
 }
 
-func resetWindowsBashSandboxDefaultOnUpgrade(c *Config) {
+func resetWindowsShellSandboxDefaultOnUpgrade(c *Config) {
 	if c == nil {
 		return
 	}
-	if strings.TrimSpace(c.Sandbox.Bash) != "enforce" {
+	if strings.TrimSpace(c.Sandbox.Shell) != "enforce" {
 		return
 	}
-	c.Sandbox.Bash = "off"
+	c.Sandbox.Shell = "off"
 }
 
 func resetOfficialProviderPricingDefaults(c *Config) {

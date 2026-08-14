@@ -32,7 +32,7 @@ type CoverageGap struct {
 
 // Common coverage-gap reasons.
 const (
-	GapBashSideEffect   = "bash_side_effect"
+	GapShellSideEffect   = "shell_side_effect"
 	GapHookWrite        = "hook_write"
 	GapMCPExternal      = "mcp_external"
 	GapOutsideWorkspace = "outside_workspace"

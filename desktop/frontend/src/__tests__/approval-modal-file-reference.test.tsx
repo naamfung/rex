@@ -236,13 +236,13 @@ console.log("\napproval modal file references");
       id: "sandbox-escape-approval-zh",
       tool: "sandbox_escape",
       subject: "run unconfined once: go test ./...",
-      reason: "Windows does not provide an OS-level Bash sandbox for this command. Run it unconfined one time? This bypasses OS isolation for this command only.",
+      reason: "Windows does not provide an OS-level Shell sandbox for this command. Run it unconfined one time? This bypasses OS isolation for this command only.",
     },
   });
 
   const text = document.body.textContent ?? "";
   ok(text.includes("仅本次不进沙箱运行：go test ./..."), "sandbox escape approval localizes subject in Chinese UI");
-  ok(text.includes("Windows 不提供这条命令所需的 OS 级 Bash 沙箱"), "sandbox escape approval localizes the retired Windows backend reason in Chinese UI");
+  ok(text.includes("Windows 不提供这条命令所需的 OS 级 Shell 沙箱"), "sandbox escape approval localizes the retired Windows backend reason in Chinese UI");
   ok(text.includes("允许一次"), "sandbox escape Chinese approval shows allow once");
   ok(text.includes("本会话使用真实环境"), "sandbox escape Chinese approval shows session grant");
   ok(text.includes("拒绝"), "sandbox escape Chinese approval shows deny");
@@ -314,7 +314,7 @@ console.log("\napproval modal file references");
       id: "plan-mode-read-only-command-zh",
       tool: "plan_mode_read_only_command",
       subject: "Trust \"gh issue view\" as a read-only command prefix while planning\nCommand: gh issue view 5867 --json title",
-      reason: "This bash command is not in Rex's built-in read-only set. Confirm only if this exact prefix is read-only for planning and research. Auto/YOLO approval cannot answer this trust prompt.",
+      reason: "This shell command is not in Rex's built-in read-only set. Confirm only if this exact prefix is read-only for planning and research. Auto/YOLO approval cannot answer this trust prompt.",
     },
   });
 
@@ -337,17 +337,17 @@ console.log("\napproval modal file references");
   });
   const { root } = await renderApproval({
     approval: {
-      id: "dynamic-bash-zh",
-      tool: "bash",
+      id: "dynamic-shell-zh",
+      tool: "shell",
       subject: "python3 -c \"print('hello')\"",
-      reason: "Matched permission rule: ask Bash(python3:*)\nThis command uses nested or indirect shell execution. Auto and broad allow rules cannot verify the inner command; approve this exact command or use YOLO.",
+      reason: "Matched permission rule: ask Shell(python3:*)\nThis command uses nested or indirect shell execution. Auto and broad allow rules cannot verify the inner command; approve this exact command or use YOLO.",
     },
   });
 
   const text = document.body.textContent ?? "";
-  ok(text.includes("命中权限规则：ask Bash(python3:*)"), "approval identifies the exact matched permission rule");
-  ok(text.includes("嵌套或间接执行"), "dynamic Bash approval explains the matched safety boundary in Chinese");
-  ok(text.includes("精确命令"), "dynamic Bash approval tells the user how to grant the command");
+  ok(text.includes("命中权限规则：ask Shell(python3:*)"), "approval identifies the exact matched permission rule");
+  ok(text.includes("嵌套或间接执行"), "dynamic Shell approval explains the matched safety boundary in Chinese");
+  ok(text.includes("精确命令"), "dynamic Shell approval tells the user how to grant the command");
 
   await act(async () => {
     root.unmount();
@@ -426,7 +426,7 @@ console.log("\napproval modal file references");
   const { root } = await renderApproval({
     approval: {
       id: "tool-approval",
-      tool: "bash",
+      tool: "shell",
       subject: "npm run build\n\nRun the build command to verify frontend artifacts.",
     },
   });
@@ -565,7 +565,7 @@ console.log("\napproval modal file references");
   });
 
   const text = document.body.textContent ?? "";
-  ok(text.includes("bash sandbox escape"), "sandbox escape approval uses a clear tool label");
+  ok(text.includes("shell sandbox escape"), "sandbox escape approval uses a clear tool label");
   ok(text.includes("Allow once"), "sandbox escape approval shows allow once");
   ok(text.includes("Use real environment for this session"), "sandbox escape approval shows session grant");
   ok(text.includes("Deny"), "sandbox escape approval shows deny");

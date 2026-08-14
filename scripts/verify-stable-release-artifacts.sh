@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/usr/bin/env shell
 # Verify that a stable orchestration produced every public release channel.
 set -euo pipefail
 

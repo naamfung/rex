@@ -223,9 +223,9 @@ func TestPartitionToolCallsBackgroundCollectorsSerial(t *testing.T) {
 	reg := tool.NewRegistry()
 	reg.Add(fakeTool{name: "read_file", readOnly: true})
 	reg.Add(fakeTool{name: "wait", readOnly: true})
-	reg.Add(fakeTool{name: "bash_output", readOnly: true})
+	reg.Add(fakeTool{name: "shell_output", readOnly: true})
 
-	calls := []provider.ToolCall{{Name: "read_file"}, {Name: "wait"}, {Name: "bash_output"}, {Name: "read_file"}}
+	calls := []provider.ToolCall{{Name: "read_file"}, {Name: "wait"}, {Name: "shell_output"}, {Name: "read_file"}}
 	got := partitionToolCalls(reg, calls)
 	want := []toolCallBatch{
 		{start: 0, end: 1, parallel: true},
@@ -320,12 +320,12 @@ func TestExecuteBatchFeedsReceiptsToCompleteStep(t *testing.T) {
 		t.Fatal("complete_step builtin not registered")
 	}
 	reg := tool.NewRegistry()
-	reg.Add(fakeTool{name: "bash", readOnly: false})
+	reg.Add(fakeTool{name: "shell", readOnly: false})
 	reg.Add(completeStep)
 	a := New(nil, reg, NewSession(""), Options{}, event.Discard)
 
 	batch := a.executeBatch(context.Background(), []provider.ToolCall{
-		{Name: "bash", Arguments: `{"command":"go test ./internal/..."}`},
+		{Name: "shell", Arguments: `{"command":"go test ./internal/..."}`},
 		{Name: "complete_step", Arguments: `{
 			"step":"Run checks",
 			"result":"checks passed",
@@ -338,31 +338,31 @@ func TestExecuteBatchFeedsReceiptsToCompleteStep(t *testing.T) {
 		t.Fatalf("got %d results, want 2", len(results))
 	}
 	if !strings.Contains(results[1], "host-verified 1") {
-		t.Fatalf("complete_step did not see bash receipt: %q", results[1])
+		t.Fatalf("complete_step did not see shell receipt: %q", results[1])
 	}
 }
 
 func TestExecuteOneFailedReceiptDoesNotVerify(t *testing.T) {
 	reg := tool.NewRegistry()
-	reg.Add(fakeTool{name: "bash", readOnly: false, err: errors.New("boom")})
+	reg.Add(fakeTool{name: "shell", readOnly: false, err: errors.New("boom")})
 	a := New(nil, reg, NewSession(""), Options{}, event.Discard)
 
-	out := a.executeOne(context.Background(), provider.ToolCall{Name: "bash", Arguments: `{"command":"go test ./..."}`})
+	out := a.executeOne(context.Background(), provider.ToolCall{Name: "shell", Arguments: `{"command":"go test ./..."}`})
 	if out.errMsg == "" {
 		t.Fatal("failing fake tool should return an error outcome")
 	}
 	if a.evidence.HasSuccessfulCommand("go test ./...") {
-		t.Fatal("failed bash receipt must not verify")
+		t.Fatal("failed shell receipt must not verify")
 	}
 }
 
 func TestRunResetsEvidenceLedger(t *testing.T) {
 	reg := tool.NewRegistry()
-	reg.Add(fakeTool{name: "bash", readOnly: false})
+	reg.Add(fakeTool{name: "shell", readOnly: false})
 	prov := &mockProvider{name: "p", chunks: []provider.Chunk{{Type: provider.ChunkText, Text: "done"}}}
 	a := New(prov, reg, NewSession(""), Options{}, event.Discard)
 
-	a.executeOne(context.Background(), provider.ToolCall{Name: "bash", Arguments: `{"command":"go test ./..."}`})
+	a.executeOne(context.Background(), provider.ToolCall{Name: "shell", Arguments: `{"command":"go test ./..."}`})
 	if !a.evidence.HasSuccessfulCommand("go test ./...") {
 		t.Fatal("setup failed to record evidence")
 	}

@@ -40,7 +40,7 @@ type MCPProcessMode string
 
 const (
 	// MCPProcessHost runs authorized stdio MCP as a trusted host process that
-	// does not inherit the agent Bash command sandbox. This is the product
+	// does not inherit the agent Shell command sandbox. This is the product
 	// default so servers such as chrome-devtools-mcp can reach the real browser,
 	// Keychain, LaunchServices, and local app services.
 	MCPProcessHost MCPProcessMode = "host"

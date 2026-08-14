@@ -3446,7 +3446,7 @@ func TestSetModelForTabRestoresSessionAuthorizations(t *testing.T) {
 	oldPath := filepath.Join(dir, "old.jsonl")
 	oldCtrl := control.New(control.Options{Executor: oldExec, SessionDir: dir, SessionPath: oldPath, Label: "old", Sink: event.Discard})
 	oldCtrl.RestoreSessionAuthorizations(control.SessionAuthorizations{
-		Grants:                   []string{"bash|go test ./..."},
+		Grants:                   []string{"shell|go test ./..."},
 		PlanModeReadOnlyCommands: []string{"go test ./..."},
 	})
 
@@ -3479,8 +3479,8 @@ func TestSetModelForTabRestoresSessionAuthorizations(t *testing.T) {
 		t.Fatalf("tab.Ctrl = %T, want *control.Controller", tab.Ctrl)
 	}
 	got := newCtrl.SessionAuthorizations()
-	if len(got.Grants) != 1 || got.Grants[0] != "bash|go test ./..." {
-		t.Fatalf("restored grants = %+v, want [\"bash|go test ./...\"]", got.Grants)
+	if len(got.Grants) != 1 || got.Grants[0] != "shell|go test ./..." {
+		t.Fatalf("restored grants = %+v, want [\"shell|go test ./...\"]", got.Grants)
 	}
 	if len(got.PlanModeReadOnlyCommands) != 1 || got.PlanModeReadOnlyCommands[0] != "go test ./..." {
 		t.Fatalf("restored plan-mode read-only commands = %+v, want [\"go test ./...\"]", got.PlanModeReadOnlyCommands)
@@ -3513,7 +3513,7 @@ func TestRebuildSettingLockedRestoresSessionAuthorizations(t *testing.T) {
 	oldPath := filepath.Join(dir, "old.jsonl")
 	oldCtrl := control.New(control.Options{Executor: oldExec, SessionDir: dir, SessionPath: oldPath, Label: "old", Sink: event.Discard})
 	oldCtrl.RestoreSessionAuthorizations(control.SessionAuthorizations{
-		Grants:                   []string{"bash|go test ./..."},
+		Grants:                   []string{"shell|go test ./..."},
 		PlanModeReadOnlyCommands: []string{"go test ./..."},
 	})
 
@@ -3547,8 +3547,8 @@ func TestRebuildSettingLockedRestoresSessionAuthorizations(t *testing.T) {
 		t.Fatalf("tab.Ctrl = %T, want *control.Controller", tab.Ctrl)
 	}
 	got := newCtrl.SessionAuthorizations()
-	if len(got.Grants) != 1 || got.Grants[0] != "bash|go test ./..." {
-		t.Fatalf("restored grants = %+v, want [\"bash|go test ./...\"]", got.Grants)
+	if len(got.Grants) != 1 || got.Grants[0] != "shell|go test ./..." {
+		t.Fatalf("restored grants = %+v, want [\"shell|go test ./...\"]", got.Grants)
 	}
 	if len(got.PlanModeReadOnlyCommands) != 1 || got.PlanModeReadOnlyCommands[0] != "go test ./..." {
 		t.Fatalf("restored plan-mode read-only commands = %+v, want [\"go test ./...\"]", got.PlanModeReadOnlyCommands)
@@ -5019,7 +5019,7 @@ func TestDeleteProviderRejectsAffectedBackgroundJobs(t *testing.T) {
 	defer ctrl.Close()
 	app := NewApp()
 	app.setTestCtrl(ctrl, "prov-a/model-a1")
-	jm.StartForSession(agent.BranchID(path), "bash", "provider job", func(ctx context.Context, _ io.Writer) (string, error) {
+	jm.StartForSession(agent.BranchID(path), "shell", "provider job", func(ctx context.Context, _ io.Writer) (string, error) {
 		<-ctx.Done()
 		return "", ctx.Err()
 	})
@@ -5809,7 +5809,7 @@ func TestSetTokenModeRejectsBackgroundJobs(t *testing.T) {
 	})
 
 	release := make(chan struct{})
-	job := jm.StartForSession(agent.BranchID(path), "bash", "long job", func(ctx context.Context, _ io.Writer) (string, error) {
+	job := jm.StartForSession(agent.BranchID(path), "shell", "long job", func(ctx context.Context, _ io.Writer) (string, error) {
 		select {
 		case <-ctx.Done():
 			return "", ctx.Err()
@@ -5850,7 +5850,7 @@ func TestSettingsRebuildRejectsBackgroundJobs(t *testing.T) {
 	app.ctx = context.Background()
 	app.setTestCtrl(ctrl, "deepseek-flash/deepseek-v4-flash")
 
-	jm.StartForSession(agent.BranchID(path), "bash", "settings job", func(ctx context.Context, _ io.Writer) (string, error) {
+	jm.StartForSession(agent.BranchID(path), "shell", "settings job", func(ctx context.Context, _ io.Writer) (string, error) {
 		<-ctx.Done()
 		return "", ctx.Err()
 	})
@@ -5932,7 +5932,7 @@ func TestClearSessionRemovesRunningJobArtifacts(t *testing.T) {
 	}()
 
 	started := make(chan struct{})
-	jm.StartForSession(agent.BranchID(path), "bash", "clear artifact", func(ctx context.Context, _ io.Writer) (string, error) {
+	jm.StartForSession(agent.BranchID(path), "shell", "clear artifact", func(ctx context.Context, _ io.Writer) (string, error) {
 		close(started)
 		<-ctx.Done()
 		return "", ctx.Err()
@@ -10174,7 +10174,7 @@ func TestRunShellForTabStaysBoundDuringRapidProjectTabSwitching(t *testing.T) {
 	for {
 		select {
 		case e := <-shellEvents:
-			if e.Kind == event.ToolResult && e.Tool.Name == "bash" {
+			if e.Kind == event.ToolResult && e.Tool.Name == "shell" {
 				cancelled = e.Tool.Err != ""
 			}
 			if e.Kind == event.TurnDone {
@@ -10253,7 +10253,7 @@ func startNonCooperativeSessionJob(t *testing.T, jm *jobs.Manager, sessionPath s
 	t.Helper()
 	started := make(chan struct{})
 	release := make(chan struct{})
-	jm.StartForSession(agent.BranchID(sessionPath), "bash", "stuck job", func(ctx context.Context, _ io.Writer) (string, error) {
+	jm.StartForSession(agent.BranchID(sessionPath), "shell", "stuck job", func(ctx context.Context, _ io.Writer) (string, error) {
 		close(started)
 		<-ctx.Done()
 		<-release
@@ -10299,7 +10299,7 @@ func newBackgroundJobController(t *testing.T, label string) *control.Controller 
 	jm := jobs.NewManager(event.Discard)
 	ctrl := control.New(control.Options{SessionDir: dir, SessionPath: path, Label: "test", Jobs: jm})
 	t.Cleanup(ctrl.Close)
-	jm.StartForSession(agent.BranchID(path), "bash", label, func(ctx context.Context, _ io.Writer) (string, error) {
+	jm.StartForSession(agent.BranchID(path), "shell", label, func(ctx context.Context, _ io.Writer) (string, error) {
 		<-ctx.Done()
 		return "", ctx.Err()
 	})

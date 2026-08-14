@@ -269,7 +269,7 @@ func TestTodoWriteRejectsFailedCompleteStepWithoutProof(t *testing.T) {
 		Todos:    []evidence.TodoItem{{Content: "Run project script", Status: "in_progress"}},
 	})
 	ledger.Record(evidence.Receipt{
-		ToolName: "bash",
+		ToolName: "shell",
 		Success:  true,
 		Command:  `python "script.py"`,
 	})
@@ -295,7 +295,7 @@ func TestTodoWriteRejectsFailedCompleteStepMissingResult(t *testing.T) {
 		Todos:    []evidence.TodoItem{{Content: "Run project script", Status: "in_progress"}},
 	})
 	ledger.Record(evidence.Receipt{
-		ToolName: "bash",
+		ToolName: "shell",
 		Success:  true,
 		Command:  `python "script.py"`,
 	})
@@ -320,7 +320,7 @@ func TestTodoWriteRecoversAfterFailedCompleteStepWithProgressReceipt(t *testing.
 		Todos:    []evidence.TodoItem{{Content: "Run project script", Status: "in_progress"}},
 	})
 	ledger.Record(evidence.Receipt{
-		ToolName: "bash",
+		ToolName: "shell",
 		Success:  true,
 		Command:  `python "script.py"`,
 	})

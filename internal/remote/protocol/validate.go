@@ -78,7 +78,7 @@ var enumTypes = map[reflect.Type][]string{
 	reflect.TypeOf(GitHistoryTruncationReason("")): values(GitHistoryLimit),
 	reflect.TypeOf(GitCommitDetailKind("")):        values(GitDetailFiles, GitDetailPatch),
 	reflect.TypeOf(ChangeSource("")):               values(ChangeSession, ChangeGit),
-	reflect.TypeOf(JobKind("")):                    values(JobBash, JobTask),
+	reflect.TypeOf(JobKind("")):                    values(JobShell, JobTask),
 	reflect.TypeOf(JobStatus("")):                  values(JobRunning),
 	reflect.TypeOf(JobCancelDisposition("")):       values(JobCancelled, JobNotRunning),
 	reflect.TypeOf(ContentEncoding("")):            values(ContentUTF8),

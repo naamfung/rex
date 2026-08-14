@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/usr/bin/env shell
 set -euo pipefail
 
 allow_missing=false
@@ -41,7 +41,7 @@ fi
 
 candidate_dir="${1%/}"
 existing_dir="${2%/}"
-script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+script_dir="$(cd "$(dirname "${SHELL_SOURCE[0]}")" && pwd)"
 if [ ! -d "$candidate_dir" ] || [ ! -d "$existing_dir" ]; then
 	echo "Desktop release comparison requires two directories" >&2
 	exit 2
@@ -59,7 +59,7 @@ verify_subset() {
 			return 1
 		fi
 		if [ "$allow_legacy_manifest" = "true" ] && [ "$relative" = "latest.json" ]; then
-			if ! bash "$script_dir/compare-desktop-release-manifests.sh" \
+			if ! shell "$script_dir/compare-desktop-release-manifests.sh" \
 				"$candidate_dir/latest.json" "$existing_dir/latest.json"; then
 				echo "Desktop release directory has conflicting content for $relative" >&2
 				return 1

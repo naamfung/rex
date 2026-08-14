@@ -27,8 +27,8 @@ func TestValidatePathSegment(t *testing.T) {
 		{"empty kind is rejected", "kind", "", true},
 		// Typical safe values.
 		{"simple lowercase kind", "kind", "task", false},
-		{"hyphenated kind", "kind", "bash-bg", false},
-		{"underscored kind", "kind", "bash_bg", false},
+		{"hyphenated kind", "kind", "shell-bg", false},
+		{"underscored kind", "kind", "shell_bg", false},
 		{"digits-only kind", "kind", "123", false},
 		{"unicode kind (no separators)", "kind", "任务", false},
 		{"parentSession with timestamp", "parentSession", "20260724-142525abc", false},
@@ -200,7 +200,7 @@ func TestStartForSession_AcceptsSetActiveSessionPathDir(t *testing.T) {
 	defer m.Close()
 	m.SetActiveSessionPath("session-a", sessionPath)
 
-	j := m.StartForSession("session-a", "bash", "regression", func(_ context.Context, _ io.Writer) (string, error) {
+	j := m.StartForSession("session-a", "shell", "regression", func(_ context.Context, _ io.Writer) (string, error) {
 		return "ok", nil
 	})
 	<-j.done

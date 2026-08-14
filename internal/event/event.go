@@ -71,7 +71,7 @@ const (
 	CompactionDone
 	// ToolProgress streams a chunk of a still-running tool's combined output
 	// (Tool: ID + Output = the new chunk). Emitted between ToolDispatch and
-	// ToolResult for long tools like bash so a frontend can show live progress.
+	// ToolResult for long tools like shell so a frontend can show live progress.
 	// Appended last to keep the Kind values before it wire-stable.
 	ToolProgress
 	// MCPSurfaceReady fires once per server when its background-loaded surface
@@ -256,7 +256,7 @@ type Compaction struct {
 // Emitted with Kind=GuardianAssessment after each review completes.
 type GuardianResult struct {
 	ID                string            // unique review id
-	Tool              string            // tool being reviewed (e.g. "bash")
+	Tool              string            // tool being reviewed (e.g. "shell")
 	Subject           string            // call subject (e.g. "rm -rf /tmp/build")
 	Outcome           string            // "allow" | "deny"
 	RiskLevel         string            // "low" | "medium" | "high" | "critical"

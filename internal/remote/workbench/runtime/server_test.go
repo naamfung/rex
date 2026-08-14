@@ -1816,7 +1816,7 @@ func TestTurnDoneClearsPendingPromptAndReplayEvents(t *testing.T) {
 		{
 			name: "approval",
 			prompt: event.Event{Kind: event.ApprovalRequest, Approval: event.Approval{
-				ID: "approval_test", Tool: "bash", Subject: "go test ./...",
+				ID: "approval_test", Tool: "shell", Subject: "go test ./...",
 			}},
 		},
 		{

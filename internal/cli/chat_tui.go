@@ -1530,7 +1530,7 @@ func (m chatTUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// exited (a Cmd reads the channel once), so it's safe to drain the events
 		// already buffered and ingest them now. One re-wrap then covers the whole
 		// batch instead of one per event — bounds the O(transcript) re-render cost
-		// when bash output or reasoning floods in. Capped so a sustained flood
+		// when shell output or reasoning floods in. Capped so a sustained flood
 		// still yields to render periodically.
 	drain:
 		for drained := 0; drained < maxEventDrain; drained++ {
@@ -2640,9 +2640,9 @@ func approvalChoiceLabels(a *event.Approval) []string {
 	if a.Tool == agent.PlanModeReadOnlyCommandApprovalTool {
 		choices = i18n.M.PlanModeReadOnlyCommandChoices
 	}
-	if !fresh && a.Tool == "bash" && permission.BashCommandPrefix(a.Subject) != "" {
+	if !fresh && a.Tool == "shell" && permission.ShellCommandPrefix(a.Subject) != "" {
 		prefixRule := permission.RememberRuleForScope(a.Tool, a.Subject)
-		choices = fmt.Sprintf(i18n.M.BashPrefixChoices, prefixRule, prefixRule)
+		choices = fmt.Sprintf(i18n.M.ShellPrefixChoices, prefixRule, prefixRule)
 	}
 	var labels []string
 	for _, line := range strings.Split(choices, "\n") {
@@ -3258,8 +3258,8 @@ func approvalToolDetails(toolName string) (name, detail string) {
 
 func approvalToolLabel(toolName string) string {
 	switch toolName {
-	case "bash":
-		return i18n.M.ApprovalToolLabelBash
+	case "shell":
+		return i18n.M.ApprovalToolLabelShell
 	case "edit_file":
 		return i18n.M.ApprovalToolLabelEditFile
 	case "write_file":
@@ -3818,7 +3818,7 @@ func (m *chatTUI) ingestEvent(e event.Event) {
 
 	case event.ToolResult:
 		// A successful result is silent (it only feeds the model); a blocked/failed
-		// call surfaces a red "⏺ Verb ⊘ <reason>" card. A live-output block (bash)
+		// call surfaces a red "⏺ Verb ⊘ <reason>" card. A live-output block (shell)
 		// collapses to a one-line "⎿ N lines" summary first. Pass the final
 		// output so collapseToolOutput has a last-resort source for the line
 		// count when the live state was already reset by a back-to-back tool.
@@ -4462,7 +4462,7 @@ func (m *chatTUI) showSandboxStatus() {
 		m.notice("sandbox: config not loaded")
 		return
 	}
-	bash := m.cfg.BashMode()
+	shell := m.cfg.ShellMode()
 	network := m.cfg.Sandbox.Network
 	available := sandbox.Available()
 	roots := m.cfg.WriteRoots()
@@ -4479,10 +4479,10 @@ func (m *chatTUI) showSandboxStatus() {
 	if len(m.cfg.Sandbox.AllowWrite) > 0 {
 		fmt.Fprintf(&b, "    allow_write  %s\n", strings.Join(m.cfg.Sandbox.AllowWrite, ", "))
 	}
-	b.WriteString("  phase 1  OS bash sandbox\n")
-	fmt.Fprintf(&b, "    bash        %s", bash)
-	if bash == "enforce" && !available {
-		b.WriteString(" (unavailable: no OS sandbox on this host; bash execution is refused. " + sandbox.UnavailableRemediation() + ")")
+	b.WriteString("  phase 1  OS shell sandbox\n")
+	fmt.Fprintf(&b, "    shell        %s", shell)
+	if shell == "enforce" && !available {
+		b.WriteString(" (unavailable: no OS sandbox on this host; shell execution is refused. " + sandbox.UnavailableRemediation() + ")")
 	}
 	b.WriteString("\n")
 	fmt.Fprintf(&b, "    network     %v\n", network)

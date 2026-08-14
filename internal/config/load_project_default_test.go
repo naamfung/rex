@@ -37,7 +37,7 @@ api_key_env = "DEEPSEEK_API_KEY"
 	writeProjectDefaultTestConfig(t, project, "rex.toml", `default_model = "deepseek-flash"
 
 [permissions]
-allow = ["Bash(go test*)"]
+allow = ["Shell(go test*)"]
 `)
 
 	cfg, err := LoadForRoot(project)

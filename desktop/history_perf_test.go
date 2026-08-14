@@ -49,12 +49,12 @@ func syntheticHistoryMessages(turns, outputSize int, toolName string, failed boo
 
 func historyPerfCases() []historyPerfCase {
 	return []historyPerfCase{
-		{name: "50x1MB-bash-success", turns: 50, outputSize: 1 << 20, toolName: "bash"},
-		{name: "200x100KB-bash-success", turns: 200, outputSize: 100 << 10, toolName: "bash"},
-		{name: "1000x10KB-bash-success", turns: 1000, outputSize: 10 << 10, toolName: "bash"},
-		{name: "20x5MB-bash-success", turns: 20, outputSize: 5 << 20, toolName: "bash"},
+		{name: "50x1MB-shell-success", turns: 50, outputSize: 1 << 20, toolName: "shell"},
+		{name: "200x100KB-shell-success", turns: 200, outputSize: 100 << 10, toolName: "shell"},
+		{name: "1000x10KB-shell-success", turns: 1000, outputSize: 10 << 10, toolName: "shell"},
+		{name: "20x5MB-shell-success", turns: 20, outputSize: 5 << 20, toolName: "shell"},
 		{name: "50x1MB-read-success", turns: 50, outputSize: 1 << 20, toolName: "read_file"},
-		{name: "50x1MB-bash-error", turns: 50, outputSize: 1 << 20, toolName: "bash", failed: true},
+		{name: "50x1MB-shell-error", turns: 50, outputSize: 1 << 20, toolName: "shell", failed: true},
 	}
 }
 
@@ -99,7 +99,7 @@ func BenchmarkHistoryMessagesMarshalSynthetic(b *testing.B) {
 }
 
 func TestHistoryMessagesSyntheticPayloadSizes(t *testing.T) {
-	msgs := syntheticHistoryMessages(10, 1<<20, "bash", false)
+	msgs := syntheticHistoryMessages(10, 1<<20, "shell", false)
 	got := historyMessages(msgs, func(content string) string { return content })
 	encoded, err := json.Marshal(got)
 	if err != nil {

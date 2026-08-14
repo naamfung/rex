@@ -12,7 +12,7 @@ import (
 
 // verificationCommandMarkers identify shell commands whose exit status verifies
 // the turn's work (tests, vet, typecheck, lint, build). Matched as lowercase
-// substrings of the bash tool's raw argument JSON. Inlined from the removed
+// substrings of the shell tool's raw argument JSON. Inlined from the removed
 // Memory v5 compiler so the quality report keeps its counting behavior.
 var verificationCommandMarkers = []string{
 	"go test", "go vet", "go build", "gofmt -l", "golangci-lint",
@@ -26,7 +26,7 @@ var verificationCommandMarkers = []string{
 // command whose exit status provides implementation evidence. It intentionally
 // returns only a boolean so diagnostic callers never need to expose arguments.
 func isVerificationToolCall(name, args string) bool {
-	if !strings.EqualFold(strings.TrimSpace(name), "bash") {
+	if !strings.EqualFold(strings.TrimSpace(name), "shell") {
 		return false
 	}
 	args = strings.ToLower(args)

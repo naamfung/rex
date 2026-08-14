@@ -23,7 +23,7 @@ func TestFormatSectionSortsAndRedacts(t *testing.T) {
 		{Binary: "python3", Found: true, Output: "Python 3.12.0"},
 		{Binary: "go", Found: true, Output: "go version go1.24 darwin/arm64"},
 		{Binary: "docker", Error: "not found"},
-	}, "darwin/arm64", filepath.Join(home, "bin", "bash"), map[string]string{
+	}, "darwin/arm64", filepath.Join(home, "bin", "shell"), map[string]string{
 		"python3": filepath.Join(home, ".pyenv", "shims", "python3"),
 		"go":      "/opt/homebrew/bin/go",
 	})

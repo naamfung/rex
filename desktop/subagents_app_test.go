@@ -414,16 +414,16 @@ func TestTrySubagentRegistryIsReadOnly(t *testing.T) {
 	}
 }
 
-func TestTrySubagentRegistryBashEnforcesReadOnlyPolicy(t *testing.T) {
+func TestTrySubagentRegistryShellEnforcesReadOnlyPolicy(t *testing.T) {
 	reg := trySubagentToolRegistry(config.Default(), t.TempDir(), nil)
-	bash, ok := reg.Get("bash")
+	shell, ok := reg.Get("shell")
 	if !ok {
-		t.Fatalf("try registry should keep bash; got %v", reg.Names())
+		t.Fatalf("try registry should keep shell; got %v", reg.Names())
 	}
-	if !bash.ReadOnly() {
-		t.Fatal("try bash should report ReadOnly=true (restricted read-only wrapper)")
+	if !shell.ReadOnly() {
+		t.Fatal("try shell should report ReadOnly=true (restricted read-only wrapper)")
 	}
-	out, err := bash.Execute(context.Background(), json.RawMessage(`{"command":"rm -rf /tmp/x"}`))
+	out, err := shell.Execute(context.Background(), json.RawMessage(`{"command":"rm -rf /tmp/x"}`))
 	if err != nil {
 		t.Fatalf("blocked command should return a message, not an error: %v", err)
 	}
@@ -534,7 +534,7 @@ func TestTrySubagentPermissionGateFailsClosedOnAsk(t *testing.T) {
 	cfg := config.Default()
 	cfg.Permissions.Ask = []string{"read_file"}
 	policy := permission.New(cfg.Permissions.Mode, cfg.Permissions.Allow, cfg.Permissions.Ask, cfg.Permissions.Deny).
-		WithAllowDynamicBashFallback(cfg.Permissions.AllowDynamicBash)
+		WithAllowDynamicShellFallback(cfg.Permissions.AllowDynamicShell)
 	gate := trySubagentPermissionGate(policy)
 
 	allow, reason, err := gate.Check(context.Background(), "read_file", json.RawMessage(`{"path":"README.md"}`), true)
@@ -548,7 +548,7 @@ func TestTrySubagentPermissionGateFailsClosedOnAsk(t *testing.T) {
 
 	cfg.Permissions.Ask = nil
 	policy = permission.New(cfg.Permissions.Mode, cfg.Permissions.Allow, cfg.Permissions.Ask, cfg.Permissions.Deny).
-		WithAllowDynamicBashFallback(cfg.Permissions.AllowDynamicBash)
+		WithAllowDynamicShellFallback(cfg.Permissions.AllowDynamicShell)
 	allow, reason, err = trySubagentPermissionGate(policy).Check(context.Background(), "read_file", json.RawMessage(`{"path":"README.md"}`), true)
 	if err != nil || !allow {
 		t.Fatalf("ordinary read-only fallback allow=%v reason=%q err=%v, want allowed", allow, reason, err)

@@ -116,16 +116,16 @@ func TestRenderTextSurfacesWarningsUpTop(t *testing.T) {
 }
 
 func TestRenderTextFlagsUnavailableSandboxAsFailClosed(t *testing.T) {
-	inactive := RenderText(Report{Sandbox: SandboxReport{Bash: "enforce", Available: false}})
-	if !strings.Contains(inactive, "bash execution is refused") {
-		t.Fatalf("enforce without an OS sandbox should report fail-closed bash behavior:\n%s", inactive)
+	inactive := RenderText(Report{Sandbox: SandboxReport{Shell: "enforce", Available: false}})
+	if !strings.Contains(inactive, "shell execution is refused") {
+		t.Fatalf("enforce without an OS sandbox should report fail-closed shell behavior:\n%s", inactive)
 	}
 	if strings.Contains(inactive, "runs unconfined") {
-		t.Fatalf("enforce without an OS sandbox should not claim bash runs unconfined:\n%s", inactive)
+		t.Fatalf("enforce without an OS sandbox should not claim shell runs unconfined:\n%s", inactive)
 	}
 
-	active := RenderText(Report{Sandbox: SandboxReport{Bash: "enforce", Available: true}})
-	if strings.Contains(active, "bash execution is refused") {
+	active := RenderText(Report{Sandbox: SandboxReport{Shell: "enforce", Available: true}})
+	if strings.Contains(active, "shell execution is refused") {
 		t.Fatalf("enforce with an OS sandbox should not be flagged unavailable:\n%s", active)
 	}
 }
@@ -133,24 +133,24 @@ func TestRenderTextFlagsUnavailableSandboxAsFailClosed(t *testing.T) {
 // TestCollectFlagsIgnoredEnforceConfig pins the visibility contract for the
 // platform force-off: when the config file says enforce but the effective mode
 // resolves to off (Windows), doctor must say so in both the warnings list and
-// the sandbox bash line instead of silently reporting "off".
+// the sandbox shell line instead of silently reporting "off".
 func TestCollectFlagsIgnoredEnforceConfig(t *testing.T) {
 	t.Setenv("REX_HOME", filepath.Join(t.TempDir(), "rex"))
 
 	cfg := config.Default()
-	cfg.Sandbox.Bash = "enforce"
+	cfg.Sandbox.Shell = "enforce"
 	report := Collect(Options{Version: "test", Config: cfg})
 
-	ignored := cfg.BashMode() == "off"
-	if report.Sandbox.BashConfigIgnored != ignored {
-		t.Fatalf("BashConfigIgnored = %v, want %v (BashMode %q)", report.Sandbox.BashConfigIgnored, ignored, cfg.BashMode())
+	ignored := cfg.ShellMode() == "off"
+	if report.Sandbox.ShellConfigIgnored != ignored {
+		t.Fatalf("ShellConfigIgnored = %v, want %v (ShellMode %q)", report.Sandbox.ShellConfigIgnored, ignored, cfg.ShellMode())
 	}
 
-	text := RenderText(Report{Sandbox: SandboxReport{Bash: "off", BashConfigIgnored: true}})
+	text := RenderText(Report{Sandbox: SandboxReport{Shell: "off", ShellConfigIgnored: true}})
 	if !strings.Contains(text, `config requests "enforce", ignored`) {
-		t.Fatalf("ignored enforce should be flagged on the bash line:\n%s", text)
+		t.Fatalf("ignored enforce should be flagged on the shell line:\n%s", text)
 	}
-	plain := RenderText(Report{Sandbox: SandboxReport{Bash: "off"}})
+	plain := RenderText(Report{Sandbox: SandboxReport{Shell: "off"}})
 	if strings.Contains(plain, "ignored") {
 		t.Fatalf("plain off must not claim the config was ignored:\n%s", plain)
 	}

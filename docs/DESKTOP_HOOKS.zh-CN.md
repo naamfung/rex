@@ -26,8 +26,8 @@ Hooks 让 Rex 在会话、用户输入、工具调用、模型返回、压缩上
   "hooks": {
     "PreToolUse": [
       {
-        "match": "bash",
-        "command": "node .rex/hooks/check-bash.js",
+        "match": "shell",
+        "command": "node .rex/hooks/check-shell.js",
         "description": "Block dangerous shell commands",
         "timeout": 5000
       }
@@ -58,7 +58,7 @@ Hooks 让 Rex 在会话、用户输入、工具调用、模型返回、压缩上
 {
   "hooks": {
     "PreToolUse": [
-      { "match": "bash", "command": "node .rex/hooks/pre-tool.js" }
+      { "match": "shell", "command": "node .rex/hooks/pre-tool.js" }
     ],
     "UserPromptSubmit": [
       { "command": "node ~/.rex/hooks/check-prompt.js" }
@@ -75,7 +75,7 @@ Hooks 让 Rex 在会话、用户输入、工具调用、模型返回、压缩上
 ```json
 {
   "PreToolUse": [
-    { "match": "bash", "command": "node .rex/hooks/pre-tool.js" }
+    { "match": "shell", "command": "node .rex/hooks/pre-tool.js" }
   ],
   "Stop": [
     { "command": "echo done" }
@@ -85,7 +85,7 @@ Hooks 让 Rex 在会话、用户输入、工具调用、模型返回、压缩上
 
 ```json
 [
-  { "event": "PreToolUse", "match": "bash", "command": "node .rex/hooks/pre-tool.js" },
+  { "event": "PreToolUse", "match": "shell", "command": "node .rex/hooks/pre-tool.js" },
   { "event": "Stop", "command": "echo done" }
 ]
 ```
@@ -103,9 +103,9 @@ Hooks 让 Rex 在会话、用户输入、工具调用、模型返回、压缩上
 `match` 是锚定正则：`"file"` 不会匹配 `read_file`，需要写成 `".*file"`。正则非法时该 hook 不会触发。
 
 `command` 默认通过平台 shell 执行：macOS/Linux 使用 `sh -c`，Windows 使用
-`cmd /c`。如果 Windows hook 自己显式写了裸命令 `sh -c` 或 `bash -c`，Rex
-会查找 Git for Windows 自带的 Bash 并直接使用它；带目录的显式解释器路径保持不变。
-通过 `[tools.shell]` 配置的自定义 Bash 路径同样会被 Hook 复用；找不到 Git Bash 时，
+`cmd /c`。如果 Windows hook 自己显式写了裸命令 `sh -c` 或 `shell -c`，Rex
+会查找 Git for Windows 自带的 Shell 并直接使用它；带目录的显式解释器路径保持不变。
+通过 `[tools.shell]` 配置的自定义 Shell 路径同样会被 Hook 复用；找不到 Git Shell 时，
 插件 Doctor 和能力诊断会提前显示可操作的依赖提示。Hook stdout/stderr 中的 Windows 旧代码页
 文本会转换为 UTF-8，避免中文错误信息显示成乱码。stdin 是 Rex 写入的一行 JSON，
 见下面的 payload 表。
@@ -142,18 +142,18 @@ Rex 会把一行 JSON 写入 hook 命令的 stdin。所有 payload 都至少有�
 
 | 事件 key | 额外 payload key | 示例 |
 | --- | --- | --- |
-| `PreToolUse` | `toolName`, `toolArgs` | `{"event":"PreToolUse","cwd":"/repo","toolName":"bash","toolArgs":{"command":"go test ./..."}}` |
-| `PostToolUse` | `toolName`, `toolArgs`, `toolResult` | `{"event":"PostToolUse","cwd":"/repo","toolName":"bash","toolArgs":{"command":"go test ./..."},"toolResult":"ok"}` |
+| `PreToolUse` | `toolName`, `toolArgs` | `{"event":"PreToolUse","cwd":"/repo","toolName":"shell","toolArgs":{"command":"go test ./..."}}` |
+| `PostToolUse` | `toolName`, `toolArgs`, `toolResult` | `{"event":"PostToolUse","cwd":"/repo","toolName":"shell","toolArgs":{"command":"go test ./..."},"toolResult":"ok"}` |
 | `UserPromptSubmit` | `prompt`, `turn` | `{"event":"UserPromptSubmit","cwd":"/repo","prompt":"修复测试","turn":1}` |
 | `Stop` | `lastAssistantText`, `turn` | `{"event":"Stop","cwd":"/repo","lastAssistantText":"已修复","turn":1}` |
 | `PostLLMCall` | `reasoning`, `turn` | `{"event":"PostLLMCall","cwd":"/repo","reasoning":"raw reasoning","turn":1}` |
 | `SessionStart` | 无 | `{"event":"SessionStart","cwd":"/repo"}` |
 | `SessionEnd` | 无 | `{"event":"SessionEnd","cwd":"/repo"}` |
 | `SubagentStop` | `lastAssistantText` | `{"event":"SubagentStop","cwd":"/repo","lastAssistantText":"子代理结论"}` |
-| `Notification` | `message` | `{"event":"Notification","cwd":"/repo","message":"approval needed: bash go test ./..."}` |
+| `Notification` | `message` | `{"event":"Notification","cwd":"/repo","message":"approval needed: shell go test ./..."}` |
 | `PreCompact` | `trigger` | `{"event":"PreCompact","cwd":"/repo","trigger":"manual"}` |
 
-`toolArgs` 是工具参数的原始 JSON。比如 `bash` 通常会带 `{"command":"..."}`，其它工具会按自己的 schema 传入。`Notification.message` 会做必要的隐私收敛，例如记忆审批只包含工具名，不把记忆正文发给外部通知 hook。
+`toolArgs` 是工具参数的原始 JSON。比如 `shell` 通常会带 `{"command":"..."}`，其它工具会按自己的 schema 传入。`Notification.message` 会做必要的隐私收敛，例如记忆审批只包含工具名，不把记忆正文发给外部通知 hook。
 
 ## 退出码和输出
 
@@ -201,7 +201,7 @@ stdout 和 stderr 会被捕获、去掉首尾空白，并限制单路输出最�
 
 这适合把插件或工作流的 bootstrap 说明带入会话。比如 Superpowers 不需要内置到 Rex；可以让它自己的 `hooks/session-start-codex` 在 `SessionStart` 输出 `additionalContext`，或让插件根目录 `CLAUDE.md` 被插件包兼容层直接作为 `SessionStart` 上下文读取，Rex 会在下一轮把这段说明注入模型上下文。插件包兼容层也会读取 `.claude/settings.json` 里的 command hooks，并按同名事件映射到 Rex hooks。Rex 默认允许 `max_subagent_depth = 2`，因此 Superpowers 的父会话或第一层 workflow subagent 可以再派发 reviewer/implementer subagent；第二层不会继续获得递归委派工具。若要恢复旧的单层边界，设 `agent.max_subagent_depth = 1`。这会改变子代理可见工具面，可能影响子代理请求的 prompt cache，但不会把 Superpowers 写进 Rex 的稳定 system prompt。
 
-## 示例：阻止危险 bash 命令
+## 示例：阻止危险 shell 命令
 
 `.rex/settings.json`：
 
@@ -210,9 +210,9 @@ stdout 和 stderr 会被捕获、去掉首尾空白，并限制单路输出最�
   "hooks": {
     "PreToolUse": [
       {
-        "match": "bash",
-        "command": "node .rex/hooks/block-dangerous-bash.js",
-        "description": "Block risky bash commands",
+        "match": "shell",
+        "command": "node .rex/hooks/block-dangerous-shell.js",
+        "description": "Block risky shell commands",
         "timeout": 3000
       }
     ]
@@ -220,7 +220,7 @@ stdout 和 stderr 会被捕获、去掉首尾空白，并限制单路输出最�
 }
 ```
 
-`.rex/hooks/block-dangerous-bash.js`：
+`.rex/hooks/block-dangerous-shell.js`：
 
 ```js
 const fs = require("fs");

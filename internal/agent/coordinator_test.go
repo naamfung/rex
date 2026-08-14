@@ -1153,7 +1153,7 @@ func TestCoordinatorDoesNotSkipExecutorForPartialNoOpPlanWithActions(t *testing.
 	}}
 	exec := &mockProvider{name: "executor", streams: [][]provider.Chunk{
 		{
-			{Type: provider.ChunkToolCall, ToolCall: &provider.ToolCall{ID: "call-1", Name: "bash", Arguments: `{"cmd":"go test ./..."}`}},
+			{Type: provider.ChunkToolCall, ToolCall: &provider.ToolCall{ID: "call-1", Name: "shell", Arguments: `{"cmd":"go test ./..."}`}},
 			{Type: provider.ChunkDone},
 		},
 		{
@@ -1163,7 +1163,7 @@ func TestCoordinatorDoesNotSkipExecutorForPartialNoOpPlanWithActions(t *testing.
 	}}
 
 	execReg := tool.NewRegistry()
-	execReg.Add(coordinatorTestTool{name: "bash", readOnly: false, output: "ok"})
+	execReg.Add(coordinatorTestTool{name: "shell", readOnly: false, output: "ok"})
 	executor := New(exec, execReg, NewSession("exec-sys"), Options{}, event.Discard)
 	coord := NewCoordinator(planner, NewSession("planner-sys"), nil, nil, Options{}, executor, 0, event.Discard, nil)
 

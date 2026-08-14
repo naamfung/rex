@@ -149,63 +149,63 @@ func TestSubjectMoveFilePaths(t *testing.T) {
 
 // --- rememberRule ---
 
-func TestRememberRuleWithBashSubjectUsesPrefixWhenAvailable(t *testing.T) {
-	// Bash commands with a safe prefix prefer the prefix over the exact command
+func TestRememberRuleWithShellSubjectUsesPrefixWhenAvailable(t *testing.T) {
+	// Shell commands with a safe prefix prefer the prefix over the exact command
 	// so "always allow" covers similar invocations (e.g. different search terms).
-	got := rememberRule("bash", "go test ./...")
-	if got != "Bash(go test:*)" {
-		t.Errorf("rememberRule = %q, want Bash(go test:*)", got)
+	got := rememberRule("shell", "go test ./...")
+	if got != "Shell(go test:*)" {
+		t.Errorf("rememberRule = %q, want Shell(go test:*)", got)
 	}
-	if r, ok := ParseRule(got); !ok || r.Literal || r.Tool != "Bash" || r.Subject != "go test:*" {
+	if r, ok := ParseRule(got); !ok || r.Literal || r.Tool != "Shell" || r.Subject != "go test:*" {
 		t.Errorf("ParseRule(%q) = {%q,%q,lit=%v,ok=%v}", got, r.Tool, r.Subject, r.Literal, ok)
 	}
 	// Verify the prefix rule matches similar commands.
-	if !RuleMatchesString(got, "bash", "go test ./...") {
+	if !RuleMatchesString(got, "shell", "go test ./...") {
 		t.Errorf("prefix rule should match the exact command")
 	}
-	if !RuleMatchesString(got, "bash", "go test ./internal/control") {
+	if !RuleMatchesString(got, "shell", "go test ./internal/control") {
 		t.Errorf("prefix rule should match similar go test command")
 	}
-	if RuleMatchesString(got, "bash", "go build ./...") {
+	if RuleMatchesString(got, "shell", "go build ./...") {
 		t.Errorf("prefix rule should not match different go subcommand")
 	}
 }
 
-func TestRememberRuleForBashUsesPrefixWhenAvailable(t *testing.T) {
-	got := RememberRuleForScope("bash", "go test ./...")
-	if got != "Bash(go test:*)" {
+func TestRememberRuleForShellUsesPrefixWhenAvailable(t *testing.T) {
+	got := RememberRuleForScope("shell", "go test ./...")
+	if got != "Shell(go test:*)" {
 		t.Errorf("RememberRuleForScope prefix = %q", got)
 	}
-	if !RuleMatchesString(got, "bash", "go test ./internal/control") {
+	if !RuleMatchesString(got, "shell", "go test ./internal/control") {
 		t.Errorf("prefix rule should match similar go test command")
 	}
-	if !RuleMatchesString(got, "bash", "go test") {
+	if !RuleMatchesString(got, "shell", "go test") {
 		t.Errorf("prefix rule should match the base command without extra args")
 	}
-	if RuleMatchesString(got, "bash", "go build ./...") {
+	if RuleMatchesString(got, "shell", "go build ./...") {
 		t.Errorf("prefix rule should not match different go subcommand")
 	}
-	if RuleMatchesString(got, "bash", "go testing ./...") {
+	if RuleMatchesString(got, "shell", "go testing ./...") {
 		t.Errorf("prefix rule should not match partial command words")
 	}
-	if RuleMatchesString(got, "bash", "go test ./... && rm -rf /tmp/x") {
+	if RuleMatchesString(got, "shell", "go test ./... && rm -rf /tmp/x") {
 		t.Errorf("prefix rule should not match commands with shell syntax")
 	}
-	if !RuleMatchesString("Bash(go test *)", "bash", "go test ./legacy") {
+	if !RuleMatchesString("Shell(go test *)", "shell", "go test ./legacy") {
 		t.Errorf("legacy space-star prefix should still match similar commands")
 	}
-	if RuleMatchesString("Bash(go test *)", "bash", "go test ./legacy && rm -rf /tmp/x") {
+	if RuleMatchesString("Shell(go test *)", "shell", "go test ./legacy && rm -rf /tmp/x") {
 		t.Errorf("legacy space-star prefix should not match commands with shell syntax")
 	}
-	if !RuleMatchesString("Bash(go test:*)", "bash", `go "test" ./legacy`) {
+	if !RuleMatchesString("Shell(go test:*)", "shell", `go "test" ./legacy`) {
 		t.Errorf("prefix rule should match statically quoted command fields")
 	}
-	if RuleMatchesString("Bash(go test:*)", "bash", `go "$subcmd" ./legacy`) {
+	if RuleMatchesString("Shell(go test:*)", "shell", `go "$subcmd" ./legacy`) {
 		t.Errorf("prefix rule should not match dynamic command fields")
 	}
 }
 
-func TestBashPrefixRulesMatchSafeRedirectsOnly(t *testing.T) {
+func TestShellPrefixRulesMatchSafeRedirectsOnly(t *testing.T) {
 	safe := []string{
 		"git log 2>/dev/null",
 		"git log 2> /dev/null",
@@ -218,7 +218,7 @@ func TestBashPrefixRulesMatchSafeRedirectsOnly(t *testing.T) {
 		"git log >&2",
 	}
 	for _, cmd := range safe {
-		if !RuleMatchesString("Bash(git log:*)", "bash", cmd) {
+		if !RuleMatchesString("Shell(git log:*)", "shell", cmd) {
 			t.Errorf("prefix rule should match safe redirect command %q", cmd)
 		}
 	}
@@ -235,7 +235,7 @@ func TestBashPrefixRulesMatchSafeRedirectsOnly(t *testing.T) {
 		"git log >/dev/null\nrm -rf /tmp/x",
 	}
 	for _, cmd := range unsafe {
-		if RuleMatchesString("Bash(git log:*)", "bash", cmd) {
+		if RuleMatchesString("Shell(git log:*)", "shell", cmd) {
 			t.Errorf("prefix rule should not match unsafe shell command %q", cmd)
 		}
 	}
@@ -273,8 +273,8 @@ func TestPersistedEditRuleIsToolWide(t *testing.T) {
 	}
 	// It must NOT match non-mutation tools (otherwise a denylist would be
 	// needed for every tool, which isn't the intent).
-	if RuleMatchesString(rule, "bash", "rm -rf /") {
-		t.Errorf("tool-wide Edit must not match bash")
+	if RuleMatchesString(rule, "shell", "rm -rf /") {
+		t.Errorf("tool-wide Edit must not match shell")
 	}
 }
 
@@ -285,11 +285,11 @@ func TestRememberRuleWithoutSubject(t *testing.T) {
 	}
 }
 
-func TestSessionGrantKeyScopesBashByCommand(t *testing.T) {
-	a := SessionGrantKey("bash", "go build")
-	b := SessionGrantKey("bash", "go test ./...")
+func TestSessionGrantKeyScopesShellByCommand(t *testing.T) {
+	a := SessionGrantKey("shell", "go build")
+	b := SessionGrantKey("shell", "go test ./...")
 	if a == b {
-		t.Fatalf("bash session grant keys should differ by command: %q", a)
+		t.Fatalf("shell session grant keys should differ by command: %q", a)
 	}
 }
 
@@ -301,28 +301,28 @@ func TestSessionGrantKeyGroupsFileMutationTools(t *testing.T) {
 	}
 }
 
-func TestSessionGrantRuleForBashUsesPrefix(t *testing.T) {
-	got := SessionGrantRuleForScope("bash", "npm run test -- --watch")
-	if got != "Bash(npm run test:*)" {
+func TestSessionGrantRuleForShellUsesPrefix(t *testing.T) {
+	got := SessionGrantRuleForScope("shell", "npm run test -- --watch")
+	if got != "Shell(npm run test:*)" {
 		t.Errorf("SessionGrantRuleForScope prefix = %q", got)
 	}
-	if !RuleMatchesString(got, "bash", "npm run test -- src") {
+	if !RuleMatchesString(got, "shell", "npm run test -- src") {
 		t.Errorf("prefix session rule should match same package script")
 	}
-	if RuleMatchesString(got, "bash", "npm run build") {
+	if RuleMatchesString(got, "shell", "npm run build") {
 		t.Errorf("prefix session rule should not match another package script")
 	}
 }
 
-func TestBashCommandPrefixRejectsShellSyntax(t *testing.T) {
-	if got := BashCommandPrefix("go test ./... && rm -rf /tmp/x"); got != "" {
-		t.Errorf("BashCommandPrefix with shell syntax = %q, want empty", got)
+func TestShellCommandPrefixRejectsShellSyntax(t *testing.T) {
+	if got := ShellCommandPrefix("go test ./... && rm -rf /tmp/x"); got != "" {
+		t.Errorf("ShellCommandPrefix with shell syntax = %q, want empty", got)
 	}
-	if got := BashCommandPrefix("rm -rf /tmp/x"); got != "" {
-		t.Errorf("BashCommandPrefix dangerous command = %q, want empty", got)
+	if got := ShellCommandPrefix("rm -rf /tmp/x"); got != "" {
+		t.Errorf("ShellCommandPrefix dangerous command = %q, want empty", got)
 	}
-	if got := BashCommandPrefix("go test ./..."); got != "go test:*" {
-		t.Errorf("BashCommandPrefix = %q", got)
+	if got := ShellCommandPrefix("go test ./..."); got != "go test:*" {
+		t.Errorf("ShellCommandPrefix = %q", got)
 	}
 }
 
@@ -332,17 +332,17 @@ func TestRuleCoversString(t *testing.T) {
 		candidate string
 		want      bool
 	}{
-		{"Bash(go test:*)", "Bash(go test ./...)", true},
-		{"Bash(go test *)", "Bash(go test ./...)", true}, // legacy generated prefix
-		{"bash(go test *)", "Bash(go test)", true},
-		{"bash=go test ./...", "Bash(go test ./...)", true},
-		{"Bash(go test *)", "Bash(go test:*)", true}, // existing legacy prefix covers the new shape
-		{"Bash(go test:*)", "Bash(go test *)", true}, // new prefix prunes legacy prefix on save
-		{"Bash(go test ./...)", "Bash(go test:*)", false},
+		{"Shell(go test:*)", "Shell(go test ./...)", true},
+		{"Shell(go test *)", "Shell(go test ./...)", true}, // legacy generated prefix
+		{"shell(go test *)", "Shell(go test)", true},
+		{"shell=go test ./...", "Shell(go test ./...)", true},
+		{"Shell(go test *)", "Shell(go test:*)", true}, // existing legacy prefix covers the new shape
+		{"Shell(go test:*)", "Shell(go test *)", true}, // new prefix prunes legacy prefix on save
+		{"Shell(go test ./...)", "Shell(go test:*)", false},
 		{"Edit", "Edit(src/app.go)", true},
 		{"file_mutation", "Edit(src/app.go)", true},
 		{"Edit(src/app.go)", "Edit", false},
-		{"Bash(go test:*)", "Bash(go build ./...)", false},
+		{"Shell(go test:*)", "Shell(go build ./...)", false},
 	}
 	for _, c := range cases {
 		if got := RuleCoversString(c.existing, c.candidate); got != c.want {
@@ -363,8 +363,8 @@ func TestFileMutationRuleMatchesMutationToolsByPath(t *testing.T) {
 	if got := p.Decide("edit_file", false, json.RawMessage(`{"path":"src/other.go"}`)); got == Allow {
 		t.Errorf("edit_file different path = %v, want not Allow", got)
 	}
-	if got := p.Decide("bash", false, json.RawMessage(`{"command":"cat src/app.go"}`)); got == Allow {
-		t.Errorf("bash should not match Edit rule")
+	if got := p.Decide("shell", false, json.RawMessage(`{"command":"cat src/app.go"}`)); got == Allow {
+		t.Errorf("shell should not match Edit rule")
 	}
 }
 
@@ -374,7 +374,7 @@ func TestNewPolicy(t *testing.T) {
 	p := New("deny",
 		[]string{"ls"},
 		[]string{"read_file"},
-		[]string{"bash(rm*)"},
+		[]string{"shell(rm*)"},
 	)
 	if p.Mode != Deny {
 		t.Errorf("Mode = %v", p.Mode)

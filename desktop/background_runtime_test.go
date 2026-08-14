@@ -39,11 +39,11 @@ func (c *backgroundRuntimeController) WorkspaceLeaseState() workspacelease.State
 func TestBackgroundRuntimeAPIsKeepDetachedJobsActionable(t *testing.T) {
 	targetCtrl := &backgroundRuntimeController{
 		status: control.RuntimeStatus{BackgroundJobs: 1},
-		jobs:   []jobs.View{{ID: "job-target", Kind: "bash", Label: "target tests", Status: "running", StartedAt: 1}},
+		jobs:   []jobs.View{{ID: "job-target", Kind: "shell", Label: "target tests", Status: "running", StartedAt: 1}},
 	}
 	focusedCtrl := &backgroundRuntimeController{
 		status: control.RuntimeStatus{BackgroundJobs: 1},
-		jobs:   []jobs.View{{ID: "job-focused", Kind: "bash", Label: "focused tests", Status: "running", StartedAt: 2}},
+		jobs:   []jobs.View{{ID: "job-focused", Kind: "shell", Label: "focused tests", Status: "running", StartedAt: 2}},
 	}
 	target := &WorkspaceTab{ID: "target", TopicTitle: "Detached task", Ctrl: targetCtrl}
 	focused := &WorkspaceTab{ID: "focused", TopicTitle: "Focused task", Ctrl: focusedCtrl}
@@ -87,7 +87,7 @@ func TestBackgroundRuntimeAPIsKeepDetachedJobsActionable(t *testing.T) {
 func TestCancelJobForLocalRuntimeWhileRemoteWorkbenchIsActive(t *testing.T) {
 	localCtrl := &backgroundRuntimeController{
 		status: control.RuntimeStatus{BackgroundJobs: 1},
-		jobs:   []jobs.View{{ID: "job-local", Kind: "bash", Status: "running"}},
+		jobs:   []jobs.View{{ID: "job-local", Kind: "shell", Status: "running"}},
 	}
 	app := &App{
 		tabs:        map[string]*WorkspaceTab{"local": {ID: "local", Ctrl: localCtrl}},
@@ -132,7 +132,7 @@ func TestWorkspaceConflictIdentifiesExactLocalWriterWithoutIdentity(t *testing.T
 	}
 	ownerCtrl := &backgroundRuntimeController{
 		status: control.RuntimeStatus{BackgroundJobs: 1},
-		jobs:   []jobs.View{{ID: "owner-job", Kind: "bash", Status: "running"}},
+		jobs:   []jobs.View{{ID: "owner-job", Kind: "shell", Status: "running"}},
 		lease:  workspacelease.State{Acquired: true},
 	}
 	app := &App{

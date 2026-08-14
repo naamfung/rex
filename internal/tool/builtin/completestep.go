@@ -204,7 +204,7 @@ func verifyStepEvidence(ctx context.Context, items []stepEvidence) (hostVerified
 			if len(e.Paths) == 0 {
 				return 0, 0, fmt.Errorf("evidence %d: files evidence requires paths for host verification — cite the files you touched", i+1)
 			}
-			if !ledger.HasSuccessfulReadOrWrite(e.Paths) && !ledger.HasSuccessfulBashMentioningPaths(e.Paths) && !verifyPathsFromSession(ctx, e.Paths, false) {
+			if !ledger.HasSuccessfulReadOrWrite(e.Paths) && !ledger.HasSuccessfulShellMentioningPaths(e.Paths) && !verifyPathsFromSession(ctx, e.Paths, false) {
 				return 0, 0, fmt.Errorf("evidence %d: file paths have no matching successful read/write receipt in this turn%s", i+1, receiptHint("files touched this turn", ledger.TouchedPaths(8, false)))
 			}
 			hostVerified++
@@ -234,7 +234,7 @@ func verifyProjectChecks(ctx context.Context, items []stepEvidence) (int, error)
 			continue
 		}
 		if !ledger.HasSuccessfulCommandAfter(command, after) {
-			return 0, fmt.Errorf("project check %q from %s has no matching successful bash receipt after the latest matching write in this turn", command, checkSource(check))
+			return 0, fmt.Errorf("project check %q from %s has no matching successful shell receipt after the latest matching write in this turn", command, checkSource(check))
 		}
 	}
 	return len(checks), nil
@@ -345,7 +345,7 @@ func todoListInventory(todos []evidence.TodoItem) string {
 // verifyCommandFromSession scans the full conversation history (not just the
 // per-turn ledger) so a complete_step can cite a command that ran in an
 // earlier turn (the ledger resets per turn) or via a named tool instead of
-// bash. Calls whose recorded result is an error or a block are skipped — they
+// shell. Calls whose recorded result is an error or a block are skipped — they
 // prove the command was attempted, not that it succeeded.
 func verifyCommandFromSession(ctx context.Context, command string) bool {
 	msgs, ok := evidence.SessionMessagesFromContext(ctx)
@@ -371,7 +371,7 @@ func verifyCommandFromSession(ctx context.Context, command string) bool {
 			if evidence.CommandMatches(lookup, cmd) {
 				return true
 			}
-			if toolName != "" && toolName != "bash" && tc.Name == toolName {
+			if toolName != "" && toolName != "shell" && tc.Name == toolName {
 				return true
 			}
 		}
@@ -473,10 +473,10 @@ func firstWord(s string) string {
 	return s
 }
 
-// extractCommandFromCall extracts the bash "command" argument from a tool call
-// args JSON, or returns the tool name + path for non-bash tools.
+// extractCommandFromCall extracts the shell "command" argument from a tool call
+// args JSON, or returns the tool name + path for non-shell tools.
 func extractCommandFromCall(name string, argsJSON string) string {
-	if name == "bash" {
+	if name == "shell" {
 		var args struct {
 			Command string `json:"command"`
 		}
@@ -485,7 +485,7 @@ func extractCommandFromCall(name string, argsJSON string) string {
 		}
 		return strings.TrimSpace(args.Command)
 	}
-	// For non-bash tools, return "name path" so the command "ls ." can match
+	// For non-shell tools, return "name path" so the command "ls ." can match
 	// against a tool call `ls` with path `.`.
 	var args struct {
 		Path string `json:"path"`

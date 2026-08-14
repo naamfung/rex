@@ -11,11 +11,11 @@
 
 从提示词文件创建项目级 Profile：
 
-```bash
+```shell
 rex subagent create reviewer \
   --description "检查改动的正确性和回归风险" \
   --prompt-file reviewer.md \
-  --tools read_file,grep,bash \
+  --tools read_file,grep,shell \
   --model deepseek-pro \
   --effort high
 ```
@@ -27,7 +27,7 @@ scope。也可以通过 `--scope project` 或 `--scope global` 明确指定。�
 
 提示词可来自 `--prompt`、`--prompt-file PATH`、`--prompt-file -` 或标准输入：
 
-```bash
+```shell
 printf '%s\n' '检查任务，只报告可执行的问题。' | \
   rex subagent create reviewer --description "代码评审"
 ```
@@ -68,7 +68,7 @@ fleet(tasks=[
 
 脚本和其他 Headless 场景应使用显式命令：
 
-```bash
+```shell
 # 使用只读工具预览。
 rex subagent try reviewer "评审当前 diff"
 
@@ -100,7 +100,7 @@ rex subagent run <name> [--model REF] [--max-steps N] [--dir PATH] <task>
 
 `edit` 只修改命令行中显式提供的字段。用显式空值清除可选字段：
 
-```bash
+```shell
 rex subagent edit reviewer --model= --effort= --tools= --color=
 ```
 
@@ -124,7 +124,7 @@ runAs: subagent
 model: deepseek-pro
 effort: high
 read-only: true
-allowed-tools: [read_file, grep, bash]
+allowed-tools: [read_file, grep, shell]
 ---
 你是专注的代码评审员。检查指定改动，只返回可执行的问题，并按严重程度排序。
 ```

@@ -154,7 +154,7 @@ func TestMCPRuntimeSpecMatchesExactHostIdentity(t *testing.T) {
 		Sandbox: sandbox.Spec{
 			Mode: "enforce", WriteRoots: []string{"/write"}, ReadRoots: []string{"/read"},
 			AppContainerWriteRoots: []string{"/state"}, ForbidReadRoots: []string{"/secret"},
-			Network: true, MinimalWrites: true, Shell: sandbox.Shell{Kind: sandbox.ShellBash, Path: "/bin/bash"},
+			Network: true, MinimalWrites: true, Shell: sandbox.Shell{Kind: sandbox.ShellShell, Path: "/bin/bash"},
 		},
 		StateDir: "/state", StripRawPrefix: "db_", LowPriority: true,
 	}

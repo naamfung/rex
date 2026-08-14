@@ -312,7 +312,7 @@ func TestRedactMessagesDoesNotMutateInput(t *testing.T) {
 			Role:    provider.RoleAssistant,
 			Content: "checking",
 			ToolCalls: []provider.ToolCall{
-				{ID: "call_1", Name: "bash", Arguments: `{"command":"echo DEEPSEEK_API_KEY=` + secret + `"}`},
+				{ID: "call_1", Name: "shell", Arguments: `{"command":"echo DEEPSEEK_API_KEY=` + secret + `"}`},
 			},
 			MemoryCitations: []provider.MemoryCitation{{Note: "token " + secret}},
 		},

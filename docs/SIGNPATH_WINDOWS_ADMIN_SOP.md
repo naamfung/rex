@@ -318,7 +318,7 @@ You can either enable the approval process or use another certificate.
 
 正式验收前，应使签名契约 attestation 失效：
 
-```bash
+```shell
 gh variable set SIGNPATH_RELEASE_SIGNING_ATTESTATION \
   --repo esengine/DeepSeek-Rex \
   --body unverified
@@ -341,7 +341,7 @@ AMD64/ARM64，由 `CI builds` 自动批准 SignPath 请求，并跳过 publish j
 四个请求全部成功后，当前契约指纹会写入
 `SIGNPATH_RELEASE_SIGNING_ATTESTATION`。
 
-```bash
+```shell
 ./scripts/release-stable.sh X.Y.Z
 ```
 
@@ -352,7 +352,7 @@ AMD64/ARM64，由 `CI builds` 自动批准 SignPath 请求，并跳过 publish j
 
 ### 10.1 监控运行
 
-```bash
+```shell
 RUN_ID="$(gh run list \
   --repo esengine/DeepSeek-Rex \
   --workflow release-stable.yml \
@@ -421,7 +421,7 @@ SignPath Signing Requests 中应出现 4 个成功请求：
 
 预检会自动写入变量，只需读回核对：
 
-```bash
+```shell
 gh variable get SIGNPATH_RELEASE_SIGNING_ATTESTATION \
   --repo esengine/DeepSeek-Rex
 ```
@@ -489,7 +489,7 @@ Get-ChildItem "<Rex安装目录>" -Recurse -Filter *.exe |
 
 发生正式签名故障时，立即恢复失败关闭：
 
-```bash
+```shell
 gh variable set SIGNPATH_RELEASE_SIGNING_ATTESTATION \
   --repo esengine/DeepSeek-Rex \
   --body unverified

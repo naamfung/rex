@@ -54,13 +54,13 @@ func (f controlRecoveryReviewerFunc) Review(ctx context.Context, failure *recove
 }
 
 func TestRecoveryExecutionRiskDoesNotPrompt(t *testing.T) {
-	bash := &recoveryWriteTool{name: "bash", failOnce: true}
+	shell := &recoveryWriteTool{name: "shell", failOnce: true}
 	reg := tool.NewRegistry()
-	reg.Add(bash)
+	reg.Add(shell)
 
 	prov := &recordingProvider{streams: [][]provider.Chunk{
-		{{Type: provider.ChunkToolCall, ToolCall: &provider.ToolCall{ID: "1", Name: "bash", Arguments: `{"command":"npx vitest run src/lib/foo.test.ts 2>&1 | tail -40"}`}}},
-		{{Type: provider.ChunkToolCall, ToolCall: &provider.ToolCall{ID: "2", Name: "bash", Arguments: `{"command":"svn diff"}`}}},
+		{{Type: provider.ChunkToolCall, ToolCall: &provider.ToolCall{ID: "1", Name: "shell", Arguments: `{"command":"npx vitest run src/lib/foo.test.ts 2>&1 | tail -40"}`}}},
+		{{Type: provider.ChunkToolCall, ToolCall: &provider.ToolCall{ID: "2", Name: "shell", Arguments: `{"command":"svn diff"}`}}},
 		{{Type: provider.ChunkText, Text: "done"}},
 	}}
 
@@ -78,8 +78,8 @@ func TestRecoveryExecutionRiskDoesNotPrompt(t *testing.T) {
 		t.Fatalf("Run: %v", err)
 	}
 
-	if bash.runs != 2 {
-		t.Fatalf("bash runs = %d, want failed npx verification plus automatic svn diff", bash.runs)
+	if shell.runs != 2 {
+		t.Fatalf("shell runs = %d, want failed npx verification plus automatic svn diff", shell.runs)
 	}
 	if got := c.RecoveryMetrics().HumanPrompts; got != 0 {
 		t.Fatalf("execution risk prompts = %d, want 0", got)
@@ -155,13 +155,13 @@ func TestRecoveryReviseBlocksPlanTransition(t *testing.T) {
 }
 
 func TestRecoveryInactiveUnderYolo(t *testing.T) {
-	bash := &recoveryWriteTool{name: "bash", failOnce: true}
+	shell := &recoveryWriteTool{name: "shell", failOnce: true}
 	write := &recoveryWriteTool{name: "write_file"}
 	reg := tool.NewRegistry()
-	reg.Add(bash)
+	reg.Add(shell)
 	reg.Add(write)
 	prov := &recordingProvider{streams: [][]provider.Chunk{
-		{{Type: provider.ChunkToolCall, ToolCall: &provider.ToolCall{ID: "1", Name: "bash", Arguments: `{"command":"go test ./..."}`}}},
+		{{Type: provider.ChunkToolCall, ToolCall: &provider.ToolCall{ID: "1", Name: "shell", Arguments: `{"command":"go test ./..."}`}}},
 		{{Type: provider.ChunkToolCall, ToolCall: &provider.ToolCall{ID: "2", Name: "write_file", Arguments: `{"path":"a.go","content":"x"}`}}},
 		{{Type: provider.ChunkText, Text: "done"}},
 	}}
@@ -192,12 +192,12 @@ func TestRecoveryInactiveUnderYolo(t *testing.T) {
 }
 
 func TestRecoveryHeadlessDoesNotBlockExecutionRisk(t *testing.T) {
-	bash := &recoveryWriteTool{name: "bash", failOnce: true}
+	shell := &recoveryWriteTool{name: "shell", failOnce: true}
 	reg := tool.NewRegistry()
-	reg.Add(bash)
+	reg.Add(shell)
 	prov := &recordingProvider{streams: [][]provider.Chunk{
-		{{Type: provider.ChunkToolCall, ToolCall: &provider.ToolCall{ID: "1", Name: "bash", Arguments: `{"command":"go test ./..."}`}}},
-		{{Type: provider.ChunkToolCall, ToolCall: &provider.ToolCall{ID: "2", Name: "bash", Arguments: `{"command":"git push origin feature"}`}}},
+		{{Type: provider.ChunkToolCall, ToolCall: &provider.ToolCall{ID: "1", Name: "shell", Arguments: `{"command":"go test ./..."}`}}},
+		{{Type: provider.ChunkToolCall, ToolCall: &provider.ToolCall{ID: "2", Name: "shell", Arguments: `{"command":"git push origin feature"}`}}},
 		{{Type: provider.ChunkText, Text: "reported blocker"}},
 	}}
 	sess := agent.NewSession("sys")
@@ -215,8 +215,8 @@ func TestRecoveryHeadlessDoesNotBlockExecutionRisk(t *testing.T) {
 	if err := c.Run(ctx, "test then fix"); err != nil {
 		t.Fatalf("headless Run: %v", err)
 	}
-	if bash.runs != 2 {
-		t.Fatalf("headless Auto should leave push to permission policy, bash runs=%d", bash.runs)
+	if shell.runs != 2 {
+		t.Fatalf("headless Auto should leave push to permission policy, shell runs=%d", shell.runs)
 	}
 	if got := requestMessagesText(prov.requests[len(prov.requests)-1].Messages); strings.Contains(got, "no decision channel") {
 		t.Fatalf("execution risk unexpectedly produced headless plan blocker:\n%s", got)
@@ -318,7 +318,7 @@ func TestSetFreshSessionPathClearsRecoveryState(t *testing.T) {
 	gate := c.recoveryGate
 	c.mu.Unlock()
 	gate.ObserveResult(context.Background(), recovery.Observation{
-		Tool: "bash", Verification: true,
+		Tool: "shell", Verification: true,
 		Args: json.RawMessage(`{"command":"go test ./..."}`), ErrSummary: "fail",
 	})
 	if st := gate.Snapshot().Tasks["root"]; st == nil || st.Failure == nil {
@@ -373,7 +373,7 @@ func TestFreshSessionRotationsClearRecoveryState(t *testing.T) {
 			gate := c.recoveryGate
 			c.mu.Unlock()
 			gate.ObserveResult(context.Background(), recovery.Observation{
-				Tool: "bash", Verification: true,
+				Tool: "shell", Verification: true,
 				Args: json.RawMessage(`{"command":"go test ./..."}`), ErrSummary: "fail",
 			})
 			if err := tc.rotate(c); err != nil {
@@ -422,7 +422,7 @@ func TestNewSessionWaitsForPendingRecoveryPersistence(t *testing.T) {
 	ag.SetRecoveryGate(gate)
 
 	gate.ObserveResult(context.Background(), recovery.Observation{
-		Tool: "bash", Verification: true,
+		Tool: "shell", Verification: true,
 		Args: json.RawMessage(`{"command":"go test ./..."}`), ErrSummary: "fail",
 	})
 	select {

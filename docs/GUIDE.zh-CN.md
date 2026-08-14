@@ -54,7 +54,7 @@ default_model = "deepseek-flash"   # 执行器；设 [agent].planner_model 可�
 
 [agent]
 reasoning_language = "auto"      # 可见思考过程语言：auto|zh|en
-# plan_mode_read_only_commands = ["gh issue view"]   # 仅兼容旧配置；Plan bash 现由 Permissions 决定
+# plan_mode_read_only_commands = ["gh issue view"]   # 仅兼容旧配置；Plan shell 现由 Permissions 决定
 # planner_model = "deepseek-pro"      # 可选的低频规划器
 # subagent_model = "deepseek-pro"     # runAs=subagent skill 的默认模型
 # subagent_models = { review = "deepseek-pro", security_review = "deepseek-pro" }
@@ -73,7 +73,7 @@ api_key_env = "DEEPSEEK_API_KEY"
 
 [tools]
 enabled = []   # 省略/为空 = 全部内置工具
-bash_timeout_seconds = 120   # 前台安全上限；设为 0 表示不设工具层超时
+shell_timeout_seconds = 120   # 前台安全上限；设为 0 表示不设工具层超时
 mcp_startup_timeout_seconds = 30   # 后台 initialize + tools/list 安全上限
 mcp_call_timeout_seconds = 300   # MCP 调用默认安全上限；可用 plugin/tool 覆盖
 
@@ -89,8 +89,8 @@ enabled = true   # 启动时把 OS、shell 和常见工具摘要稳定注入 pro
 
 [permissions]
 mode  = "ask"                                # 无规则命中时 writer 的兜底：ask|allow|deny
-deny  = ["Bash(rm -rf*)", "Bash(git push*)"] # 任何模式下都硬阻断
-allow = ["Bash(go test:*)"]                  # 从不询问
+deny  = ["Shell(rm -rf*)", "Shell(git push*)"] # 任何模式下都硬阻断
+allow = ["Shell(go test:*)"]                  # 从不询问
 
 [sandbox]
 # workspace_root = ""          # 文件写工具被限制在此目录；留空 = 当前目录
@@ -118,7 +118,7 @@ tool_timeout_seconds = { "generate_video" = 1800 }   # 可选：raw MCP tool 名
 `readOnlyHint: true` 且无 `destructiveHint`。
 
 `[agent].plan_mode_read_only_commands` 也继续参与配置 round-trip，但主 Plan 工作流不再维护独立的
-bash allowlist 或信任提示。Plan 与常规模式使用相同的 Permissions 规则做 bash 分类和审批；Sandbox
+shell allowlist 或信任提示。Plan 与常规模式使用相同的 Permissions 规则做 shell 分类和审批；Sandbox
 仍是文件系统、进程和网络的强制边界。独立 planner 和显式只读 subagent runner 继续使用自己的严格
 只读工具 registry 与前台命令分类器。
 
@@ -132,7 +132,7 @@ bash allowlist 或信任提示。Plan 与常规模式使用相同的 Permissions
 CLI 可以向 `https://crash.rex.io` 发送每日最多一次的匿名活跃安装 ping，
 以及有界、完全不含内容的事件计数。使用以下用户全局命令配置：
 
-```bash
+```shell
 rex config telemetry          # 查看当前生效模式
 rex config telemetry auto     # 默认：仅本机交互式 TTY
 rex config telemetry on       # 也允许本机 headless `rex run`
@@ -168,7 +168,7 @@ panic 原文绝不会被序列化；绝对源码路径会变成 `<path>/<file>.g
 
 崩溃报告绝不会自动上传。使用以下命令审阅和管理：
 
-```bash
+```shell
 rex report                 # 预览最新报告；TTY 中询问后才发送
 rex report list            # 列出本地报告
 rex report show [ID]       # 仅预览，不发送
@@ -186,7 +186,7 @@ rex report delete [ID]     # 不发送，直接删除
 `rex serve` 会用同一个本地 Rex 引擎启动浏览器 UI。适合不安装桌面端但想用可视化界面、
 在远程开发机上通过 tunnel 使用，或把当前会话临时共享给浏览器查看的场景。
 
-```bash
+```shell
 cd your-project
 rex serve
 # 打开 http://127.0.0.1:8787
@@ -195,7 +195,7 @@ rex serve
 默认监听 `127.0.0.1:8787`，认证模式是 `auth_mode = "none"`。这个默认值只适合本机使用。
 如果要绑定到非 loopback 地址、通过 tunnel 暴露，或放到反向代理后面，请先开启认证再分享 URL：
 
-```bash
+```shell
 rex serve --auth token
 rex serve --addr 0.0.0.0:8787 --auth token
 rex serve --auth password --password 'temporary-password'
@@ -204,7 +204,7 @@ rex serve --auth password --password 'temporary-password'
 Token 模式会在终端打印带 `?token=...` 的分享链接；可通过 `--token` 或 `[serve].token`
 复用固定 token。Password 模式必须在启动时传 `--password`，或在配置里保存 bcrypt hash：
 
-```bash
+```shell
 rex serve --hash-password --password 'strong-password'
 
 # <Rex home>/config.toml
@@ -256,7 +256,7 @@ target = "127.0.0.1:5432"
 
 命令行:
 
-```bash
+```shell
 rex remote add gpu-box dev@203.0.113.7 --workspace '~/projects/app'
 rex remote import --all              # 导入别名；连接时通过 ssh -G 解析 Include/Match 等规则
 rex remote test gpu-box              # 拨号 + 认证 + 主机密钥确认
@@ -517,12 +517,12 @@ CLI/TUI 文本输入可通过 `[ui].cursor_shape` 设置光标形状，支持 `u
 
 ## 权限与沙盒
 
-权限逐次调用把关：`deny` > `ask` > `allow` > 兜底。Bash 和文件修改都要审核；
+权限逐次调用把关：`deny` > `ask` > `allow` > 兜底。Shell 和文件修改都要审核；
 只读工具一般不需要。审核规则不是按“按钮文案”存，而是按权限规则匹配，比如
-`Bash(npm run build)`、`Bash(npm run test:*)`、`Edit(docs/**)` 这种形式。
-`rex` 会在 writer 调用前征求同意（普通工具为 `1` 本次 · `2` 本会话允许此范围 · `3` 总是允许此范围（保存） · `4` 拒绝；Bash 可额外选择命令前缀授权）；
-其中 Bash 默认按具体命令记，也可按安全推导出的命令前缀记（如 `Bash(go test:*)`）；文件编辑类工具的本会话授权按编辑能力记，持久授权则写入 `Edit(<path>)` 文件路径规则；
-参数/算术展开、赋值、不含嵌套执行的 heredoc、文件重定向和 glob 不能复用裸 `Bash`、前缀或 glob Allow；用户保存时写入整条 `Bash=<literal>`，但它们仍按普通 fallback 执行，因此 Auto 不会额外询问。命令/进程替换、动态命令名、`eval`、`source`、Shell `-c`、运行时内联代码和无法解析的结构默认强制人工；无头 Ask/Auto/DontAsk 会拒绝这类未精确授权的命令，YOLO 可以绕过。高级用户可设置 `[permissions] allow_dynamic_bash = true`，让 Allow fallback（包括 Auto）覆盖这类动态命令；显式 `ask` 与 `deny` 规则仍然优先。由于无头运行没有审批界面，默认 Ask 对普通 writer fallback 和显式 ask 规则也会 fail closed；无人值守自动化需要放行普通 writer 时，使用 `rex run --auto ...`、`-y` 或 `--permission-mode auto`。配置的 `ask` 与 `deny` 始终优先。
+`Shell(npm run build)`、`Shell(npm run test:*)`、`Edit(docs/**)` 这种形式。
+`rex` 会在 writer 调用前征求同意（普通工具为 `1` 本次 · `2` 本会话允许此范围 · `3` 总是允许此范围（保存） · `4` 拒绝；Shell 可额外选择命令前缀授权）；
+其中 Shell 默认按具体命令记，也可按安全推导出的命令前缀记（如 `Shell(go test:*)`）；文件编辑类工具的本会话授权按编辑能力记，持久授权则写入 `Edit(<path>)` 文件路径规则；
+参数/算术展开、赋值、不含嵌套执行的 heredoc、文件重定向和 glob 不能复用裸 `Shell`、前缀或 glob Allow；用户保存时写入整条 `Shell=<literal>`，但它们仍按普通 fallback 执行，因此 Auto 不会额外询问。命令/进程替换、动态命令名、`eval`、`source`、Shell `-c`、运行时内联代码和无法解析的结构默认强制人工；无头 Ask/Auto/DontAsk 会拒绝这类未精确授权的命令，YOLO 可以绕过。高级用户可设置 `[permissions] allow_dynamic_shell = true`，让 Allow fallback（包括 Auto）覆盖这类动态命令；显式 `ask` 与 `deny` 规则仍然优先。由于无头运行没有审批界面，默认 Ask 对普通 writer fallback 和显式 ask 规则也会 fail closed；无人值守自动化需要放行普通 writer 时，使用 `rex run --auto ...`、`-y` 或 `--permission-mode auto`。配置的 `ask` 与 `deny` 始终优先。
 
 Ask 不是只读模式：writer 获得批准后仍会执行。Permissions 决定放行或询问，Sandbox 才是强制能力边界。
 Sandbox 是授权之后的第二层边界，不能替代命令解析，也不能把无法证明静态安全的命令变成可自动授权命令。
@@ -532,19 +532,19 @@ Sandbox 是授权之后的第二层边界，不能替代命令解析，也不能
 之外的任何路径（默认当前目录，编辑不出项目），并解析符号链接与 `..`，使链接无法
 打洞越界。`forbid_read` 可选地隐藏敏感文件或目录，使 agent 的读文件、列目录和搜索工具不能读取或列出它们；
 建议使用绝对路径或 `${HOME}` / `${VAR}`，不要写 `~`，因为配置只做环境变量展开。
-`bash` 本身默认进 OS 沙盒（`[sandbox] bash`：macOS 使用 Seatbelt，Linux 使用 bubblewrap）：
+`shell` 本身默认进 OS 沙盒（`[sandbox] shell`：macOS 使用 Seatbelt，Linux 使用 bubblewrap）：
 命令只能写这些 root（外加平台按命令提供的临时/缓存 root），
 OS 沙盒生效时也不能读取配置的 `forbid_read` roots，`[sandbox] network` 为真时才能联网。
 Rex 始终会从工具子进程环境中移除已保存的 provider 与 bot 凭据变量，并自动把
 全局凭据 `.env` 加入运行时禁读边界；项目 `.env` 仍保持现有的 workspace 范围行为。
-**Windows 说明：**Rex 不在 Windows 上提供 OS 级 Bash 沙箱，生效模式固定为
-`off`。旧配置即使写了 `bash = "enforce"` 也会解析为 `off`，`rex doctor`
-会提示该设置被忽略，桌面设置中的选择器也为只读。Bash 命令会在不受 OS 沙箱限制的
+**Windows 说明：**Rex 不在 Windows 上提供 OS 级 Shell 沙箱，生效模式固定为
+`off`。旧配置即使写了 `shell = "enforce"` 也会解析为 `off`，`rex doctor`
+会提示该设置被忽略，桌面设置中的选择器也为只读。Shell 命令会在不受 OS 沙箱限制的
 环境中运行；专用文件工具仍会在进程内执行 `workspace_root`、`allow_write` 和
 `forbid_read` 边界。已保存的凭据变量仍不会进入子进程环境，但获得批准的无沙箱 shell
 以当前用户身份运行，不能作为保护其他用户可读文件的安全边界。
 
-没有可用 OS 沙盒时，`bash = "enforce"` 会拒绝 bash 执行，不会无沙盒运行。
+没有可用 OS 沙盒时，`shell = "enforce"` 会拒绝 shell 执行，不会无沙盒运行。
 Windows 上兼容的值始终为 `off`。
 
 反馈编码质量问题时，可运行 `rex doctor quality <branch-id-or-path>`（加
@@ -560,7 +560,7 @@ compaction 摘要数，以及可用时的桌面端 token/cache telemetry。结�
 当 skill、斜杠命令、Hook、插件包、MCP 或 `AGENTS.md` 缺失、被覆盖或启动失败时，用统一只读诊断。完整参数、JSON schema 与 issue code 见
 **[能力诊断](./CAPABILITY_DIAGNOSTICS.zh-CN.md)**。
 
-```bash
+```shell
 # 静态（默认）：无网络、不启动 MCP 子进程
 rex doctor capabilities
 
@@ -703,9 +703,9 @@ RPC 调用。两者都可按服务器覆盖。
 
 Headless CLI 提供显式管理和运行命令，同时不改变普通 `rex run` 的任务语义：
 
-```bash
+```shell
 rex subagent list
-rex subagent create reviewer --description "审查改动" --prompt-file reviewer.md --tools read_file,grep,bash
+rex subagent create reviewer --description "审查改动" --prompt-file reviewer.md --tools read_file,grep,shell
 rex subagent edit reviewer --effort high --model deepseek-pro
 rex subagent try reviewer "审查当前 diff"   # 始终只读
 rex subagent run reviewer "审查并修复当前 diff"
@@ -900,7 +900,7 @@ workflow skill 派发 reviewer subagent 的场景，同时避免无限递归和�
 
 当计划阶段需要**明确隔离为只读**的深度调研时，用 `read_only_task`；如果更适合复用已有 skill，
 用 `read_only_skill`。两者都会启动
-ephemeral 只读 subagent，只暴露只读研究工具和安全前台 bash，只返回最终答案，不创建
+ephemeral 只读 subagent，只暴露只读研究工具和安全前台 shell，只返回最终答案，不创建
 可续接的 subagent transcript。只读嵌套委派会在 `max_subagent_depth` 内可用，其内部仍不提供
 可写的 `task` / `run_skill`。在 token economy 模式下，只用
 `connect_tool_source(source="read_only_skill")` 连接这条窄入口；完整的 `skills`
@@ -920,7 +920,7 @@ destructive MCP 目标、来自未授权 server 的 reader，以及一切会改�
 | `rex review`（CLI） | 只读评审 diff 或分支 |
 | 桌面端 preview/review 子代理 | 桌面端只读分析面 |
 
-交互式双模型 Planner 使用专用构造路径（`NewPlannerAgent`）：仍阻止 bash、文件写入与普通
+交互式双模型 Planner 使用专用构造路径（`NewPlannerAgent`）：仍阻止 shell、文件写入与普通
 writer，但可通过固定的 `use_capability` 代理调用已授权、非 destructive 的 MCP，不再要求
 `readOnlyHint`。直接 `mcp__*` schema 永不进入 Planner 工具列表，因此 MCP 安装/连接变动
 不会在一次性 schema 升级后继续改变 Planner 缓存前缀。缺少 `readOnlyHint` 不再阻止 Planner；
@@ -945,7 +945,7 @@ server 无法在这里提升权限。严格只读边界比独立 Planner 更窄�
 
 启动会话时可以用 `--profile economy|balanced|delivery` 选择运行模式，例如
 `rex run --profile delivery "修复并验证这个 bug"`。Economy（轻量）初始只带 9 个工具：
-直接读/bash/编辑/写入、后台 shell 生命周期控制、`ask` 和 `connect_tool_source`；内置文档、
+直接读/shell/编辑/写入、后台 shell 生命周期控制、`ask` 和 `connect_tool_source`；内置文档、
 专用搜索/文件/
 workflow 工具、session history、memory 写入、slash command、Skills、MCP、LSP、网络、安装与
 subagent 都在任务需要时才连接。

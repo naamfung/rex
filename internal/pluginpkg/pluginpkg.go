@@ -754,7 +754,7 @@ func validateManifest(root string, m *Manifest) error {
 				return fmt.Errorf("hook command or contextFile is required")
 			}
 			if !h.ArgsSet && !validHookShell(h.Shell) {
-				return fmt.Errorf("hook shell %q is not supported (use auto, bash, powershell, pwsh, or cmd)", h.Shell)
+				return fmt.Errorf("hook shell %q is not supported (use auto, shell, powershell, pwsh, or cmd)", h.Shell)
 			}
 			if h.Command != "" && !h.ShellCommand && !filepath.IsAbs(h.Command) {
 				if err := validateRelativePath(h.Command); err != nil {
@@ -786,7 +786,7 @@ func validateManifest(root string, m *Manifest) error {
 
 func validHookShell(shell string) bool {
 	switch strings.ToLower(strings.TrimSpace(shell)) {
-	case "", "auto", "bash", "powershell", "pwsh", "cmd":
+	case "", "auto", "shell", "powershell", "pwsh", "cmd":
 		return true
 	default:
 		return false

@@ -14,7 +14,7 @@ import (
 	"rex/internal/sandbox"
 )
 
-var windowsHookBash struct {
+var windowsHookShell struct {
 	sync.Once
 	path string
 	err  error
@@ -26,8 +26,8 @@ var windowsDefaultHookShell struct {
 	err   error
 }
 
-// These helpers preserve explicit `sh -c` / `bash -c` hook contracts on
-// Windows while allowing the caller to supply the effective configured Bash.
+// These helpers preserve explicit `sh -c` / `shell -c` hook contracts on
+// Windows while allowing the caller to supply the effective configured Shell.
 func windowsPOSIXShellArgvInvocationWith(command string, args []string, resolve func() (string, error)) (string, []string, bool, error) {
 	if !isBarePOSIXShellWord(command) || !hasCommandStringFlag(args) {
 		return "", nil, false, nil
@@ -157,7 +157,7 @@ func isBarePOSIXShellWord(word string) bool {
 		return false
 	}
 	word = strings.ToLower(word)
-	return word == "sh" || word == "sh.exe" || word == "bash" || word == "bash.exe"
+	return word == "sh" || word == "sh.exe" || word == "shell" || word == "shell.exe"
 }
 
 func hasCommandStringFlag(args []string) bool {
@@ -168,7 +168,7 @@ func hasCommandStringFlag(args []string) bool {
 		}
 		if strings.HasPrefix(arg, "--") {
 			name, _, hasInlineValue := strings.Cut(strings.TrimPrefix(arg, "--"), "=")
-			if !hasInlineValue && bashLongOptionNeedsOperand(name) {
+			if !hasInlineValue && shellLongOptionNeedsOperand(name) {
 				if i+1 >= len(args) {
 					return false
 				}
@@ -197,32 +197,32 @@ func hasCommandStringFlag(args []string) bool {
 	return false
 }
 
-func bashLongOptionNeedsOperand(name string) bool {
+func shellLongOptionNeedsOperand(name string) bool {
 	return name == "init-file" || name == "rcfile"
 }
 
-func cachedWindowsHookBash() (string, error) {
-	windowsHookBash.Do(func() {
-		windowsHookBash.path, windowsHookBash.err = discoverWindowsHookBash("")
+func cachedWindowsHookShell() (string, error) {
+	windowsHookShell.Do(func() {
+		windowsHookShell.path, windowsHookShell.err = discoverWindowsHookShell("")
 	})
-	return windowsHookBash.path, windowsHookBash.err
+	return windowsHookShell.path, windowsHookShell.err
 }
 
-func resolveWindowsHookBash(preferredPath string) (string, error) {
+func resolveWindowsHookShell(preferredPath string) (string, error) {
 	if strings.TrimSpace(preferredPath) == "" {
-		return cachedWindowsHookBash()
+		return cachedWindowsHookShell()
 	}
-	return discoverWindowsHookBash(preferredPath)
+	return discoverWindowsHookShell(preferredPath)
 }
 
-func discoverWindowsHookBash(preferredPath string) (string, error) {
-	shell := sandbox.ResolveShell("bash", preferredPath, nil)
-	if shell.Kind != sandbox.ShellBash {
-		return "", missingWindowsHookBashError()
+func discoverWindowsHookShell(preferredPath string) (string, error) {
+	shell := sandbox.ResolveShell("shell", preferredPath, nil)
+	if shell.Kind != sandbox.ShellShell {
+		return "", missingWindowsHookShellError()
 	}
 	path, err := resolvedHookShellPath(shell)
 	if err != nil {
-		return "", missingWindowsHookBashError()
+		return "", missingWindowsHookShellError()
 	}
 	return path, nil
 }
@@ -232,7 +232,7 @@ func cachedWindowsDefaultHookShell() (sandbox.Shell, error) {
 		sh := sandbox.ResolveShell("", "", nil)
 		path, err := resolvedHookShellPath(sh)
 		if err != nil {
-			windowsDefaultHookShell.err = errors.New("hook requires a shell on Windows, but neither Git Bash nor PowerShell is usable")
+			windowsDefaultHookShell.err = errors.New("hook requires a shell on Windows, but neither Git Shell nor PowerShell is usable")
 			return
 		}
 		sh.Path = path
@@ -257,8 +257,8 @@ func resolvedHookShellPath(shell sandbox.Shell) (string, error) {
 	return "", fmt.Errorf("hook shell %q is not executable", path)
 }
 
-func missingWindowsHookBashError() error {
-	return errors.New("hook requires a POSIX shell on Windows, but no usable Git Bash was found; install Git for Windows or replace the POSIX shell hook with a native portable command")
+func missingWindowsHookShellError() error {
+	return errors.New("hook requires a POSIX shell on Windows, but no usable Git Shell was found; install Git for Windows or replace the POSIX shell hook with a native portable command")
 }
 
 // decodeHookOutput keeps UTF-8-native runtimes such as Node byte-for-byte,

@@ -32,7 +32,7 @@
 
 在 shell 或脚本里修改：
 
-```bash
+```shell
 rex config reasoning-language auto
 rex config reasoning-language zh
 rex config reasoning-language en
@@ -40,7 +40,7 @@ rex config reasoning-language en
 
 默认写入用户配置。要写入当前项目的覆盖配置：
 
-```bash
+```shell
 rex config reasoning-language --local zh
 ```
 
@@ -56,7 +56,7 @@ rex config reasoning-language --local zh
 
 单次 headless 运行也会读取同一设置：
 
-```bash
+```shell
 rex run "解释这个模块"
 ```
 

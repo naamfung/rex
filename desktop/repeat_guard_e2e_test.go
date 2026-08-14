@@ -33,19 +33,19 @@ func (t desktopCountingTool) Execute(context.Context, json.RawMessage) (string, 
 	return "ok", nil
 }
 
-func TestDesktopE2EBlocksRepeatedSuccessfulBashFileWrite(t *testing.T) {
+func TestDesktopE2EBlocksRepeatedSuccessfulShellFileWrite(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping desktop E2E repeat-guard test in short mode")
 	}
 
 	var calls int32
 	reg := tool.NewRegistry()
-	reg.Add(desktopCountingTool{name: "bash", calls: &calls})
+	reg.Add(desktopCountingTool{name: "shell", calls: &calls})
 	args := `{"command":"python -c \"with open('prompt.txt', 'w') as f: f.write('hello')\""}`
 	prov := agenttest.NewMock("scripted-desktop",
-		agenttest.Turn{ToolCalls: []provider.ToolCall{{ID: "c1", Name: "bash", Arguments: args}}},
-		agenttest.Turn{ToolCalls: []provider.ToolCall{{ID: "c2", Name: "bash", Arguments: args}}},
-		agenttest.Turn{ToolCalls: []provider.ToolCall{{ID: "c3", Name: "bash", Arguments: args}}},
+		agenttest.Turn{ToolCalls: []provider.ToolCall{{ID: "c1", Name: "shell", Arguments: args}}},
+		agenttest.Turn{ToolCalls: []provider.ToolCall{{ID: "c2", Name: "shell", Arguments: args}}},
+		agenttest.Turn{ToolCalls: []provider.ToolCall{{ID: "c3", Name: "shell", Arguments: args}}},
 		agenttest.Turn{Text: "done"},
 	)
 	events := make(chan event.Event, 32)
@@ -70,7 +70,7 @@ func TestDesktopE2EBlocksRepeatedSuccessfulBashFileWrite(t *testing.T) {
 					t.Fatalf("turn failed: %v", e.Err)
 				}
 				if got := atomic.LoadInt32(&calls); got != 2 {
-					t.Fatalf("bash executed %d times, want 2 before the repeat guard blocks", got)
+					t.Fatalf("shell executed %d times, want 2 before the repeat guard blocks", got)
 				}
 				if len(results) != 3 {
 					t.Fatalf("tool results = %d, want 3", len(results))

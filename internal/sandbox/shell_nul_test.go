@@ -3,34 +3,34 @@ package sandbox
 import "testing"
 
 func TestNormalizeNullRedirects(t *testing.T) {
-	const bash = "/dev/null"
+	const shell = "/dev/null"
 	cases := []struct {
 		in, sink, want string
 	}{
-		{"echo hi 2>nul", bash, "echo hi 2>/dev/null"},
+		{"echo hi 2>nul", shell, "echo hi 2>/dev/null"},
 		{"echo hi 2>nul", "$null", "echo hi 2>$null"},
 		{"echo hi 2>/dev/null", "$null", "echo hi 2>$null"},
-		{"echo hi 2>$null", bash, "echo hi 2>/dev/null"},
+		{"echo hi 2>$null", shell, "echo hi 2>/dev/null"},
 		{"echo hi 2>$NULL", "$null", "echo hi 2>$null"},
-		{"build >nul 2>&1", bash, "build >/dev/null 2>&1"},
-		{"a 2>nul; b", bash, "a 2>/dev/null; b"},
-		{"go test 1>>NUL", bash, "go test 1>>/dev/null"},
-		{"x > nul", bash, "x >/dev/null"},
+		{"build >nul 2>&1", shell, "build >/dev/null 2>&1"},
+		{"a 2>nul; b", shell, "a 2>/dev/null; b"},
+		{"go test 1>>NUL", shell, "go test 1>>/dev/null"},
+		{"x > nul", shell, "x >/dev/null"},
 		{"x >nul", "$null", "x >$null"},
-		{"probe &>nul", bash, "probe &>/dev/null"},
+		{"probe &>nul", shell, "probe &>/dev/null"},
 		{"probe &>/dev/null", "$null", "probe &>$null"},
-		{"probe &>>$null", bash, "probe &>>/dev/null"},
+		{"probe &>>$null", shell, "probe &>>/dev/null"},
 		// Not a nul redirect — leave untouched.
-		{"echo nul", bash, "echo nul"},
-		{"grep nul file.txt", bash, "grep nul file.txt"},
-		{"cat nul.txt", bash, "cat nul.txt"},
+		{"echo nul", shell, "echo nul"},
+		{"grep nul file.txt", shell, "grep nul file.txt"},
+		{"cat nul.txt", shell, "cat nul.txt"},
 		{"cat /dev/null.txt", "$null", "cat /dev/null.txt"},
-		{"echo '$null >nul '", bash, "echo '$null >nul '"},
+		{"echo '$null >nul '", shell, "echo '$null >nul '"},
 		{"echo \"quoted >/dev/null \"", "$null", "echo \"quoted >/dev/null \""},
-		{"echo \\>nul", bash, "echo \\>nul"},
-		{"run 2>&1", bash, "run 2>&1"},
-		{"rm nul", bash, "rm nul"},
-		{"echo nullish", bash, "echo nullish"},
+		{"echo \\>nul", shell, "echo \\>nul"},
+		{"run 2>&1", shell, "run 2>&1"},
+		{"rm nul", shell, "rm nul"},
+		{"echo nullish", shell, "echo nullish"},
 	}
 	for _, c := range cases {
 		if got := normalizeNullRedirects(c.in, c.sink); got != c.want {
@@ -52,9 +52,9 @@ func TestNormalizeNullRedirectsPreservesHereDocBody(t *testing.T) {
 }
 
 func TestArgvNormalizesNullRedirects(t *testing.T) {
-	bashArgv := Shell{Kind: ShellBash, Path: "bash"}.argv("echo hi 2>nul")
-	if last := bashArgv[len(bashArgv)-1]; last != "echo hi 2>/dev/null" {
-		t.Errorf("bash argv command = %q, want nul rewritten to /dev/null", last)
+	shellArgv := Shell{Kind: ShellShell, Path: "shell"}.argv("echo hi 2>nul")
+	if last := shellArgv[len(shellArgv)-1]; last != "echo hi 2>/dev/null" {
+		t.Errorf("shell argv command = %q, want nul rewritten to /dev/null", last)
 	}
 	psArgv := Shell{Kind: ShellPowerShell, Path: "powershell"}.argv("echo hi 2>/dev/null")
 	if last := psArgv[len(psArgv)-1]; last != psUTF8Prologue+"echo hi 2>$null" {

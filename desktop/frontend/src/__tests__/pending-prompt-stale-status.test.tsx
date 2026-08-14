@@ -194,12 +194,12 @@ eq(replayed.promptArrivedId, "plan-1", "same-id replay keeps the anchor id");
 
   // Backend drained the ordinary tool approval: dismissed + tombstoned so a
   // delayed re-delivery cannot resurrect it (round 2 contract preserved).
-  const bashEvent = { kind: "approval_request", approval: { id: "bash-3", tool: "bash", subject: "rm -rf build" } } as WireEvent;
-  const armedBash = reducer({ ...initialState }, { type: "event", e: bashEvent });
-  const drained = reducer(armedBash, { type: "approval_drained", ids: ["bash-3"], epoch: armedBash.promptEpoch });
+  const shellEvent = { kind: "approval_request", approval: { id: "shell-3", tool: "shell", subject: "rm -rf build" } } as WireEvent;
+  const armedShell = reducer({ ...initialState }, { type: "event", e: shellEvent });
+  const drained = reducer(armedShell, { type: "approval_drained", ids: ["shell-3"], epoch: armedShell.promptEpoch });
   eq(drained.approval, undefined, "a drained approval is dismissed");
-  eq(drained.resolvedPromptId, "bash-3", "a drained approval is tombstoned like an answered one");
-  const zombieReplay = reducer(drained, { type: "event", e: bashEvent });
+  eq(drained.resolvedPromptId, "shell-3", "a drained approval is tombstoned like an answered one");
+  const zombieReplay = reducer(drained, { type: "event", e: shellEvent });
   eq(zombieReplay.approval, undefined, "a delayed re-delivery of the drained prompt stays suppressed");
 }
 
@@ -237,11 +237,11 @@ eq(replayed.promptArrivedId, "plan-1", "same-id replay keeps the anchor id");
 // resolves, the replacement controller may reuse the same approval id; the
 // old result must not dismiss or tombstone the replacement's prompt.
 {
-  const approval = { kind: "approval_request", approval: { id: "1", tool: "bash", subject: "old controller" } } as WireEvent;
+  const approval = { kind: "approval_request", approval: { id: "1", tool: "shell", subject: "old controller" } } as WireEvent;
   const armedA = reducer({ ...initialState }, { type: "event", e: approval });
   const epochA = armedA.promptEpoch;
   const rebuilt = reducer(armedA, { type: "controller_rebuilt" });
-  const freshApproval = { kind: "approval_request", approval: { id: "1", tool: "bash", subject: "new controller" } } as WireEvent;
+  const freshApproval = { kind: "approval_request", approval: { id: "1", tool: "shell", subject: "new controller" } } as WireEvent;
   const armedB = reducer(rebuilt, { type: "event", e: freshApproval });
 
   const staleDrain = reducer(armedB, { type: "approval_drained", ids: ["1"], epoch: epochA });
@@ -473,7 +473,7 @@ const remoteEpochApproval = {
   kind: "approval_request",
   tabId: "tab-a",
   runtimeEpoch: "runtime-remote",
-  approval: { id: "remote-epoch-1", tool: "bash", subject: "Remote epoch prompt" },
+  approval: { id: "remote-epoch-1", tool: "shell", subject: "Remote epoch prompt" },
 } as WireEvent;
 await act(async () => {
   for (const handler of eventHandlers) handler(remoteEpochApproval);
@@ -574,7 +574,7 @@ eq(controller?.state.running, false, "fresh idle snapshot releases the blocked s
   const approvalID = "mode-drain-1";
   await act(async () => {
     for (const handler of eventHandlers) {
-      handler({ kind: "approval_request", tabId: "tab-a", approval: { id: approvalID, tool: "bash", subject: "old controller mode prompt" } } as WireEvent);
+      handler({ kind: "approval_request", tabId: "tab-a", approval: { id: approvalID, tool: "shell", subject: "old controller mode prompt" } } as WireEvent);
     }
     await flushPromises();
   });
@@ -587,7 +587,7 @@ eq(controller?.state.running, false, "fresh idle snapshot releases the blocked s
   await act(async () => {
     for (const handler of rebuiltHandlers) handler("tab-a");
     for (const handler of eventHandlers) {
-      handler({ kind: "approval_request", tabId: "tab-a", approval: { id: approvalID, tool: "bash", subject: "new controller mode prompt" } } as WireEvent);
+      handler({ kind: "approval_request", tabId: "tab-a", approval: { id: approvalID, tool: "shell", subject: "new controller mode prompt" } } as WireEvent);
     }
     await flushPromises();
   });
@@ -601,7 +601,7 @@ eq(controller?.state.running, false, "fresh idle snapshot releases the blocked s
   const toolApprovalID = "tool-mode-drain-1";
   await act(async () => {
     for (const handler of eventHandlers) {
-      handler({ kind: "approval_request", tabId: "tab-a", approval: { id: toolApprovalID, tool: "bash", subject: "old tool-approval prompt" } } as WireEvent);
+      handler({ kind: "approval_request", tabId: "tab-a", approval: { id: toolApprovalID, tool: "shell", subject: "old tool-approval prompt" } } as WireEvent);
     }
     await flushPromises();
   });
@@ -614,7 +614,7 @@ eq(controller?.state.running, false, "fresh idle snapshot releases the blocked s
   await act(async () => {
     for (const handler of rebuiltHandlers) handler("tab-a");
     for (const handler of eventHandlers) {
-      handler({ kind: "approval_request", tabId: "tab-a", approval: { id: toolApprovalID, tool: "bash", subject: "new tool-approval prompt" } } as WireEvent);
+      handler({ kind: "approval_request", tabId: "tab-a", approval: { id: toolApprovalID, tool: "shell", subject: "new tool-approval prompt" } } as WireEvent);
     }
     await flushPromises();
   });
@@ -628,7 +628,7 @@ eq(controller?.state.running, false, "fresh idle snapshot releases the blocked s
   const profileApprovalID = "profile-drain-1";
   await act(async () => {
     for (const handler of eventHandlers) {
-      handler({ kind: "approval_request", tabId: "tab-a", approval: { id: profileApprovalID, tool: "bash", subject: "old composer-profile prompt" } } as WireEvent);
+      handler({ kind: "approval_request", tabId: "tab-a", approval: { id: profileApprovalID, tool: "shell", subject: "old composer-profile prompt" } } as WireEvent);
     }
     await flushPromises();
   });
@@ -643,7 +643,7 @@ eq(controller?.state.running, false, "fresh idle snapshot releases the blocked s
   await act(async () => {
     for (const handler of rebuiltHandlers) handler("tab-a");
     for (const handler of eventHandlers) {
-      handler({ kind: "approval_request", tabId: "tab-a", approval: { id: profileApprovalID, tool: "bash", subject: "new composer-profile prompt" } } as WireEvent);
+      handler({ kind: "approval_request", tabId: "tab-a", approval: { id: profileApprovalID, tool: "shell", subject: "new composer-profile prompt" } } as WireEvent);
     }
     await flushPromises();
   });

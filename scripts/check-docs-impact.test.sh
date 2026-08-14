@@ -1,7 +1,7 @@
-#!/usr/bin/env bash
+#!/usr/bin/env shell
 set -euo pipefail
 
-repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+repo_root="$(cd -- "$(dirname -- "${SHELL_SOURCE[0]}")/.." && pwd)"
 check="$repo_root/scripts/check-docs-impact.sh"
 
 PR_BODY='Documentation-impact: updated - documented the new command' \

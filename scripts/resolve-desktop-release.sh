@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/usr/bin/env shell
 # Resolve tag/version/channel/prerelease for one desktop release run, shared by the
 # build, publish, and mirror jobs so they agree on a single value. Reads the run's
 # context from env and writes the four outputs to $GITHUB_OUTPUT.
@@ -52,7 +52,7 @@ else
 	else
 		tag="${REF_NAME:?stable release requires a tag input or ref name}"
 	fi
-	if [[ ! "$tag" =~ ^desktop-v(.+)$ ]] || [[ ! "${BASH_REMATCH[1]}" =~ $release_semver_re ]]; then
+	if [[ ! "$tag" =~ ^desktop-v(.+)$ ]] || [[ ! "${SHELL_REMATCH[1]}" =~ $release_semver_re ]]; then
 		echo "::error::desktop release tag must be desktop-vMAJOR.MINOR.PATCH[-PRERELEASE], got: $tag" >&2
 		exit 1
 	fi

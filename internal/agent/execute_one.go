@@ -283,24 +283,24 @@ func (a *Agent) applyPlanModeAndProxy(ctx context.Context, plan *toolCallPlan) (
 	return toolOutcome{}, false
 }
 
-// applyDeliveryPolicyGates enforces delivery-profile bash and criteria rules and
+// applyDeliveryPolicyGates enforces delivery-profile shell and criteria rules and
 // classifies whether the call mutates workspace state.
 func (a *Agent) applyDeliveryPolicyGates(plan *toolCallPlan) (toolOutcome, bool) {
-	if a.deliveryProfile && plan.evidenceName == "bash" && evidence.BashToolCallMasksVerificationExit(plan.evidenceArgs) {
+	if a.deliveryProfile && plan.evidenceName == "shell" && evidence.ShellToolCallMasksVerificationExit(plan.evidenceArgs) {
 		return toolOutcome{
 			output:  "blocked: the trailing echo/printf of $? masks the verifier's exit status, so this command would look successful even when the check failed. Run the verifier or read-only extraction pipeline by itself and let its exit status be the tool result; for example: tail ... | head ... | node --check -",
 			blocked: true,
 			errMsg:  "blocked: verification exit status masked",
 		}, true
 	}
-	if a.deliveryProfile && plan.evidenceName == "bash" && evidence.BashToolCallMixesMutationAndVerification(plan.evidenceArgs) {
+	if a.deliveryProfile && plan.evidenceName == "shell" && evidence.ShellToolCallMixesMutationAndVerification(plan.evidenceArgs) {
 		return toolOutcome{
 			output:  "blocked: this command mixes a verification check with a segment that may write state. Run the state-changing preparation separately while a todo is in_progress, then run a read-only verification command. For generated input, prefer a host-recognized read-only pipeline into the verifier (for example: tail ... | head ... | node --check -) instead of writing a temporary file.",
 			blocked: true,
 			errMsg:  "blocked: mixed mutation and verification command",
 		}, true
 	}
-	if a.deliveryProfile && plan.evidenceName == "bash" && evidence.BashToolCallUsesOpaqueInlineInterpreter(plan.evidenceArgs) {
+	if a.deliveryProfile && plan.evidenceName == "shell" && evidence.ShellToolCallUsesOpaqueInlineInterpreter(plan.evidenceArgs) {
 		return toolOutcome{
 			output:  "blocked: delivery mode cannot audit inline interpreter source such as node -e or python -c, so executing it would become an opaque mutation and invalidate prior verification. For inspection, use read_file/grep or another host-proven read-only command. For validation, use a conventional verifier such as node --check, a project test/check/lint command, or a read-only extraction pipeline into the verifier. For an intentional state change, use a file tool or a script file under the current in_progress todo. " + evidence.VerificationCommandSummary(),
 			blocked: true,
@@ -335,7 +335,7 @@ func (a *Agent) applyRecoveryAndPermission(ctx context.Context, plan *toolCallPl
 	// verification, plan transitions, and again for every tool once an Episode
 	// is exhausted so host-proven read-only diagnosis can remain available while
 	// further execution is quarantined. Ask/Yolo still bypass inside the gate.
-	plan.verification = plan.evidenceName == "bash" && evidence.IsDeliveryVerificationCommand(bashCommandFromArgs(plan.evidenceArgs))
+	plan.verification = plan.evidenceName == "shell" && evidence.IsDeliveryVerificationCommand(shellCommandFromArgs(plan.evidenceArgs))
 	plan.planTransition, plan.planBefore, plan.planAfter = a.recoveryPlanTransition(plan.evidenceName, plan.evidenceArgs)
 	episodeStopped := false
 	if ctrl := a.recoveryEpisodeControl(); ctrl != nil {
@@ -502,7 +502,7 @@ func (a *Agent) prepareToolExecution(ctx context.Context, plan *toolCallPlan) (t
 	// Checkpoint the file this writer is about to change before PreToolUse.
 	// A hook may mutate and then block the call, so the deferred AfterMutation
 	// still finalizes the fingerprint on every return path. Built-in
-	// Previewers get precise paths (complete coverage). Bash / opaque MCP
+	// Previewers get precise paths (complete coverage). Shell / opaque MCP
 	// writers record explicit coverage gaps instead of guessing targets.
 	if !plan.readOnly {
 		a.observeBeforeMutation(plan)
@@ -697,7 +697,7 @@ func (a *Agent) finishToolExecution(ctx context.Context, plan *toolCallPlan) too
 }
 
 // observeBeforeMutation captures preimages for Previewable writers and records
-// explicit coverage gaps for bash / opaque MCP tools. Host-internal only.
+// explicit coverage gaps for shell / opaque MCP tools. Host-internal only.
 func (a *Agent) observeBeforeMutation(plan *toolCallPlan) {
 	if a == nil || plan == nil {
 		return
@@ -717,8 +717,8 @@ func (a *Agent) observeBeforeMutation(plan *toolCallPlan) {
 		}
 		// Non-previewable writers: record a coverage gap (do not guess paths).
 		switch toolName {
-		case "bash":
-			obs.RecordGap(checkpoint.CoverageGap{Reason: checkpoint.GapBashSideEffect, Tool: toolName, Detail: "bash side effects are not path-tracked"})
+		case "shell":
+			obs.RecordGap(checkpoint.CoverageGap{Reason: checkpoint.GapShellSideEffect, Tool: toolName, Detail: "shell side effects are not path-tracked"})
 		default:
 			// MCP or other writers without Previewer.
 			if !plan.readOnly {

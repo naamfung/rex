@@ -9,7 +9,7 @@ import (
 
 func TestWindowsSandboxIsUnavailable(t *testing.T) {
 	if Available() {
-		t.Fatal("Windows must report the retired OS-level Bash sandbox as unavailable")
+		t.Fatal("Windows must report the retired OS-level Shell sandbox as unavailable")
 	}
 }
 

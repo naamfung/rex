@@ -4162,8 +4162,8 @@
             "zh": "更安全的修复、授权与产物处理"
           },
           "body": {
-            "en": "Guard repair previews are now bound to the exact approved state, dynamic Bash authorization fails closed when ownership is unclear, and background-job artifact paths reject traversal attempts.",
-            "zh": "Guard 修复预览现与获批的精确状态绑定；动态 Bash 授权在所有权不明确时安全拒绝；后台任务产物路径会拒绝路径穿越。"
+            "en": "Guard repair previews are now bound to the exact approved state, dynamic Shell authorization fails closed when ownership is unclear, and background-job artifact paths reject traversal attempts.",
+            "zh": "Guard 修复预览现与获批的精确状态绑定；动态 Shell 授权在所有权不明确时安全拒绝；后台任务产物路径会拒绝路径穿越。"
           },
           "refs": [
             6973,
@@ -4321,8 +4321,8 @@
               "zh": "Windows 桌面渲染与插件 Hook"
             },
             "body": {
-              "en": "Windows transcripts repaint cleanly without stale pixels, and plugin Bash hooks detect the correct runtime.",
-              "zh": "Windows 会话内容现在可干净重绘、不再残留像素，插件 Bash Hook 也会检测正确的运行时。"
+              "en": "Windows transcripts repaint cleanly without stale pixels, and plugin Shell hooks detect the correct runtime.",
+              "zh": "Windows 会话内容现在可干净重绘、不再残留像素，插件 Shell Hook 也会检测正确的运行时。"
             },
             "refs": [
               7019,
@@ -7022,8 +7022,8 @@
             "zh": "Windows 插件 Hook 兼容性"
           },
           "body": {
-            "en": "Plugin hooks on Windows now correctly expand aliases like ${REX_PLUGIN_ROOT}, support bash hooks, and handle non-UTF-8 output.",
-            "zh": "Windows 插件 Hook 现在能正确展开 ${REX_PLUGIN_ROOT} 等别名，支持 bash Hook，并能处理非 UTF-8 输出。"
+            "en": "Plugin hooks on Windows now correctly expand aliases like ${REX_PLUGIN_ROOT}, support shell hooks, and handle non-UTF-8 output.",
+            "zh": "Windows 插件 Hook 现在能正确展开 ${REX_PLUGIN_ROOT} 等别名，支持 shell Hook，并能处理非 UTF-8 输出。"
           },
           "refs": [
             6550
@@ -7109,8 +7109,8 @@
               "zh": "Windows 插件 Hook 兼容性"
             },
             "body": {
-              "en": "Plugin hooks on Windows now expand aliases, work with bash, and handle legacy encodings.",
-              "zh": "Windows 上的插件 Hook 现在可展开别名、兼容 bash 并处理旧编码。"
+              "en": "Plugin hooks on Windows now expand aliases, work with shell, and handle legacy encodings.",
+              "zh": "Windows 上的插件 Hook 现在可展开别名、兼容 shell 并处理旧编码。"
             },
             "refs": [
               6550

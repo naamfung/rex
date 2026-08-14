@@ -5,7 +5,7 @@
 
 import hljs from "highlight.js/lib/core";
 import apache from "highlight.js/lib/languages/apache";
-import bash from "highlight.js/lib/languages/bash";
+import shell from "highlight.js/lib/languages/shell";
 import c from "highlight.js/lib/languages/c";
 import clojure from "highlight.js/lib/languages/clojure";
 import cmake from "highlight.js/lib/languages/cmake";
@@ -60,7 +60,7 @@ import yaml from "highlight.js/lib/languages/yaml";
 import { ALIASES } from "./lang";
 
 hljs.registerLanguage("apache", apache);
-hljs.registerLanguage("bash", bash);
+hljs.registerLanguage("shell", shell);
 hljs.registerLanguage("c", c);
 hljs.registerLanguage("clojure", clojure);
 hljs.registerLanguage("cmake", cmake);

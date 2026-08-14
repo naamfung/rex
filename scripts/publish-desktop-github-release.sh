@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/usr/bin/env shell
 # Create or recover one immutable Desktop GitHub release. Existing metadata and
 # assets must match the candidate; interrupted runs may only fill missing assets.
 set -euo pipefail
@@ -14,7 +14,7 @@ prerelease="$3"
 notes_file="$4"
 asset_dir="${5%/}"
 repository="${GITHUB_REPOSITORY:?GITHUB_REPOSITORY is required}"
-script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+script_dir="$(cd -- "$(dirname -- "${SHELL_SOURCE[0]}")" && pwd)"
 directory_verifier="$script_dir/verify-desktop-release-directory.sh"
 title="Rex Desktop $version"
 
@@ -94,7 +94,7 @@ while IFS= read -r name; do
 	gh release download "$tag" -R "$repository" --pattern "$name" --dir "$existing_dir"
 done < <(jq -r '.assets[].name' "$release_json")
 
-bash "$directory_verifier" --allow-missing "$asset_dir" "$existing_dir"
+shell "$directory_verifier" --allow-missing "$asset_dir" "$existing_dir"
 
 while IFS= read -r -d '' asset; do
 	name="$(basename "$asset")"
@@ -106,5 +106,5 @@ done < <(find "$asset_dir" -mindepth 1 -maxdepth 1 -type f -print0)
 published_dir="$work_dir/published"
 mkdir -p "$published_dir"
 gh release download "$tag" -R "$repository" --dir "$published_dir"
-bash "$directory_verifier" "$asset_dir" "$published_dir"
+shell "$directory_verifier" "$asset_dir" "$published_dir"
 echo "Desktop GitHub release verified: tag=$tag assets=$(find "$asset_dir" -mindepth 1 -maxdepth 1 -type f | wc -l | tr -d ' ')"

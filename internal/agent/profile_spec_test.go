@@ -7,22 +7,22 @@ import (
 )
 
 func TestIntersectToolLists(t *testing.T) {
-	got, err := IntersectToolLists(nil, []string{"read_file", "bash"}, []string{"bash", "write_file"})
+	got, err := IntersectToolLists(nil, []string{"read_file", "shell"}, []string{"shell", "write_file"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got) != 1 || got[0] != "bash" {
-		t.Fatalf("got %v, want [bash]", got)
+	if len(got) != 1 || got[0] != "shell" {
+		t.Fatalf("got %v, want [shell]", got)
 	}
 	if _, err := IntersectToolLists(nil, []string{"read_file"}, []string{"write_file"}); err == nil {
 		t.Fatal("empty intersection should error")
 	}
-	got, err = IntersectToolLists(nil, nil, []string{"bash"})
-	if err != nil || len(got) != 1 || got[0] != "bash" {
+	got, err = IntersectToolLists(nil, nil, []string{"shell"})
+	if err != nil || len(got) != 1 || got[0] != "shell" {
 		t.Fatalf("profile empty → call list: %v %v", got, err)
 	}
-	got, err = IntersectToolLists(nil, []string{"bash"}, nil)
-	if err != nil || len(got) != 1 || got[0] != "bash" {
+	got, err = IntersectToolLists(nil, []string{"shell"}, nil)
+	if err != nil || len(got) != 1 || got[0] != "shell" {
 		t.Fatalf("call empty → profile list: %v %v", got, err)
 	}
 }

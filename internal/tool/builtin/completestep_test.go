@@ -87,7 +87,7 @@ func TestCompleteStepAccepts(t *testing.T) {
 func TestCompleteStepVerifiesHostReceipts(t *testing.T) {
 	ledger := evidence.NewLedger()
 	ledger.Record(evidence.Receipt{
-		ToolName: "bash",
+		ToolName: "shell",
 		Success:  true,
 		Command:  "go test ./internal/...",
 	})
@@ -123,7 +123,7 @@ func TestCompleteStepVerifiesHostReceipts(t *testing.T) {
 
 func TestCompleteStepRejectsUnverifiedHostEvidence(t *testing.T) {
 	ledger := evidence.NewLedger()
-	ledger.Record(evidence.Receipt{ToolName: "bash", Success: false, Command: "go test ./..."})
+	ledger.Record(evidence.Receipt{ToolName: "shell", Success: false, Command: "go test ./..."})
 	ledger.Record(evidence.Receipt{ToolName: "write_file", Success: true, Paths: []string{"changed.go"}, Write: true})
 	ctx := evidence.WithLedger(context.Background(), ledger)
 
@@ -203,7 +203,7 @@ func TestCompleteStepExplainsRenewalAgainstCompletedTodoList(t *testing.T) {
 
 func TestCompleteStepDeliveryRejectsOpaqueEvalVerification(t *testing.T) {
 	ledger := evidence.NewLedger()
-	ledger.Record(evidence.ReceiptFromToolCall("bash", json.RawMessage(`{"command":"node -e 'console.log(1)'"}`), true, false))
+	ledger.Record(evidence.ReceiptFromToolCall("shell", json.RawMessage(`{"command":"node -e 'console.log(1)'"}`), true, false))
 	ctx := evidence.WithDeliveryProfile(evidence.WithLedger(context.Background(), ledger))
 
 	_, err := completeStep{}.Execute(ctx, json.RawMessage(`{
@@ -224,7 +224,7 @@ func TestCompleteStepDeliveryRejectsOpaqueEvalVerification(t *testing.T) {
 func TestCompleteStepDeliveryAcceptsNodeSyntaxCheck(t *testing.T) {
 	ledger := evidence.NewLedger()
 	ledger.Record(evidence.ReceiptFromToolCall("edit_file", json.RawMessage(`{"path":"app.js"}`), true, false))
-	ledger.Record(evidence.ReceiptFromToolCall("bash", json.RawMessage(`{"command":"node --check app.js"}`), true, false))
+	ledger.Record(evidence.ReceiptFromToolCall("shell", json.RawMessage(`{"command":"node --check app.js"}`), true, false))
 	ctx := evidence.WithDeliveryProfile(evidence.WithLedger(context.Background(), ledger))
 
 	if _, err := (completeStep{}).Execute(ctx, json.RawMessage(`{
@@ -238,7 +238,7 @@ func TestCompleteStepDeliveryAcceptsNodeSyntaxCheck(t *testing.T) {
 
 func TestCompleteStepDeliveryKeepsReadOnlyEvidenceCompatibility(t *testing.T) {
 	ledger := evidence.NewLedger()
-	ledger.Record(evidence.ReceiptFromToolCall("bash", json.RawMessage(`{"command":"grep -n TODO app.js"}`), true, false))
+	ledger.Record(evidence.ReceiptFromToolCall("shell", json.RawMessage(`{"command":"grep -n TODO app.js"}`), true, false))
 	ctx := evidence.WithDeliveryProfile(evidence.WithLedger(context.Background(), ledger))
 
 	if _, err := (completeStep{}).Execute(ctx, json.RawMessage(`{
@@ -274,7 +274,7 @@ func TestCompleteStepRejectsMissingProjectCheckAfterWrite(t *testing.T) {
 
 func TestCompleteStepRejectsProjectCheckBeforeWrite(t *testing.T) {
 	ledger := evidence.NewLedger()
-	ledger.Record(evidence.Receipt{ToolName: "bash", Success: true, Command: "go test ./..."})
+	ledger.Record(evidence.Receipt{ToolName: "shell", Success: true, Command: "go test ./..."})
 	ledger.Record(evidence.Receipt{ToolName: "write_file", Success: true, Paths: []string{"changed.go"}, Write: true})
 	ctx := instruction.WithChecks(evidence.WithLedger(context.Background(), ledger), []instruction.VerifyCheck{
 		{Command: "go test ./...", SourcePath: "AGENTS.md", Line: 3},
@@ -293,8 +293,8 @@ func TestCompleteStepRejectsProjectCheckBeforeWrite(t *testing.T) {
 func TestCompleteStepAcceptsProjectChecksAfterWrite(t *testing.T) {
 	ledger := evidence.NewLedger()
 	ledger.Record(evidence.Receipt{ToolName: "write_file", Success: true, Paths: []string{"changed.go"}, Write: true})
-	ledger.Record(evidence.Receipt{ToolName: "bash", Success: true, Command: "go test ./..."})
-	ledger.Record(evidence.Receipt{ToolName: "bash", Success: true, Command: "git diff --check"})
+	ledger.Record(evidence.Receipt{ToolName: "shell", Success: true, Command: "go test ./..."})
+	ledger.Record(evidence.Receipt{ToolName: "shell", Success: true, Command: "git diff --check"})
 	ctx := instruction.WithChecks(evidence.WithLedger(context.Background(), ledger), []instruction.VerifyCheck{
 		{Command: "go test ./...", SourcePath: "AGENTS.md", Line: 3},
 		{Command: "git diff --check", SourcePath: "AGENTS.md", Line: 4},
@@ -514,7 +514,7 @@ func TestCompleteStepMatchesParaphrasedCommands(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			ledger := evidence.NewLedger()
-			ledger.Record(evidence.Receipt{ToolName: "bash", Success: true, Command: tc.ran})
+			ledger.Record(evidence.Receipt{ToolName: "shell", Success: true, Command: tc.ran})
 			ctx := evidence.WithLedger(context.Background(), ledger)
 
 			body, _ := json.Marshal(map[string]any{
@@ -586,7 +586,7 @@ func TestCompleteStepAcceptsStructuredReviewWithBlockingFindings(t *testing.T) {
 
 func TestCompleteStepExplainsFailedCommandReceipt(t *testing.T) {
 	ledger := evidence.NewLedger()
-	ledger.Record(evidence.Receipt{ToolName: "bash", Success: false, Command: "ls scripts/test_lines.txt 2>&1"})
+	ledger.Record(evidence.Receipt{ToolName: "shell", Success: false, Command: "ls scripts/test_lines.txt 2>&1"})
 	ctx := evidence.WithLedger(context.Background(), ledger)
 
 	_, err := completeStep{}.Execute(ctx, json.RawMessage(`{
@@ -604,7 +604,7 @@ func TestCompleteStepExplainsFailedCommandReceipt(t *testing.T) {
 
 func TestCompleteStepRejectionListsRanCommands(t *testing.T) {
 	ledger := evidence.NewLedger()
-	ledger.Record(evidence.Receipt{ToolName: "bash", Success: true, Command: "wc -l scripts/test_lines.txt"})
+	ledger.Record(evidence.Receipt{ToolName: "shell", Success: true, Command: "wc -l scripts/test_lines.txt"})
 	ctx := evidence.WithLedger(context.Background(), ledger)
 
 	_, err := completeStep{}.Execute(ctx, json.RawMessage(`{
@@ -631,10 +631,10 @@ func TestCompleteStepRejectionListsTouchedPaths(t *testing.T) {
 func TestCompleteStepSessionFallbackUsesNormalizedMatching(t *testing.T) {
 	msgs := []provider.Message{
 		{Role: provider.RoleAssistant, ToolCalls: []provider.ToolCall{{
-			ID: "c1", Name: "bash",
+			ID: "c1", Name: "shell",
 			Arguments: `{"command":"go test ./internal/tool/... -count=1 -timeout 60s 2>&1 | tail -10"}`,
 		}}},
-		{Role: provider.RoleTool, ToolCallID: "c1", Name: "bash", Content: "ok\nPASS"},
+		{Role: provider.RoleTool, ToolCallID: "c1", Name: "shell", Content: "ok\nPASS"},
 	}
 	ctx := evidence.WithLedger(context.Background(), evidence.NewLedger())
 	ctx = evidence.WithSessionMessages(ctx, msgs)
@@ -649,9 +649,9 @@ func TestCompleteStepSessionFallbackUsesNormalizedMatching(t *testing.T) {
 func TestCompleteStepSessionFallbackSkipsFailedCalls(t *testing.T) {
 	msgs := []provider.Message{
 		{Role: provider.RoleAssistant, ToolCalls: []provider.ToolCall{{
-			ID: "c1", Name: "bash", Arguments: `{"command":"go test ./broken/..."}`,
+			ID: "c1", Name: "shell", Arguments: `{"command":"go test ./broken/..."}`,
 		}}},
-		{Role: provider.RoleTool, ToolCallID: "c1", Name: "bash", Content: "error: command exited: exit status 1\nFAIL"},
+		{Role: provider.RoleTool, ToolCallID: "c1", Name: "shell", Content: "error: command exited: exit status 1\nFAIL"},
 	}
 	ctx := evidence.WithLedger(context.Background(), evidence.NewLedger())
 	ctx = evidence.WithSessionMessages(ctx, msgs)
@@ -663,12 +663,12 @@ func TestCompleteStepSessionFallbackSkipsFailedCalls(t *testing.T) {
 	}
 }
 
-// Replay from the 2026-06-11 e2e run: a file created via bash redirection has
+// Replay from the 2026-06-11 e2e run: a file created via shell redirection has
 // no reader/writer receipt, but the command text names the path.
-func TestCompleteStepFilesEvidenceAcceptsBashCreatedFile(t *testing.T) {
+func TestCompleteStepFilesEvidenceAcceptsShellCreatedFile(t *testing.T) {
 	ledger := evidence.NewLedger()
 	ledger.Record(evidence.Receipt{
-		ToolName: "bash",
+		ToolName: "shell",
 		Success:  true,
 		Command:  `mkdir -p scripts && seq -w 1 20 | while read i; do echo "line $i"; done > scripts/test_lines.txt && cat scripts/test_lines.txt`,
 	})
@@ -677,7 +677,7 @@ func TestCompleteStepFilesEvidenceAcceptsBashCreatedFile(t *testing.T) {
 	if _, err := (completeStep{}).Execute(ctx, json.RawMessage(`{
 		"step":"x","result":"y",
 		"evidence":[{"kind":"files","paths":["scripts/test_lines.txt"],"summary":"file created with 20 lines"}]}`)); err != nil {
-		t.Fatalf("bash-created file should count as a files receipt: %v", err)
+		t.Fatalf("shell-created file should count as a files receipt: %v", err)
 	}
 
 	if _, err := (completeStep{}).Execute(ctx, json.RawMessage(`{

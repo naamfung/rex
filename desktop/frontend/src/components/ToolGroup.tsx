@@ -9,7 +9,7 @@ type ToolItem = Extract<Item, { kind: "tool" }>;
 
 export type ToolGroupKind = "explore" | "modify" | "delegate" | "shell";
 
-const SHELL_TOOLS = new Set(["bash", "bash_output", "wait", "waitJob", "kill_shell"]);
+const SHELL_TOOLS = new Set(["shell", "shell_output", "wait", "waitJob", "kill_shell"]);
 const EXPLORE_TOOLS = new Set(["read_file", "ls", "grep", "glob", "web_fetch", "code_index", "read_skill", "connect_tool_source"]);
 const MODIFY_TOOLS = new Set(["write_file", "edit_file", "multi_edit", "move_file", "delete_range", "delete_symbol", "notebook_edit"]);
 const DELEGATE_TOOLS = new Set(["task", "run_skill", "explore", "research", "review", "security_review"]);
@@ -66,8 +66,8 @@ function groupSummary(kind: ToolGroupKind, items: ToolItem[], t: ReturnType<type
     if (taskCount > 0) parts.push(t("creation.toolStat.task", { n: taskCount }));
     if (otherCount > 0) parts.push(t("creation.toolStat.other", { n: otherCount }));
   } else {
-    const commandCount = count(items, ["bash"]);
-    const checkCount = count(items, ["bash_output", "wait", "waitJob"]);
+    const commandCount = count(items, ["shell"]);
+    const checkCount = count(items, ["shell_output", "wait", "waitJob"]);
     const stopCount = count(items, ["kill_shell"]);
     const otherCount = items.length - commandCount - checkCount - stopCount;
     if (commandCount > 0) parts.push(t("creation.toolStat.command", { n: commandCount }));
@@ -97,8 +97,8 @@ function toolDisplayName(name: string): string {
     case "edit_file": return "Edit";
     case "multi_edit": return "Multi Edit";
     case "move_file": return "Move";
-    case "bash": return "Shell";
-    case "bash_output": return "Shell Output";
+    case "shell": return "Shell";
+    case "shell_output": return "Shell Output";
     case "kill_shell": return "Kill Shell";
     case "wait":
     case "waitJob": return "Wait";

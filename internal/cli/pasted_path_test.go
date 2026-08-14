@@ -18,14 +18,14 @@ func TestResolveExistingPastedPathWindowsCandidates(t *testing.T) {
 			ok:     true,
 		},
 		{
-			name:   "git bash slash path",
+			name:   "git shell slash path",
 			input:  `C:/Users/me/My\ Shot.png`,
 			exists: []string{`C:/Users/me/My Shot.png`},
 			want:   `C:/Users/me/My Shot.png`,
 			ok:     true,
 		},
 		{
-			name:   "git bash backslash path",
+			name:   "git shell backslash path",
 			input:  `C:\Users\me\My\ Shot.png`,
 			exists: []string{`C:\Users\me\My Shot.png`},
 			want:   `C:\Users\me\My Shot.png`,

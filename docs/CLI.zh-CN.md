@@ -252,9 +252,9 @@ lease 会阻止桌面端和 CLI 同时写入同一个 transcript。
 ```sh
 rex --permission-mode plan
 rex --permission-mode acceptEdits
-rex -p "运行指定测试" --allowed-tools "Bash(go test ./...)"
-rex --allowed-tools "Bash(git *) Edit"
-rex --allowed-tools "Bash(go test ./...)" --allowed-tools read_file
+rex -p "运行指定测试" --allowed-tools "Shell(go test ./...)"
+rex --allowed-tools "Shell(git *) Edit"
+rex --allowed-tools "Shell(go test ./...)" --allowed-tools read_file
 ```
 
 | 模式 | 行为 |
@@ -291,7 +291,7 @@ rex -p "同时更新两个项目" \
 ```
 
 相对路径从 workspace 根目录解析，并且必须是已存在的目录。Rex 会解析符号链接、
-去重，并在当前会话中扩展文件写入工具和沙盒 Bash 的写入边界。这些目录只在运行时生效，
+去重，并在当前会话中扩展文件写入工具和沙盒 Shell 的写入边界。这些目录只在运行时生效，
 不会写入配置。
 
 ## 交互操作

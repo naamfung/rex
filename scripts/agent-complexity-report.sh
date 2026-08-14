@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/usr/bin/env shell
 # Report-only complexity monitor for internal/agent production code.
 # Never fails the job (issues-exit-code=0). Used to track funlen/cyclop
 # trends after the Run/executeOne extraction without duplicating the main

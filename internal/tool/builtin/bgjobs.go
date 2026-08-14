@@ -13,36 +13,36 @@ import (
 	"rex/internal/tool"
 )
 
-// bash_output / kill_shell / wait operate the background jobs registered by
-// bash(run_in_background) and task(run_in_background). They reach the session's
+// shell_output / kill_shell / wait operate the background jobs registered by
+// shell(run_in_background) and task(run_in_background). They reach the session's
 // job manager through the call context (jobs.FromContext) — the agent stamps it
 // onto every tool call — and degrade to a clear error when it isn't available
 // (a headless context with no manager). Together they poll a job's new output,
 // terminate a job, and block until jobs finish.
 
 func init() {
-	tool.RegisterBuiltin(bashOutput{})
+	tool.RegisterBuiltin(shellOutput{})
 	tool.RegisterBuiltin(killShell{})
 	tool.RegisterBuiltin(waitJob{})
 }
 
-// --- bash_output: poll a background job's new output (non-blocking) ---
+// --- shell_output: poll a background job's new output (non-blocking) ---
 
-type bashOutput struct{}
+type shellOutput struct{}
 
-func (bashOutput) Name() string { return "bash_output" }
+func (shellOutput) Name() string { return "shell_output" }
 
-func (bashOutput) Description() string {
-	return "Read new output from a background job started with bash(run_in_background=true) or task(run_in_background=true). Returns the output produced since the last bash_output call for that job, plus its status (running/done/failed/killed). Does not block."
+func (shellOutput) Description() string {
+	return "Read new output from a background job started with shell(run_in_background=true) or task(run_in_background=true). Returns the output produced since the last shell_output call for that job, plus its status (running/done/failed/killed). Does not block."
 }
 
-func (bashOutput) Schema() json.RawMessage {
-	return json.RawMessage(`{"type":"object","properties":{"job_id":{"type":"string","description":"The background job id (e.g. \"bash-1\") returned when it was started."},"filter":{"type":"string","description":"Optional regular expression; only matching lines of the new output are returned."}},"required":["job_id"]}`)
+func (shellOutput) Schema() json.RawMessage {
+	return json.RawMessage(`{"type":"object","properties":{"job_id":{"type":"string","description":"The background job id (e.g. \"shell-1\") returned when it was started."},"filter":{"type":"string","description":"Optional regular expression; only matching lines of the new output are returned."}},"required":["job_id"]}`)
 }
 
-func (bashOutput) ReadOnly() bool { return true }
+func (shellOutput) ReadOnly() bool { return true }
 
-func (bashOutput) Execute(ctx context.Context, args json.RawMessage) (string, error) {
+func (shellOutput) Execute(ctx context.Context, args json.RawMessage) (string, error) {
 	var p struct {
 		JobID  string `json:"job_id"`
 		Filter string `json:"filter"`
@@ -100,11 +100,11 @@ type killShell struct{}
 func (killShell) Name() string { return "kill_shell" }
 
 func (killShell) Description() string {
-	return "Terminate a running background job (bash or task) started with run_in_background. A no-op if the job has already finished or the id is unknown."
+	return "Terminate a running background job (shell or task) started with run_in_background. A no-op if the job has already finished or the id is unknown."
 }
 
 func (killShell) Schema() json.RawMessage {
-	return json.RawMessage(`{"type":"object","properties":{"job_id":{"type":"string","description":"The background job id to terminate (e.g. \"bash-1\")."}},"required":["job_id"]}`)
+	return json.RawMessage(`{"type":"object","properties":{"job_id":{"type":"string","description":"The background job id to terminate (e.g. \"shell-1\")."}},"required":["job_id"]}`)
 }
 
 func (killShell) ReadOnly() bool { return false }
@@ -136,7 +136,7 @@ type waitJob struct{}
 func (waitJob) Name() string { return "wait" }
 
 func (waitJob) Description() string {
-	return "Block until background jobs finish, then return each job's status and final output/answer. Use to collect the result of a task(run_in_background) or bash(run_in_background) before continuing. Omit job_ids to wait for every running job."
+	return "Block until background jobs finish, then return each job's status and final output/answer. Use to collect the result of a task(run_in_background) or shell(run_in_background) before continuing. Omit job_ids to wait for every running job."
 }
 
 func (waitJob) Schema() json.RawMessage {
@@ -196,7 +196,7 @@ func collectBackgroundEvidence(ctx context.Context, jm *jobs.Manager, jobID stri
 		return
 	}
 	session := jobs.SessionFromContext(ctx)
-	// A non-Running status from bash_output/wait does not guarantee the job's
+	// A non-Running status from shell_output/wait does not guarantee the job's
 	// run goroutine has actually flushed PublishEvidence and closed done: kill_shell
 	// flips status to Killed synchronously, well before its cancelled goroutine
 	// unwinds. Check readiness before noting the lease — noting it on an empty,
@@ -207,7 +207,7 @@ func collectBackgroundEvidence(ctx context.Context, jm *jobs.Manager, jobID stri
 	if !ready {
 		return
 	}
-	// Note the lease before merging so a second wait/bash_output in the same
+	// Note the lease before merging so a second wait/shell_output in the same
 	// turn does not double-count. The merge is provisional: the lease does not
 	// consume, so if this turn fails the agent never commits and the next turn
 	// re-collects. The agent commits leased jobs only after the turn passes its

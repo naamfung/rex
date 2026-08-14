@@ -5,7 +5,7 @@
 //
 // It is deliberately git-free (like Claude Code's rewind): snapshots live beside
 // the session, never touch the user's git, and work in a non-git directory. Only
-// edit-tool changes are tracked — bash side effects are not (a shell command's
+// edit-tool changes are tracked — shell side effects are not (a shell command's
 // targets can't be known in advance), which is why the capture hook only fires for
 // tools that can Preview their change.
 //

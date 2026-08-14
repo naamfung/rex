@@ -72,7 +72,7 @@ var subagentAlwaysHiddenTools = []string{
 
 var subagentJobTools = []string{
 	"wait",
-	"bash_output",
+	"shell_output",
 	"kill_shell",
 }
 
@@ -80,7 +80,7 @@ var readOnlySubagentWorkflowTools = []string{
 	"connect_tool_source",
 }
 
-const subagentToolBoundarySummary = "Recursive agent/skill tools are exposed only while max_subagent_depth leaves another delegation layer; unsupported background job tools (parallel_tasks, wait, bash_output, kill_shell) are excluded; bash is exposed as foreground-only inside subagents."
+const subagentToolBoundarySummary = "Recursive agent/skill tools are exposed only while max_subagent_depth leaves another delegation layer; unsupported background job tools (parallel_tasks, wait, shell_output, kill_shell) are excluded; shell is exposed as foreground-only inside subagents."
 
 // maxConcurrentBackgroundTasks is the legacy writer-background fallback used
 // only when a TaskTool has no session scheduler (tests). Production boots
@@ -117,7 +117,7 @@ func SubagentMetaTools() []string {
 // SubagentToolRegistry returns the tool set exposed inside spawned sub-agents:
 // the requested whitelist (or every parent tool), minus meta tools that would
 // spawn more agent work and job tools whose runtime manager is not injected into
-// sub-agents. When bash is present, it is wrapped to advertise and allow only
+// sub-agents. When shell is present, it is wrapped to advertise and allow only
 // foreground execution.
 func SubagentToolRegistry(parent *tool.Registry, names []string) *tool.Registry {
 	return SubagentToolRegistryForDepth(parent, names, 1, 1)
@@ -150,19 +150,19 @@ func SubagentToolRegistryForDepthWithRuntime(parent *tool.Registry, names []stri
 	sub := FilterRegistry(parent, names, exclude...)
 	stripDirectMCPTools(sub)
 	attachSubagentCapabilityProxy(parent, sub, names, runtime)
-	if bash, ok := sub.Get("bash"); ok {
-		sub.Add(foregroundOnlyBash{inner: bash})
+	if shell, ok := sub.Get("shell"); ok {
+		sub.Add(foregroundOnlyShell{inner: shell})
 	}
 	return sub
 }
 
-type foregroundOnlyBash struct {
+type foregroundOnlyShell struct {
 	inner tool.Tool
 }
 
-func (b foregroundOnlyBash) Name() string { return "bash" }
+func (b foregroundOnlyShell) Name() string { return "shell" }
 
-func (b foregroundOnlyBash) Description() string {
+func (b foregroundOnlyShell) Description() string {
 	desc := strings.TrimSpace(b.inner.Description())
 	if desc == "" {
 		desc = "Execute a command in the shell and return combined stdout/stderr."
@@ -171,11 +171,11 @@ func (b foregroundOnlyBash) Description() string {
 	return desc + " Background execution is unavailable inside subagents."
 }
 
-func (foregroundOnlyBash) Schema() json.RawMessage {
+func (foregroundOnlyShell) Schema() json.RawMessage {
 	return json.RawMessage(`{"type":"object","properties":{"command":{"type":"string","description":"Shell command to execute in the foreground"}},"required":["command"]}`)
 }
 
-func (b foregroundOnlyBash) Execute(ctx context.Context, args json.RawMessage) (string, error) {
+func (b foregroundOnlyShell) Execute(ctx context.Context, args json.RawMessage) (string, error) {
 	var p struct {
 		RunInBackground bool `json:"run_in_background"`
 	}
@@ -183,20 +183,20 @@ func (b foregroundOnlyBash) Execute(ctx context.Context, args json.RawMessage) (
 		return "", fmt.Errorf("invalid args: %w", err)
 	}
 	if p.RunInBackground {
-		return "", fmt.Errorf("background bash is unavailable in subagents; run a foreground command or ask the parent agent to start a background job")
+		return "", fmt.Errorf("background shell is unavailable in subagents; run a foreground command or ask the parent agent to start a background job")
 	}
 	return b.inner.Execute(ctx, args)
 }
 
-func (b foregroundOnlyBash) ReadOnly() bool { return b.inner.ReadOnly() }
+func (b foregroundOnlyShell) ReadOnly() bool { return b.inner.ReadOnly() }
 
-type readOnlyBash struct {
+type readOnlyShell struct {
 	inner tool.Tool
 }
 
-func (b readOnlyBash) Name() string { return "bash" }
+func (b readOnlyShell) Name() string { return "shell" }
 
-func (b readOnlyBash) Description() string {
+func (b readOnlyShell) Description() string {
 	desc := strings.TrimSpace(b.inner.Description())
 	if desc == "" {
 		desc = "Execute a command in the shell and return combined stdout/stderr."
@@ -205,18 +205,18 @@ func (b readOnlyBash) Description() string {
 	return desc + " Only permission-classified read-only commands are allowed; shell operators, background execution, process preservation, and write-capable arguments are blocked."
 }
 
-func (readOnlyBash) Schema() json.RawMessage {
+func (readOnlyShell) Schema() json.RawMessage {
 	return json.RawMessage(`{"type":"object","properties":{"command":{"type":"string","description":"Read-only shell command to execute in the foreground. Must match the permission-layer read-only command policy."}},"required":["command"]}`)
 }
 
-func (b readOnlyBash) Execute(ctx context.Context, args json.RawMessage) (string, error) {
-	if !permission.BashCommandIsReadOnly(args) {
+func (b readOnlyShell) Execute(ctx context.Context, args json.RawMessage) (string, error) {
+	if !permission.ShellCommandIsReadOnly(args) {
 		return "blocked: read-only subagents can run only permission-classified foreground read-only commands", nil
 	}
 	return b.inner.Execute(ctx, args)
 }
 
-func (readOnlyBash) ReadOnly() bool { return true }
+func (readOnlyShell) ReadOnly() bool { return true }
 
 // TaskTool spawns a sub-agent in its own session for a focused sub-task. The
 // sub-agent runs with a filtered tool whitelist and the same step budget shape
@@ -263,9 +263,9 @@ type TaskTool struct {
 	// (agent.subagent_models / subagent_efforts).
 	profileConfigModel  func(profile string) string
 	profileConfigEffort func(profile string) string
-	// bashSandboxEnforced reports whether OS sandbox can honour write roots
-	// for bash inside path-bound writer sub-agents.
-	bashSandboxEnforced func() bool
+	// shellSandboxEnforced reports whether OS sandbox can honour write roots
+	// for shell inside path-bound writer sub-agents.
+	shellSandboxEnforced func() bool
 	// mutationObserver is shared with spawned sub-agents for checkpoint capture.
 	mutationObserver *checkpoint.MutationObserver
 	// recoveryGate is the shared Auto Guard boundary for
@@ -434,10 +434,10 @@ func (t *TaskTool) WithProfileConfigResolvers(model, effort func(profile string)
 	return t
 }
 
-// WithBashSandboxEnforced tells path-bound writer runs whether bash can keep
+// WithShellSandboxEnforced tells path-bound writer runs whether shell can keep
 // the same write roots under the OS sandbox.
-func (t *TaskTool) WithBashSandboxEnforced(fn func() bool) *TaskTool {
-	t.bashSandboxEnforced = fn
+func (t *TaskTool) WithShellSandboxEnforced(fn func() bool) *TaskTool {
+	t.shellSandboxEnforced = fn
 	return t
 }
 
@@ -532,7 +532,7 @@ func NewReadOnlyTaskTool(task *TaskTool) *ReadOnlyTaskTool {
 func (*ReadOnlyTaskTool) Name() string { return "read_only_task" }
 
 func (*ReadOnlyTaskTool) Description() string {
-	return "Spawn a read-only research sub-agent for a focused investigation. The sub-agent runs in an isolated, ephemeral session with read-only tools only; bash is wrapped to allow only permission-classified foreground read-only commands. It cannot write files, install capabilities, mutate memory, run background jobs, continue/fork transcripts, or delegate to writer-capable agents. Read-only nested delegation may be available until max_subagent_depth is reached. Only its final answer is returned."
+	return "Spawn a read-only research sub-agent for a focused investigation. The sub-agent runs in an isolated, ephemeral session with read-only tools only; shell is wrapped to allow only permission-classified foreground read-only commands. It cannot write files, install capabilities, mutate memory, run background jobs, continue/fork transcripts, or delegate to writer-capable agents. Read-only nested delegation may be available until max_subagent_depth is reached. Only its final answer is returned."
 }
 
 func (*ReadOnlyTaskTool) Schema() json.RawMessage {
@@ -810,8 +810,8 @@ func (t *TaskTool) RunProfileSpec(ctx context.Context, spec ProfileExecSpec) (st
 		// boundary for omitted write_paths; it preserves the legacy registry and
 		// the parent session's existing sandbox/permission boundaries.
 		if !spec.WritePaths.Empty() && !spec.WritePaths.WholeWorkspace {
-			keepBash := t.bashCanEnforceWriteRoots()
-			bound, removed := BindWritePaths(subReg, spec.WritePaths, t.workspaceRoot, keepBash)
+			keepShell := t.shellCanEnforceWriteRoots()
+			bound, removed := BindWritePaths(subReg, spec.WritePaths, t.workspaceRoot, keepShell)
 			subReg = bound
 			if len(removed) > 0 && subReg.Len() == 0 {
 				return "", fmt.Errorf("no path-bound write tools available after dropping unbound writers: %s", strings.Join(removed, ", "))
@@ -988,9 +988,9 @@ func (t *TaskTool) acquireSlot(ctx context.Context, req AcquireRequest) (func(),
 	return t.scheduler.Acquire(ctx, req)
 }
 
-func (t *TaskTool) bashCanEnforceWriteRoots() bool {
-	if t != nil && t.bashSandboxEnforced != nil {
-		return t.bashSandboxEnforced()
+func (t *TaskTool) shellCanEnforceWriteRoots() bool {
+	if t != nil && t.shellSandboxEnforced != nil {
+		return t.shellSandboxEnforced()
 	}
 	return false
 }
@@ -1443,7 +1443,7 @@ func allowlistRequestsUnrestrictedProxy(names []string) bool {
 
 var plannerNonResearchTools = []string{
 	"ask",
-	"bash_output",
+	"shell_output",
 	"complete_step",
 	"slash_command",
 	"todo_write",
@@ -1486,7 +1486,7 @@ func PlannerToolRegistry(parent *tool.Registry) *tool.Registry {
 }
 
 // ReadOnlySubagentToolRegistry returns the tool set exposed to read-only
-// sub-agents: read-only research tools plus a bash wrapper that enforces the
+// sub-agents: read-only research tools plus a shell wrapper that enforces the
 // permission-layer read-only command policy at execution time. Workflow/meta tools are
 // excluded even when their Tool.ReadOnly contract is true.
 func ReadOnlySubagentToolRegistry(parent *tool.Registry, names []string) *tool.Registry {
@@ -1544,8 +1544,8 @@ func ReadOnlySubagentToolRegistryForDepthWithRuntime(parent *tool.Registry, name
 		if !ok {
 			continue
 		}
-		if name == "bash" {
-			sub.Add(readOnlyBash{inner: tl})
+		if name == "shell" {
+			sub.Add(readOnlyShell{inner: tl})
 			continue
 		}
 		// Direct MCP never enters the strict registry — use_capability only.
@@ -1885,7 +1885,7 @@ func NewReadOnlyAgent(prov provider.Provider, reg *tool.Registry, sess *Session,
 }
 
 // NewPlannerAgent constructs the interactive two-model planner: permanent
-// ReadOnlyExecution still blocks bash, file writers, and ordinary non-MCP
+// ReadOnlyExecution still blocks shell, file writers, and ordinary non-MCP
 // writers, while PlannerMCPExecution allows authorized, non-destructive MCP
 // through the stable use_capability proxy without requiring readOnlyHint.
 func NewPlannerAgent(prov provider.Provider, reg *tool.Registry, sess *Session, opts Options, sink event.Sink) *Agent {

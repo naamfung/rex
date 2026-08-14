@@ -42,7 +42,7 @@ type blockingFinishedSink struct {
 }
 
 func (s *blockingFinishedSink) Emit(ev event.Event) {
-	if strings.Contains(ev.Text, "background bash finished") {
+	if strings.Contains(ev.Text, "background shell finished") {
 		s.once.Do(func() { close(s.entered) })
 		<-s.released
 	}
@@ -86,7 +86,7 @@ func TestJobStartObserverSeesLifetimeUntilTerminal(t *testing.T) {
 		observed <- done
 	}))
 	t.Cleanup(m.Close)
-	job := m.StartForSession("session-a", "bash", "lifetime", func(context.Context, io.Writer) (string, error) {
+	job := m.StartForSession("session-a", "shell", "lifetime", func(context.Context, io.Writer) (string, error) {
 		<-release
 		return "", nil
 	})
@@ -308,7 +308,7 @@ func TestStalledWarningIgnoresReturnedJobBeforeTerminalStatusPublished(t *testin
 		m.Close()
 	}()
 
-	j := m.Start("bash", "", func(context.Context, io.Writer) (string, error) {
+	j := m.Start("shell", "", func(context.Context, io.Writer) (string, error) {
 		return "", nil
 	})
 	select {
@@ -333,7 +333,7 @@ func TestStartWaitDoneAndDrain(t *testing.T) {
 	m := NewManager(event.Discard)
 	defer m.Close()
 
-	j := m.Start("bash", "echo", func(_ context.Context, out io.Writer) (string, error) {
+	j := m.Start("shell", "echo", func(_ context.Context, out io.Writer) (string, error) {
 		io.WriteString(out, "hello\n")
 		return "", nil
 	})
@@ -359,7 +359,7 @@ func TestOutputStreamsIncrementally(t *testing.T) {
 	defer m.Close()
 
 	release := make(chan struct{})
-	j := m.Start("bash", "", func(_ context.Context, out io.Writer) (string, error) {
+	j := m.Start("shell", "", func(_ context.Context, out io.Writer) (string, error) {
 		io.WriteString(out, "first\n")
 		<-release
 		io.WriteString(out, "second\n")
@@ -387,7 +387,7 @@ func TestKill(t *testing.T) {
 	m := NewManager(event.Discard)
 	defer m.Close()
 
-	j := m.Start("bash", "", func(ctx context.Context, _ io.Writer) (string, error) {
+	j := m.Start("shell", "", func(ctx context.Context, _ io.Writer) (string, error) {
 		<-ctx.Done()
 		return "", ctx.Err()
 	})
@@ -435,7 +435,7 @@ func TestStalledWarningEmitsNoticeAndDrainNote(t *testing.T) {
 	m := NewManager(sink, WithStalledWarningAfter(20*time.Millisecond))
 	defer m.Close()
 
-	j := m.Start("bash", "quiet", func(ctx context.Context, _ io.Writer) (string, error) {
+	j := m.Start("shell", "quiet", func(ctx context.Context, _ io.Writer) (string, error) {
 		<-ctx.Done()
 		return "", ctx.Err()
 	})
@@ -472,7 +472,7 @@ func TestKillStatusObservableBeforeGoroutineReturns(t *testing.T) {
 	defer m.Close()
 
 	release := make(chan struct{})
-	j := m.Start("bash", "", func(ctx context.Context, _ io.Writer) (string, error) {
+	j := m.Start("shell", "", func(ctx context.Context, _ io.Writer) (string, error) {
 		<-ctx.Done()
 		<-release // simulate a teardown that hasn't returned yet
 		return "", ctx.Err()
@@ -542,12 +542,12 @@ func TestSessionScopedOperations(t *testing.T) {
 
 	releaseA := make(chan struct{})
 	releaseB := make(chan struct{})
-	a := m.StartForSession("session-a", "bash", "a", func(_ context.Context, out io.Writer) (string, error) {
+	a := m.StartForSession("session-a", "shell", "a", func(_ context.Context, out io.Writer) (string, error) {
 		io.WriteString(out, "from-a\n")
 		<-releaseA
 		return "", nil
 	})
-	b := m.StartForSession("session-b", "bash", "b", func(_ context.Context, out io.Writer) (string, error) {
+	b := m.StartForSession("session-b", "shell", "b", func(_ context.Context, out io.Writer) (string, error) {
 		io.WriteString(out, "from-b\n")
 		<-releaseB
 		return "", nil
@@ -597,11 +597,11 @@ func TestSessionScopedNoticesUseActiveSession(t *testing.T) {
 
 	releaseA := make(chan struct{})
 	releaseB := make(chan struct{})
-	a := m.StartForSession("session-a", "bash", "a", func(_ context.Context, _ io.Writer) (string, error) {
+	a := m.StartForSession("session-a", "shell", "a", func(_ context.Context, _ io.Writer) (string, error) {
 		<-releaseA
 		return "", nil
 	})
-	b := m.StartForSession("session-b", "bash", "b", func(_ context.Context, _ io.Writer) (string, error) {
+	b := m.StartForSession("session-b", "shell", "b", func(_ context.Context, _ io.Writer) (string, error) {
 		<-releaseB
 		return "", nil
 	})

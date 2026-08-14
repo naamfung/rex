@@ -161,7 +161,7 @@ func TestProjectTreeShowsBackgroundJobStatus(t *testing.T) {
 
 	jm := jobs.NewManager(event.Discard)
 	release := make(chan struct{})
-	jm.StartForSession(agent.BranchID(path), "bash", "sleep", func(ctx context.Context, _ io.Writer) (string, error) {
+	jm.StartForSession(agent.BranchID(path), "shell", "sleep", func(ctx context.Context, _ io.Writer) (string, error) {
 		select {
 		case <-ctx.Done():
 			return "", ctx.Err()
@@ -238,7 +238,7 @@ func TestBackgroundJobNoticeForcesProjectTreeRefresh(t *testing.T) {
 	}
 	sink := &tabEventSink{tabID: "job", app: app}
 
-	sink.Emit(event.Event{Kind: event.Notice, Level: event.LevelInfo, Text: "background bash finished: bash-1"})
+	sink.Emit(event.Event{Kind: event.Notice, Level: event.LevelInfo, Text: "background shell finished: shell-1"})
 	if got := atomic.LoadInt32(&refreshes); got != 1 {
 		t.Fatalf("project-tree refreshes = %d, want 1 for background job finish notice", got)
 	}

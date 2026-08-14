@@ -167,13 +167,13 @@ func TestEventFields(t *testing.T) {
 func TestToolStruct(t *testing.T) {
 	tool := Tool{
 		ID:       "call-1",
-		Name:     "bash",
+		Name:     "shell",
 		Args:     `{"command":"echo hi"}`,
 		ReadOnly: false,
 		Partial:  true,
 		ParentID: "parent-1",
 	}
-	if tool.ID != "call-1" || tool.Name != "bash" {
+	if tool.ID != "call-1" || tool.Name != "shell" {
 		t.Errorf("unexpected tool: %+v", tool)
 	}
 	if !tool.Partial {
@@ -185,7 +185,7 @@ func TestToolStruct(t *testing.T) {
 
 	result := Tool{
 		ID:        "call-1",
-		Name:      "bash",
+		Name:      "shell",
 		Output:    "hi\n",
 		Err:       "",
 		Truncated: false,
@@ -198,8 +198,8 @@ func TestToolStruct(t *testing.T) {
 // --- Approval struct ---
 
 func TestApprovalStruct(t *testing.T) {
-	a := Approval{ID: "42", Tool: "bash", Subject: "rm -rf /"}
-	if a.ID != "42" || a.Tool != "bash" || a.Subject != "rm -rf /" {
+	a := Approval{ID: "42", Tool: "shell", Subject: "rm -rf /"}
+	if a.ID != "42" || a.Tool != "shell" || a.Subject != "rm -rf /" {
 		t.Errorf("unexpected approval: %+v", a)
 	}
 }
@@ -243,7 +243,7 @@ func TestChannelBackedSink(t *testing.T) {
 	events := []Event{
 		{Kind: TurnStarted},
 		{Kind: Text, Text: "hello"},
-		{Kind: ToolDispatch, Tool: Tool{Name: "bash"}},
+		{Kind: ToolDispatch, Tool: Tool{Name: "shell"}},
 		{Kind: ToolResult, Tool: Tool{Output: "ok"}},
 		{Kind: Usage, Usage: &provider.Usage{TotalTokens: 42}},
 		{Kind: Notice, Level: LevelWarn, Text: "heads up", Detail: "diagnostics"},

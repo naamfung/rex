@@ -469,7 +469,7 @@ console.log("\nuse controller meta");
 
 {
   const started = reducer(initialState, { type: "event", e: { kind: "turn_started" } });
-  const waiting = reducer(started, { type: "event", e: { kind: "approval_request", approval: { id: "1", tool: "bash", subject: "go test" } } });
+  const waiting = reducer(started, { type: "event", e: { kind: "approval_request", approval: { id: "1", tool: "shell", subject: "go test" } } });
   eq(waiting.running, true, "approval prompt keeps the turn running");
   eq(waiting.pendingPrompt, true, "approval prompt marks pendingPrompt");
   eq(waiting.cancellable, true, "approval prompt remains cancellable");
@@ -482,7 +482,7 @@ console.log("\nuse controller meta");
   eq(canceling.running, true, "cancel_requested waits for backend turn_done before idling");
   eq(canceling.promptWaitStartedAt, undefined, "cancel_requested closes the open prompt wait");
   ok((canceling.turnWaitAccumMs ?? 0) >= 0, "cancel_requested accumulates closed wait into the turn");
-  const stalePrompt = reducer(canceling, { type: "event", e: { kind: "approval_request", approval: { id: "late", tool: "bash", subject: "sleep" } } });
+  const stalePrompt = reducer(canceling, { type: "event", e: { kind: "approval_request", approval: { id: "late", tool: "shell", subject: "sleep" } } });
   eq(stalePrompt.approval, undefined, "late approval after cancel_requested stays hidden");
 
   const backgroundOnly = reducer(initialState, { type: "backend_status", running: false, backgroundJobs: 1, cancellable: false });
@@ -512,7 +512,7 @@ console.log("\nuse controller meta");
     now = 12_000;
     s = reducer(s, {
       type: "event",
-      e: { kind: "approval_request", approval: { id: "bg-1", tool: "bash", subject: "sleep 1" } },
+      e: { kind: "approval_request", approval: { id: "bg-1", tool: "shell", subject: "sleep 1" } },
     });
     eq(s.promptWaitStartedAt, 12_000, "approval_request records wait start at event time");
     now = 15_000;

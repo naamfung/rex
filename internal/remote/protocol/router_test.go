@@ -18,7 +18,7 @@ func validInitializeResult(t *testing.T) InitializeResult {
 	return InitializeResult{
 		BuildID: validBuildID(t), HostEpoch: "host-1",
 		Lease:        LeaseInfo{LeaseID: "lease-1", TTLMillis: LeaseTTLMillis, PingIntervalMs: LeasePingIntervalMillis},
-		Host:         HostInfo{OS: "linux", Arch: "amd64", ShellKind: "bash", SandboxBackend: "landlock"},
+		Host:         HostInfo{OS: "linux", Arch: "amd64", ShellKind: "shell", SandboxBackend: "landlock"},
 		Capabilities: FrozenCapabilities(true, true),
 	}
 }

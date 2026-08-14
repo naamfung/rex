@@ -373,7 +373,7 @@ func TestRunRecoveryKeepsCompletedToolPairAndSummarizesChangedFile(t *testing.T)
 			CompletedTools: []provider.InterruptedToolSummary{{
 				ID: "done-1", Name: "write_file", Files: []string{"config.json"}, Added: 1,
 			}},
-			InterruptedTools:        []string{"bash"},
+			InterruptedTools:        []string{"shell"},
 			DroppedPartialReasoning: true,
 		},
 	})
@@ -391,7 +391,7 @@ func TestRunRecoveryKeepsCompletedToolPairAndSummarizesChangedFile(t *testing.T)
 		t.Fatalf("completed tool pair was not replayed canonically: %+v", req.Messages)
 	}
 	last := req.Messages[len(req.Messages)-1]
-	for _, want := range []string{"write_file files=config.json diff=+1/-0", "interrupted_tools: bash", "inspect the current workspace", "continue"} {
+	for _, want := range []string{"write_file files=config.json diff=+1/-0", "interrupted_tools: shell", "inspect the current workspace", "continue"} {
 		if !strings.Contains(last.Content, want) {
 			t.Fatalf("recovery user message missing %q: %s", want, last.Content)
 		}

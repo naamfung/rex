@@ -478,7 +478,7 @@ func TestInstallSkill(t *testing.T) {
 	tl := NewInstallSkillTool(st, nil)
 
 	out, err := tl.Execute(context.Background(), json.RawMessage(
-		`{"name":"deploy","description":"ship it","body":"steps","runAs":"subagent","model":"deepseek-pro","effort":"max","allowedTools":["bash","read_file"]}`))
+		`{"name":"deploy","description":"ship it","body":"steps","runAs":"subagent","model":"deepseek-pro","effort":"max","allowedTools":["shell","read_file"]}`))
 	if err != nil {
 		t.Fatalf("execute: %v", err)
 	}

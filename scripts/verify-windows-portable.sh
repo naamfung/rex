@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/usr/bin/env shell
 # Verify the Windows portable release unit (versioned-v1) before packaging.
 # This must run on the Windows staging directory: NTFS treats file names
 # case-insensitively, so Rex.exe and rex.exe silently overwrite each

@@ -99,7 +99,7 @@ func BuildHeadlessApprovalGate(policy permission.Policy, mode string) *freshHuma
 	switch normalizeToolApprovalMode(mode) {
 	case ToolApprovalYolo:
 		policy.Mode = permission.Allow
-		return &freshHumanHeadlessGate{gate: permission.NewGate(policy, nil), dynamicBashBypass: true}
+		return &freshHumanHeadlessGate{gate: permission.NewGate(policy, nil), dynamicShellBypass: true}
 	case ToolApprovalAuto:
 		policy.Mode = permission.Allow
 		return &freshHumanHeadlessGate{gate: permission.NewGate(policy, denyPermissionApprover{})}
@@ -165,7 +165,7 @@ func (g *SharedHeadlessGate) ExplicitlyDenies(toolName string, args json.RawMess
 
 type freshHumanHeadlessGate struct {
 	gate                    *permission.Gate
-	dynamicBashBypass       bool
+	dynamicShellBypass       bool
 	allowLowRiskFreshAction func(toolName string, args json.RawMessage) bool
 }
 
@@ -178,8 +178,8 @@ func (g *freshHumanHeadlessGate) Check(ctx context.Context, toolName string, arg
 		}
 		return false, "this tool requires fresh human approval and cannot run in a non-interactive session. Use an interactive session or a user-initiated memory command.", nil
 	}
-	if strings.EqualFold(toolName, "bash") && permission.BashSubjectRequiresExplicitApproval(permission.Subject(args)) {
-		if g.gate.Policy.Decide(toolName, readOnly, args) != permission.Allow && !g.dynamicBashBypass {
+	if strings.EqualFold(toolName, "shell") && permission.ShellSubjectRequiresExplicitApproval(permission.Subject(args)) {
+		if g.gate.Policy.Decide(toolName, readOnly, args) != permission.Allow && !g.dynamicShellBypass {
 			return false, "this dynamic shell command requires human approval and cannot run in a non-interactive session. Use an interactive session or YOLO mode.", nil
 		}
 	}

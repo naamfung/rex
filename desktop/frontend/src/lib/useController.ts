@@ -461,7 +461,7 @@ export function isReadOnlyTool(name: string): boolean {
     case "glob":
     case "web_fetch":
     case "code_index":
-    case "bash_output":
+    case "shell_output":
     case "waitJob":
     case "todo_write":
     case "read_skill":

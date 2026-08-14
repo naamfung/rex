@@ -283,8 +283,8 @@ const reusedHistoryCalls: string[] = [];
 const reusedTab = tabMeta({ id: "tab-reused", sessionPath: "/sessions/old.jsonl" });
 const reusedTabPage = {
   messages: [
-    { role: "assistant", content: "", toolCalls: [{ id: "old-call", name: "bash", arguments: "pwd" }] },
-    { role: "tool", toolCallId: "old-call", toolName: "bash", content: "/old" },
+    { role: "assistant", content: "", toolCalls: [{ id: "old-call", name: "shell", arguments: "pwd" }] },
+    { role: "tool", toolCallId: "old-call", toolName: "shell", content: "/old" },
   ] as HistoryMessage[],
   startTurn: 0,
   endTurn: 0,

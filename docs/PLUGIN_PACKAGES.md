@@ -22,25 +22,25 @@ directory.
 
 Preview the install plan without writing files:
 
-```bash
+```shell
 rex plugin install git:github.com/obra/superpowers --dry-run
 ```
 
 Install a plugin after reviewing the plan:
 
-```bash
+```shell
 rex plugin install git:github.com/obra/superpowers --yes
 ```
 
 Install with an explicit name or replace an installed plugin with the same name:
 
-```bash
+```shell
 rex plugin install git:github.com/obra/superpowers --name superpowers --replace --yes
 ```
 
 Use a local directory in developer mode:
 
-```bash
+```shell
 rex plugin install /path/to/plugin --link --replace --yes
 ```
 
@@ -71,13 +71,13 @@ Installed plugin state is stored in:
 
 List installed plugins:
 
-```bash
+```shell
 rex plugin list
 ```
 
 Show one plugin's metadata, root, source, and exported capability counts:
 
-```bash
+```shell
 rex plugin show superpowers
 ```
 
@@ -91,14 +91,14 @@ rex plugin show superpowers
 
 Check that the manifest and skill roots are readable:
 
-```bash
+```shell
 rex plugin doctor superpowers
 ```
 
 For a workspace-wide capability report (skills, hooks, MCP merge, package roots), see
 [Capability diagnostics](./CAPABILITY_DIAGNOSTICS.md):
 
-```bash
+```shell
 rex doctor capabilities --json
 # Desktop: Settings → Diagnostics
 # Agent:   /rex-guide
@@ -106,14 +106,14 @@ rex doctor capabilities --json
 
 Enable or disable a plugin without uninstalling it:
 
-```bash
+```shell
 rex plugin disable superpowers
 rex plugin enable superpowers
 ```
 
 Remove a plugin:
 
-```bash
+```shell
 rex plugin remove superpowers --yes
 ```
 
@@ -227,7 +227,7 @@ Rex plugins can declare `rex-plugin.json` at the plugin root:
       },
       {
         "command": "printf 'ready' && ./hooks/audit",
-        "shell": "bash",
+        "shell": "shell",
         "description": "Run a compound shell script"
       }
     ]
@@ -249,8 +249,8 @@ Plugin hook execution is explicit:
   `command` is the executable and every argument is passed literally, without
   shell parsing or interpolation.
 - When `args` is absent and `shell` is present, the hook uses **shell form**.
-  The complete `command` is handed unchanged to `bash`, `powershell`/`pwsh`,
-  `cmd` (Windows only), or `auto`. On Windows, `auto` prefers Git Bash and
+  The complete `command` is handed unchanged to `shell`, `powershell`/`pwsh`,
+  `cmd` (Windows only), or `auto`. On Windows, `auto` prefers Git Shell and
   falls back to PowerShell.
 - Existing native hooks that declare neither field keep the historical
   Rex shell-command behavior. `shellCommand: true` remains supported as
@@ -314,10 +314,10 @@ such as Superpowers and Claude-style skill packs, Rex maps:
   `env`, and timeout are preserved. Claude's execution contract is retained:
   an `args` field (even an empty array) selects exec form and preserves every
   argument literally; omitting `args` selects shell form and passes the raw
-  command to the declared Bash or PowerShell interpreter. `matcher` and the
+  command to the declared Shell or PowerShell interpreter. `matcher` and the
   `tool_name` a hook script sees are
-  translated between Rex's own tool names and Claude's (`bash` ↔
-  `Bash`, `write_file` ↔ `Write`, ...), so a matcher like `"Bash"` fires
+  translated between Rex's own tool names and Claude's (`shell` ↔
+  `Shell`, `write_file` ↔ `Write`, ...), so a matcher like `"Shell"` fires
   correctly; every Rex subagent-spawning tool (`task`, `read_only_task`,
   `parallel_tasks`, and the dedicated `explore`/`research`/`review`/
   `security_review` wrappers) maps to Claude's single `Agent` tool, and a
@@ -333,8 +333,8 @@ such as Superpowers and Claude-style skill packs, Rex maps:
   `parallel_tasks` synthesizes `Agent`'s `prompt` from its sub-task prompts
   (keeping `tasks` alongside) — so a guard reading `.tool_input.file_path`
   or `.tool_input.prompt` sees the target instead of failing open on an
-  empty value. Legacy `BashOutput`/`KillShell` matchers still fire while the
-  emitted names and fields use current Claude vocabulary. `bash_output`
+  empty value. Legacy `ShellOutput`/`KillShell` matchers still fire while the
+  emitted names and fields use current Claude vocabulary. `shell_output`
   supplies `TaskOutput`'s required non-blocking fields; `wait` also maps to
   `TaskOutput`, including `task_id` when it waits for exactly one job, and
   omits `TaskOutput`'s optional `timeout` for an unbounded wait rather than
@@ -346,7 +346,7 @@ such as Superpowers and Claude-style skill packs, Rex maps:
   Relative `file_path`/`notebook_path` values are resolved
   absolute against the payload `cwd`, matching Claude's file-tool contract,
   so prefix-matching guards inspect the path the tool actually accesses. A
-  `Bash` `tool_response` is delivered in Claude's `{stdout, stderr,
+  `Shell` `tool_response` is delivered in Claude's `{stdout, stderr,
   interrupted}` shape (Rex combines both streams into `stdout`; the
   failure error text becomes `stderr`), which the official security-guidance
   plugin's commit/push checks read; other tools' responses pass through as
@@ -355,15 +355,15 @@ such as Superpowers and Claude-style skill packs, Rex maps:
   expands `${CLAUDE_PLUGIN_ROOT}` and `${REX_PLUGIN_ROOT}` (plus their
   unbraced `$NAME` and Windows `%NAME%` spellings), so plugin-relative paths
   do not depend on the target shell's environment-variable syntax. On Windows,
-  shell-form hooks without an explicit shell use the same Git Bash-first,
-  PowerShell-fallback selection as Rex's shell tool. Explicit Bash hooks
-  and legacy bare `sh -c`/`bash -c` hooks are routed through a discovered Git
-  for Windows Bash even when it is not on `cmd.exe`'s `PATH`; an explicit
-  interpreter path remains untouched. If no usable Bash is installed, the hook
+  shell-form hooks without an explicit shell use the same Git Shell-first,
+  PowerShell-fallback selection as Rex's shell tool. Explicit Shell hooks
+  and legacy bare `sh -c`/`shell -c` hooks are routed through a discovered Git
+  for Windows Shell even when it is not on `cmd.exe`'s `PATH`; an explicit
+  interpreter path remains untouched. If no usable Shell is installed, the hook
   reports a clear prerequisite error instead of the localized `sh is not
-  recognized` output. A non-standard or portable Bash configured with
-  `[tools.shell] prefer = "bash"` and `path = ".../bash.exe"` is reused by
-  explicit Bash hooks. `rex plugin doctor <name>` and
+  recognized` output. A non-standard or portable Shell configured with
+  `[tools.shell] prefer = "shell"` and `path = ".../shell.exe"` is reused by
+  explicit Shell hooks. `rex plugin doctor <name>` and
   `rex doctor capabilities` report a missing required shell before the
   first hook invocation. Captured legacy-code-page output is normalized to
   UTF-8 before it reaches the UI. A `PreToolUse` or

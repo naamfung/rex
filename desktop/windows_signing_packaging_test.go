@@ -214,7 +214,7 @@ func TestWindowsPackagerRejectsMissingOrPartialRequiredPayloadManifest(t *testin
 					t.Fatal(err)
 				}
 			}
-			cmd := exec.Command("bash", "../scripts/package-windows-desktop.sh", "amd64", payload)
+			cmd := exec.Command("shell", "../scripts/package-windows-desktop.sh", "amd64", payload)
 			cmd.Env = append(os.Environ(), "REX_REQUIRE_PAYLOAD_MANIFEST=1")
 			output, err := cmd.CombinedOutput()
 			if err == nil || !strings.Contains(string(output), tc.want) {

@@ -52,12 +52,12 @@ export function summarizeFileDiff(fileDiff?: ToolFileDiff): string {
 }
 
 // subjectOf pulls the most informative one-liner out of a call's args — the
-// command for bash, the pattern for search, the path for file tools, the
+// command for shell, the pattern for search, the path for file tools, the
 // description for a sub-task — so the collapsed row reads at a glance.
 export function subjectOf(name: string, args: string): string {
   const a = parse(args);
   switch (name) {
-    case "bash":
+    case "shell":
       return str(a, "command");
     case "grep":
     case "glob":
@@ -229,7 +229,7 @@ export function summarize(name: string, args: string, output?: string, error?: s
       return countOf(nonEmptyLines(output), "tool.entryOne", "tool.entryOther");
     case "web_fetch":
       return output.split("\n", 1)[0].slice(0, 80);
-    case "bash":
+    case "shell":
       return output.trim() === "" ? t("tool.noOutput") : countOf(lineCount(output), "tool.lineOne", "tool.lineOther");
     default:
       return "";

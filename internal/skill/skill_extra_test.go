@@ -85,32 +85,32 @@ func TestParseAllowedToolsEmpty(t *testing.T) {
 }
 
 func TestParseAllowedToolsSingle(t *testing.T) {
-	got := parseAllowedTools("bash")
-	if len(got) != 1 || got[0] != "bash" {
+	got := parseAllowedTools("shell")
+	if len(got) != 1 || got[0] != "shell" {
 		t.Errorf("single = %v", got)
 	}
 }
 
 func TestParseAllowedToolsMultiple(t *testing.T) {
-	got := parseAllowedTools("read_file, grep, bash")
+	got := parseAllowedTools("read_file, grep, shell")
 	if len(got) != 3 {
 		t.Errorf("count = %d, want 3", len(got))
 	}
-	if got[0] != "read_file" || got[1] != "grep" || got[2] != "bash" {
+	if got[0] != "read_file" || got[1] != "grep" || got[2] != "shell" {
 		t.Errorf("tools = %v", got)
 	}
 }
 
 func TestParseAllowedToolsTrailingComma(t *testing.T) {
-	got := parseAllowedTools("bash,")
-	if len(got) != 1 || got[0] != "bash" {
+	got := parseAllowedTools("shell,")
+	if len(got) != 1 || got[0] != "shell" {
 		t.Errorf("trailing comma = %v", got)
 	}
 }
 
 func TestParseAllowedToolsExtraSpaces(t *testing.T) {
-	got := parseAllowedTools("  bash  ,  grep  ")
-	if len(got) != 2 || got[0] != "bash" || got[1] != "grep" {
+	got := parseAllowedTools("  shell  ,  grep  ")
+	if len(got) != 2 || got[0] != "shell" || got[1] != "grep" {
 		t.Errorf("extra spaces = %v", got)
 	}
 }

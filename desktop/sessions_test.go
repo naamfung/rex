@@ -195,7 +195,7 @@ func TestDeleteSessionFile(t *testing.T) {
 	if err := os.MkdirAll(jobsDir, 0o755); err != nil {
 		t.Fatalf("mkdir jobs: %v", err)
 	}
-	if err := os.WriteFile(filepath.Join(jobsDir, "bash-1.log"), []byte("output"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(jobsDir, "shell-1.log"), []byte("output"), 0o644); err != nil {
 		t.Fatalf("write job artifact: %v", err)
 	}
 
@@ -295,7 +295,7 @@ func TestDeleteSessionFile(t *testing.T) {
 	if _, err := os.Stat(trashCkptDir); err != nil {
 		t.Fatalf("session checkpoints should be in trash: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(trashJobsDir, "bash-1.log")); err != nil {
+	if _, err := os.Stat(filepath.Join(trashJobsDir, "shell-1.log")); err != nil {
 		t.Fatalf("session jobs should be in trash: %v", err)
 	}
 	// Title/display should be retained until permanent deletion.
@@ -538,7 +538,7 @@ func TestRestoreTrashedSessionFile(t *testing.T) {
 	if err := os.MkdirAll(jobsDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(jobsDir, "bash-1.log"), []byte("output"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(jobsDir, "shell-1.log"), []byte("output"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if err := setSessionTitle(dir, sessionPath, "My Title"); err != nil {
@@ -589,7 +589,7 @@ func TestRestoreTrashedSessionFile(t *testing.T) {
 	if _, err := os.Stat(ckptDir); err != nil {
 		t.Fatalf("session checkpoints should be restored: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(jobsDir, "bash-1.log")); err != nil {
+	if _, err := os.Stat(filepath.Join(jobsDir, "shell-1.log")); err != nil {
 		t.Fatalf("session jobs should be restored: %v", err)
 	}
 	if _, err := os.Stat(filepath.Dir(trashPath)); !os.IsNotExist(err) {
@@ -788,7 +788,7 @@ func TestPurgeTrashedSessionFile(t *testing.T) {
 	if err := os.MkdirAll(jobsDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(jobsDir, "bash-1.log"), []byte("output"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(jobsDir, "shell-1.log"), []byte("output"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if err := setSessionTitle(dir, sessionPath, "My Title"); err != nil {

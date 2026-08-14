@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/usr/bin/env shell
 # Resolve and validate the version argument passed to npm/build.mjs. Keeping
 # workflow inputs in environment variables avoids interpolating dispatch input
 # into shell source.
@@ -39,7 +39,7 @@ if [ "${EVENT_NAME:-}" = "workflow_dispatch" ] || [ "${IN_ORCHESTRATED:-false}" 
 	fi
 else
 	tag="${REF_NAME:?tag push requires ref name}"
-	if [[ ! "$tag" =~ ^npm-v(.+)$ ]] || [[ ! "${BASH_REMATCH[1]}" =~ $release_semver_re ]]; then
+	if [[ ! "$tag" =~ ^npm-v(.+)$ ]] || [[ ! "${SHELL_REMATCH[1]}" =~ $release_semver_re ]]; then
 		echo "::error::npm release tag must be npm-vMAJOR.MINOR.PATCH[-PRERELEASE], got: $tag" >&2
 		exit 1
 	fi

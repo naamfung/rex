@@ -105,12 +105,12 @@ func TestSearchGlobalIncludesGlobalSessionDir(t *testing.T) {
 func TestSearchIndexesToolInputsAndErrors(t *testing.T) {
 	sessionDir := t.TempDir()
 	writeSession(t, filepath.Join(sessionDir, "tools.jsonl"), []provider.Message{
-		{Role: provider.RoleAssistant, ToolCalls: []provider.ToolCall{{ID: "1", Name: "bash", Arguments: `{"cmd":"go test ./internal/history"}`}}},
-		{Role: provider.RoleTool, ToolCallID: "1", Name: "bash", Content: "error: command exited: exit status 1\nFAIL"},
+		{Role: provider.RoleAssistant, ToolCalls: []provider.ToolCall{{ID: "1", Name: "shell", Arguments: `{"cmd":"go test ./internal/history"}`}}},
+		{Role: provider.RoleTool, ToolCallID: "1", Name: "shell", Content: "error: command exited: exit status 1\nFAIL"},
 	})
 
 	searcher := NewSearcher(Options{SessionDir: sessionDir})
-	hits, err := searcher.Search(context.Background(), SearchRequest{Query: "go test fail", ToolName: "bash", Limit: 5})
+	hits, err := searcher.Search(context.Background(), SearchRequest{Query: "go test fail", ToolName: "shell", Limit: 5})
 	if err != nil {
 		t.Fatalf("Search() error = %v", err)
 	}

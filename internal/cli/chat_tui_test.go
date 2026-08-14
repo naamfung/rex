@@ -906,7 +906,7 @@ func TestModalPanelsHideComposerBox(t *testing.T) {
 		{
 			name: "approval prompt",
 			setup: func(m *chatTUI) {
-				m.pendingApproval = &event.Approval{ID: "approval-1", Tool: "bash", Subject: "echo hi"}
+				m.pendingApproval = &event.Approval{ID: "approval-1", Tool: "shell", Subject: "echo hi"}
 			},
 			render: func(m chatTUI) string { return m.renderApprovalBanner() },
 		},
@@ -948,7 +948,7 @@ func TestApprovalChoicesPreserveDecisionSemantics(t *testing.T) {
 	}{
 		{
 			name: "ordinary tool",
-			tool: "bash",
+			tool: "shell",
 			want: []approvalChoice{
 				{allow: true},
 				{allow: true, allowForSession: true},
@@ -1113,7 +1113,7 @@ func TestPlanChangeApprovalStartsWithoutSelection(t *testing.T) {
 
 func TestApprovalArrowKeysMoveVisibleSelection(t *testing.T) {
 	m := newTestChatTUI()
-	m.pendingApproval = &event.Approval{ID: "approval", Tool: "bash", Subject: "echo hi"}
+	m.pendingApproval = &event.Approval{ID: "approval", Tool: "shell", Subject: "echo hi"}
 	next, _ := m.handleApprovalKey(tea.KeyPressMsg{Code: tea.KeyDown})
 	m = next.(chatTUI)
 	if m.approvalSelection != 1 {
@@ -1130,7 +1130,7 @@ func TestApprovalArrowKeysMoveVisibleSelection(t *testing.T) {
 // than four rows (fresh two-choice prompts, plan approval). Before the fix,
 // pressing 4 on a short prompt was a no-op.
 func TestApprovalLegacyFourAlwaysDenies(t *testing.T) {
-	for _, tool := range []string{"remember", control.SandboxEscapeApprovalTool, "bash"} {
+	for _, tool := range []string{"remember", control.SandboxEscapeApprovalTool, "shell"} {
 		m := newTestChatTUI()
 		m.ctrl = control.New(control.Options{})
 		m.pendingApproval = &event.Approval{ID: "a", Tool: tool, Subject: "echo hi"}
@@ -1255,7 +1255,7 @@ func TestIngestEventRoutesByKind(t *testing.T) {
 		want string
 	}{
 		{"dispatch", event.Event{Kind: event.ToolDispatch, Tool: event.Tool{Name: "read_file", Args: `{"path":"x"}`}}, "● Read(x)"},
-		{"blocked", event.Event{Kind: event.ToolResult, Tool: event.Tool{Name: "bash", Err: "blocked by permission policy"}}, "● Bash ⊘ blocked by permission policy"},
+		{"blocked", event.Event{Kind: event.ToolResult, Tool: event.Tool{Name: "shell", Err: "blocked by permission policy"}}, "● Shell ⊘ blocked by permission policy"},
 		{"usage", event.Event{Kind: event.Usage, Usage: &provider.Usage{PromptTokens: 1000, CompletionTokens: 200, TotalTokens: 1200, CacheHitTokens: 900, CacheMissTokens: 100}}, "TURN  1.2K tok"},
 		{"usage-diagnostics", event.Event{Kind: event.Usage, Usage: &provider.Usage{PromptTokens: 1000, CompletionTokens: 200, TotalTokens: 1200}, CacheDiagnostics: &event.CacheDiagnostics{PrefixChanged: true, PrefixChangeReasons: []string{"tools"}}}, "cache prefix changed: tools"},
 		{"notice-info", event.Event{Kind: event.Notice, Level: event.LevelInfo, Text: "compacted 8 messages → summary"}, "  · compacted 8 messages → summary"},
@@ -1819,7 +1819,7 @@ func TestMouseMiddleClickDoesNotMutateHiddenComposer(t *testing.T) {
 
 	m := newComposerMouseTestTUI(t, 60, 16)
 	m.input.SetValue("before")
-	m.pendingApproval = &event.Approval{ID: "approval", Tool: "bash", Subject: "echo hi"}
+	m.pendingApproval = &event.Approval{ID: "approval", Tool: "shell", Subject: "echo hi"}
 	if !m.hideComposer() {
 		t.Fatal("test setup did not hide composer")
 	}
@@ -3356,9 +3356,9 @@ func TestApprovalToolDetailsShortensMCPNames(t *testing.T) {
 		}
 	}
 
-	name, detail = approvalToolDetails("bash")
-	if name != "bash" || !strings.Contains(detail, "built-in") {
-		t.Errorf("built-in details = (%q, %q), want bash + built-in source", name, detail)
+	name, detail = approvalToolDetails("shell")
+	if name != "shell" || !strings.Contains(detail, "built-in") {
+		t.Errorf("built-in details = (%q, %q), want shell + built-in source", name, detail)
 	}
 }
 
@@ -3428,14 +3428,14 @@ func TestDynamicMCPFreshApprovalHidesRememberedChoices(t *testing.T) {
 	}
 }
 
-func TestDynamicBashApprovalChoicesUseExactLiteralRules(t *testing.T) {
+func TestDynamicShellApprovalChoicesUseExactLiteralRules(t *testing.T) {
 	const command = "git status $(touch /tmp/rex-dynamic-approval)"
-	approval := &event.Approval{Tool: "bash", Subject: command}
+	approval := &event.Approval{Tool: "shell", Subject: command}
 	choices := approvalChoices(approval)
 	if len(choices) != 4 {
-		t.Fatalf("dynamic Bash choices = %+v, want ordinary four-choice approval", choices)
+		t.Fatalf("dynamic Shell choices = %+v, want ordinary four-choice approval", choices)
 	}
-	want := "Bash=" + command
+	want := "Shell=" + command
 	if !strings.Contains(choices[1].label, want) {
 		t.Fatalf("session choice = %q, want exact rule %q", choices[1].label, want)
 	}
@@ -3765,7 +3765,7 @@ func TestAgentEventCoalescesBurst(t *testing.T) {
 	m.eventCh <- event.Event{Kind: event.ToolProgress, Tool: event.Tool{ID: "b1", Output: "l2\n"}}
 	m.eventCh <- event.Event{Kind: event.ToolProgress, Tool: event.Tool{ID: "b1", Output: "l3\n"}}
 
-	next, _ := m.update(agentEventMsg(event.Event{Kind: event.ToolDispatch, Tool: event.Tool{ID: "b1", Name: "bash", Args: `{"command":"x"}`}}))
+	next, _ := m.update(agentEventMsg(event.Event{Kind: event.ToolDispatch, Tool: event.Tool{ID: "b1", Name: "shell", Args: `{"command":"x"}`}}))
 	cm := next.(chatTUI)
 
 	if cm.toolLineCount != 3 {

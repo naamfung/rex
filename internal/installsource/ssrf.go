@@ -11,7 +11,7 @@ import (
 // link-local, CGNAT, or unspecified addresses — the SSRF surface a prompt-
 // injected install source would aim at (cloud metadata at 169.254.169.254,
 // RFC1918 internal services). Loopback is allowed: the agent can already reach
-// localhost via bash, and the install tests serve over 127.0.0.1. The check
+// localhost via shell, and the install tests serve over 127.0.0.1. The check
 // runs at dial time on the resolved IP and then dials that vetted IP, so a
 // public host that DNS-rebinds to an internal address is caught too.
 //

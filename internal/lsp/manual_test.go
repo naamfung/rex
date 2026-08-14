@@ -25,7 +25,7 @@ func TestLanguageServers(t *testing.T) {
 		{"rust", "rust", filepath.Join("src", "main.rs"), "let _ = greet(", "greet"},
 		{"typescript", "typescript", "index.ts", "const msg = greet(", "greet"},
 		{"python", "python", "main.py", "msg = greet(", "greet"},
-		{"bash", "bash", "script.sh", `greet "world"`, "greet"},
+		{"shell", "shell", "script.sh", `greet "world"`, "greet"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.lang, func(t *testing.T) {

@@ -42,8 +42,8 @@ function addTools(state: TestState, count: number, argsLen = 5000, outputLen = 1
   for (let i = 0; i < count; i++) {
     const id = `t${i}`;
     s = reducer(s, { type: "event", e: { kind: "turn_started" } });
-    s = reducer(s, { type: "event", e: { kind: "tool_dispatch", tool: { id, name: "bash", args: "x".repeat(argsLen), readOnly: false } } });
-    s = reducer(s, { type: "event", e: { kind: "tool_result", tool: { id, name: "bash", readOnly: false, output: "y".repeat(outputLen), durationMs: 100 } } });
+    s = reducer(s, { type: "event", e: { kind: "tool_dispatch", tool: { id, name: "shell", args: "x".repeat(argsLen), readOnly: false } } });
+    s = reducer(s, { type: "event", e: { kind: "tool_result", tool: { id, name: "shell", readOnly: false, output: "y".repeat(outputLen), durationMs: 100 } } });
   }
   return s;
 }
@@ -100,7 +100,7 @@ console.log("\ntool data archiving on tool_result");
 {
   let s = initialState;
   s = reducer(s, { type: "event", e: { kind: "turn_started" } });
-  s = reducer(s, { type: "event", e: { kind: "tool_dispatch", tool: { id: "run1", name: "bash", args: '{"command":"echo hello"}', readOnly: false } } });
+  s = reducer(s, { type: "event", e: { kind: "tool_dispatch", tool: { id: "run1", name: "shell", args: '{"command":"echo hello"}', readOnly: false } } });
   // Before tool_result: tool is running, args should still be full
   const before = toolItems(s);
   ok(before.length >= 1, "tool exists while running");
@@ -109,7 +109,7 @@ console.log("\ntool data archiving on tool_result");
   eq(before[0].args, '{"command":"echo hello"}', "running tool keeps full args");
 
   // After tool_result: archived
-  s = reducer(s, { type: "event", e: { kind: "tool_result", tool: { id: "run1", name: "bash", readOnly: false, output: "hello world", durationMs: 50 } } });
+  s = reducer(s, { type: "event", e: { kind: "tool_result", tool: { id: "run1", name: "shell", readOnly: false, output: "hello world", durationMs: 50 } } });
   const after = toolItems(s);
   ok(after[0].dataArchived === true, "tool archived after result");
   eq(after[0].output, undefined, "output dropped after result");
@@ -146,8 +146,8 @@ console.log("\ntool data archiving on tool_result");
         role: "assistant",
         content: "",
         toolCalls: [{
-          id: "hist-bash",
-          name: "bash",
+          id: "hist-shell",
+          name: "shell",
           arguments: "",
           argumentsArchived: true,
           subject: "printf z",
@@ -157,8 +157,8 @@ console.log("\ntool data archiving on tool_result");
       {
         role: "tool",
         content: "",
-        toolCallId: "hist-bash",
-        toolName: "bash",
+        toolCallId: "hist-shell",
+        toolName: "shell",
         toolResultArchived: true,
       },
     ] as any,

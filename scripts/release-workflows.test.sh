@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/usr/bin/env shell
 set -euo pipefail
 
 repo_root="$(git rev-parse --show-toplevel)"
@@ -26,9 +26,9 @@ grep -Eq "allow_recovery: 'false'" \
 	"$repo_root/.github/workflows/release-stable-trigger.yml"
 grep -Eq 'ALLOW_STABLE_RECOVERY:.*inputs\.allow_recovery' \
 	"$repo_root/.github/workflows/release-stable.yml"
-grep -Fq 'bash scripts/validate-stable-candidate.sh "$RELEASE_VERSION" "$RELEASE_SHA"' \
+grep -Fq 'shell scripts/validate-stable-candidate.sh "$RELEASE_VERSION" "$RELEASE_SHA"' \
 	"$repo_root/.github/workflows/release-stable.yml"
-grep -Fq 'bash scripts/verify-release-push-ci.sh "$RELEASE_SHA"' \
+grep -Fq 'shell scripts/verify-release-push-ci.sh "$RELEASE_SHA"' \
 	"$repo_root/.github/workflows/release-stable.yml"
 grep -Fq 'if: ${{ !inputs.allow_recovery }}' \
 	"$repo_root/.github/workflows/release-stable.yml"
@@ -63,7 +63,7 @@ grep -A6 -E '^      channel:' "$repo_root/.github/workflows/release.yml" |
 grep -Eq '^    environment: release$' "$repo_root/.github/workflows/release.yml"
 grep -Eq 'GORELEASER_CURRENT_TAG:.*needs\.resolve\.outputs\.tag' \
 	"$repo_root/.github/workflows/release.yml"
-grep -Eq 'bash scripts/resolve-cli-release\.sh' "$repo_root/.github/workflows/release.yml"
+grep -Eq 'shell scripts/resolve-cli-release\.sh' "$repo_root/.github/workflows/release.yml"
 grep -Eq 'git merge-base --is-ancestor.*origin/main-v2' "$repo_root/.github/workflows/release.yml"
 grep -Eq 'CLI Preview must tag current main-v2' "$repo_root/.github/workflows/release.yml"
 grep -Fq 'ALLOW_PREVIEW_RECOVERY: ${{ inputs.allow_preview_recovery }}' "$repo_root/.github/workflows/release.yml"
@@ -107,7 +107,7 @@ if sed -n '/^  workflow_dispatch:/,/^  workflow_call:/p' "$repo_root/.github/wor
 fi
 grep -Eq '^  resolve:$' "$repo_root/.github/workflows/release-desktop.yml"
 grep -Eq 'sha:.*steps\.candidate\.outputs\.sha' "$repo_root/.github/workflows/release-desktop.yml"
-grep -Fq 'bash scripts/resolve-desktop-candidate.sh' "$repo_root/.github/workflows/release-desktop.yml"
+grep -Fq 'shell scripts/resolve-desktop-candidate.sh' "$repo_root/.github/workflows/release-desktop.yml"
 [ "$(grep -Fc 'IN_ORCHESTRATOR: ${{ inputs.orchestrator }}' "$repo_root/.github/workflows/release-desktop.yml")" = "3" ]
 [ "$(grep -Fc 'name: Revalidate immutable Desktop candidate' "$repo_root/.github/workflows/release-desktop.yml")" = "2" ]
 [ "$(grep -Fc 'ref: ${{ needs.resolve.outputs.sha }}' "$repo_root/.github/workflows/release-desktop.yml")" -ge 4 ]
@@ -115,7 +115,7 @@ grep -Fq 'bash scripts/resolve-desktop-candidate.sh' "$repo_root/.github/workflo
 grep -Fq 'name: Checkout protected release verifier' "$repo_root/.github/workflows/release-desktop.yml"
 grep -Fq './release-control/scripts/verify-windows-authenticode.ps1' "$repo_root/.github/workflows/release-desktop.yml"
 [ "$(grep -Fc 'ref: ${{ github.workflow_sha }}' "$repo_root/.github/workflows/release-desktop.yml")" -ge 2 ]
-[ "$(grep -Fc 'bash release-control/scripts/resolve-desktop-candidate.sh' "$repo_root/.github/workflows/release-desktop.yml")" = "2" ]
+[ "$(grep -Fc 'shell release-control/scripts/resolve-desktop-candidate.sh' "$repo_root/.github/workflows/release-desktop.yml")" = "2" ]
 [ "$(grep -Fc 'RELEASE_TAG: ${{ inputs.approved_cli_tag }}' "$repo_root/.github/workflows/release-desktop.yml")" = "3" ]
 if sed -n '/^  mirror:/,$p' "$repo_root/.github/workflows/release-desktop.yml" |
 	grep -Fq 'RELEASE_TAG: ${{ inputs.tag }}'; then
@@ -124,13 +124,13 @@ if sed -n '/^  mirror:/,$p' "$repo_root/.github/workflows/release-desktop.yml" |
 fi
 if sed -n '/name: publish release/,/name: mirror to R2/p' \
 	"$repo_root/.github/workflows/release-desktop.yml" |
-	grep -Eq 'bash scripts/(resolve-desktop-candidate|validate-desktop-release-manifest|publish-desktop-github-release)\.sh'; then
+	grep -Eq 'shell scripts/(resolve-desktop-candidate|validate-desktop-release-manifest|publish-desktop-github-release)\.sh'; then
 	echo "Desktop publish job uses candidate-controlled release scripts" >&2
 	exit 1
 fi
 if sed -n '/name: mirror to R2/,$p' \
 	"$repo_root/.github/workflows/release-desktop.yml" |
-	grep -Eq 'bash scripts/(resolve-desktop-candidate|validate-desktop-release-manifest|verify-desktop-release-directory|decide-desktop-pointer-update)\.sh'; then
+	grep -Eq 'shell scripts/(resolve-desktop-candidate|validate-desktop-release-manifest|verify-desktop-release-directory|decide-desktop-pointer-update)\.sh'; then
 	echo "Desktop mirror job uses candidate-controlled release scripts" >&2
 	exit 1
 fi
@@ -290,7 +290,7 @@ grep -Fq 'path: release-control' "$cli_release_workflow"
 grep -Fq 'ref: ${{ github.workflow_sha }}' "$cli_release_workflow"
 grep -Fq 'release-control/scripts/decide-cli-release-publication.sh' "$cli_release_workflow"
 if sed -n '/^  goreleaser:/,$p' "$cli_release_workflow" |
-	grep -Fq 'bash scripts/decide-cli-release-publication.sh'; then
+	grep -Fq 'shell scripts/decide-cli-release-publication.sh'; then
 	echo "CLI recovery uses candidate-controlled publication policy" >&2
 	exit 1
 fi
@@ -307,23 +307,23 @@ cli_immutable_upload_line="$(
 [ "$cli_public_validation_line" -lt "$cli_immutable_upload_line" ]
 pointer_compare="$repo_root/scripts/compare-cli-release-tags.sh"
 test -x "$pointer_compare"
-[ "$(bash "$pointer_compare" stable v1.2.4 v1.2.3)" = "update" ]
-[ "$(bash "$pointer_compare" stable v1.2.3 v1.2.3)" = "skip" ]
-[ "$(bash "$pointer_compare" stable v1.2.2 v1.2.3)" = "skip" ]
-[ "$(bash "$pointer_compare" stable v100000000000000000000.0.0 v99999999999999999999.999.999)" = "update" ]
-[ "$(bash "$pointer_compare" preview v1.2.3-preview.11 v1.2.3-preview.9)" = "update" ]
-[ "$(bash "$pointer_compare" preview v1.2.3-preview.9 v1.2.3-preview.9)" = "skip" ]
-[ "$(bash "$pointer_compare" preview v1.2.3-preview.8 v1.2.3-preview.9)" = "skip" ]
-[ "$(bash "$pointer_compare" stable v1.2.3 "")" = "update" ]
-if bash "$pointer_compare" stable v1.2.3 v1.2.3-preview.1 >/dev/null 2>&1; then
+[ "$(shell "$pointer_compare" stable v1.2.4 v1.2.3)" = "update" ]
+[ "$(shell "$pointer_compare" stable v1.2.3 v1.2.3)" = "skip" ]
+[ "$(shell "$pointer_compare" stable v1.2.2 v1.2.3)" = "skip" ]
+[ "$(shell "$pointer_compare" stable v100000000000000000000.0.0 v99999999999999999999.999.999)" = "update" ]
+[ "$(shell "$pointer_compare" preview v1.2.3-preview.11 v1.2.3-preview.9)" = "update" ]
+[ "$(shell "$pointer_compare" preview v1.2.3-preview.9 v1.2.3-preview.9)" = "skip" ]
+[ "$(shell "$pointer_compare" preview v1.2.3-preview.8 v1.2.3-preview.9)" = "skip" ]
+[ "$(shell "$pointer_compare" stable v1.2.3 "")" = "update" ]
+if shell "$pointer_compare" stable v1.2.3 v1.2.3-preview.1 >/dev/null 2>&1; then
 	echo "stable comparator accepted a preview pointer" >&2
 	exit 1
 fi
-if bash "$pointer_compare" preview v1.2.3-preview.1 v1.2.3 >/dev/null 2>&1; then
+if shell "$pointer_compare" preview v1.2.3-preview.1 v1.2.3 >/dev/null 2>&1; then
 	echo "preview comparator accepted a stable pointer" >&2
 	exit 1
 fi
-if bash "$pointer_compare" stable v01.2.3 v1.2.2 >/dev/null 2>&1; then
+if shell "$pointer_compare" stable v01.2.3 v1.2.2 >/dev/null 2>&1; then
 	echo "stable comparator accepted a non-canonical tag" >&2
 	exit 1
 fi
@@ -339,12 +339,12 @@ printf '{"tag_name":"v1.2.9","marker":"older"}\n' >"$cli_pointer_older"
 cp "$cli_pointer_candidate" "$cli_pointer_equal"
 printf '{"tag_name":"v1.3.0","marker":"different"}\n' >"$cli_pointer_equal_different"
 printf '{"tag_name":"v1.3.1","marker":"newer"}\n' >"$cli_pointer_newer"
-[ "$(bash "$cli_pointer_decider" stable "$cli_pointer_candidate" -)" = "update" ]
-[ "$(bash "$cli_pointer_decider" stable "$cli_pointer_candidate" "$cli_pointer_older")" = "update" ]
-[ "$(bash "$cli_pointer_decider" stable "$cli_pointer_candidate" "$cli_pointer_equal")" = "skip" ]
-[ "$(bash "$cli_pointer_decider" stable "$cli_pointer_candidate" "$cli_pointer_equal_different")" = "update" ]
-[ "$(bash "$cli_pointer_decider" stable "$cli_pointer_candidate" "$cli_pointer_newer")" = "skip" ]
-if bash "$cli_pointer_decider" stable "$cli_pointer_candidate" "$test_root/missing-cli-pointer.json" >/dev/null 2>&1; then
+[ "$(shell "$cli_pointer_decider" stable "$cli_pointer_candidate" -)" = "update" ]
+[ "$(shell "$cli_pointer_decider" stable "$cli_pointer_candidate" "$cli_pointer_older")" = "update" ]
+[ "$(shell "$cli_pointer_decider" stable "$cli_pointer_candidate" "$cli_pointer_equal")" = "skip" ]
+[ "$(shell "$cli_pointer_decider" stable "$cli_pointer_candidate" "$cli_pointer_equal_different")" = "update" ]
+[ "$(shell "$cli_pointer_decider" stable "$cli_pointer_candidate" "$cli_pointer_newer")" = "skip" ]
+if shell "$cli_pointer_decider" stable "$cli_pointer_candidate" "$test_root/missing-cli-pointer.json" >/dev/null 2>&1; then
 	echo "CLI pointer decider accepted an unreadable manifest path" >&2
 	exit 1
 fi
@@ -360,7 +360,7 @@ for asset in \
 done
 publication_decider="$repo_root/scripts/decide-cli-release-publication.sh"
 test -x "$publication_decider"
-[ "$(bash "$publication_decider" stable v1.2.3 esengine/DeepSeek-Rex - -)" = "publish" ]
+[ "$(shell "$publication_decider" stable v1.2.3 esengine/DeepSeek-Rex - -)" = "publish" ]
 publication_checksums="$test_root/cli-publication-SHA256SUMS"
 publication_release="$test_root/cli-publication-release.json"
 publication_hash="0000000000000000000000000000000000000000000000000000000000000000"
@@ -407,33 +407,33 @@ jq -n \
 		]
 	}
 ' >"$publication_release"
-[ "$(bash "$publication_decider" stable v1.2.3 esengine/DeepSeek-Rex \
+[ "$(shell "$publication_decider" stable v1.2.3 esengine/DeepSeek-Rex \
 	"$publication_release" "$publication_checksums")" = "reuse" ]
 publication_preview="$test_root/cli-publication-preview-release.json"
 jq '.tag_name = "v1.2.3-preview.4" | .prerelease = true |
 	.html_url = "https://github.com/esengine/DeepSeek-Rex/releases/tag/v1.2.3-preview.4" |
 	.assets |= map(.browser_download_url |= sub("/v1.2.3/"; "/v1.2.3-preview.4/"))' \
 	"$publication_release" >"$publication_preview"
-[ "$(bash "$publication_decider" preview v1.2.3-preview.4 esengine/DeepSeek-Rex \
+[ "$(shell "$publication_decider" preview v1.2.3-preview.4 esengine/DeepSeek-Rex \
 	"$publication_preview" "$publication_checksums")" = "reuse" ]
 publication_rc="$test_root/cli-publication-rc-release.json"
 jq '.tag_name = "v1.2.3-rc.1" | .prerelease = true |
 	.html_url = "https://github.com/esengine/DeepSeek-Rex/releases/tag/v1.2.3-rc.1" |
 	.assets |= map(.browser_download_url |= sub("/v1.2.3/"; "/v1.2.3-rc.1/"))' \
 	"$publication_release" >"$publication_rc"
-[ "$(bash "$publication_decider" any v1.2.3-rc.1 esengine/DeepSeek-Rex \
+[ "$(shell "$publication_decider" any v1.2.3-rc.1 esengine/DeepSeek-Rex \
 	"$publication_rc" "$publication_checksums")" = "reuse" ]
 publication_partial="$test_root/cli-publication-partial-release.json"
 jq '.assets |= map(select(.name != "rex-linux-arm64.tar.gz"))' \
 	"$publication_release" >"$publication_partial"
-if bash "$publication_decider" stable v1.2.3 esengine/DeepSeek-Rex \
+if shell "$publication_decider" stable v1.2.3 esengine/DeepSeek-Rex \
 	"$publication_partial" "$publication_checksums" >/dev/null 2>&1; then
 	echo "CLI publication decider accepted a partial existing release" >&2
 	exit 1
 fi
 publication_bad_checksums="$test_root/cli-publication-bad-SHA256SUMS"
 sed '1s/^0/1/' "$publication_checksums" >"$publication_bad_checksums"
-if bash "$publication_decider" stable v1.2.3 esengine/DeepSeek-Rex \
+if shell "$publication_decider" stable v1.2.3 esengine/DeepSeek-Rex \
 	"$publication_release" "$publication_bad_checksums" >/dev/null 2>&1; then
 	echo "CLI publication decider accepted mismatched checksums" >&2
 	exit 1
@@ -474,26 +474,26 @@ jq -n \
 		]
 	}
 ' >"$manifest_file"
-bash "$manifest_validator" stable "$manifest_tag" "$manifest_repo" "$manifest_file"
-bash "$manifest_validator" any "$manifest_tag" "$manifest_repo" "$manifest_file"
+shell "$manifest_validator" stable "$manifest_tag" "$manifest_repo" "$manifest_file"
+shell "$manifest_validator" any "$manifest_tag" "$manifest_repo" "$manifest_file"
 
 legacy_manifest="$test_root/cli-release-manifest-legacy.json"
 jq 'del(.release_notes_url)' "$manifest_file" >"$legacy_manifest"
-bash "$manifest_validator" legacy-stable "$manifest_tag" "$manifest_repo" "$legacy_manifest"
-bash "$manifest_comparator" "$manifest_file" "$legacy_manifest"
-if bash "$manifest_validator" stable "$manifest_tag" "$manifest_repo" "$legacy_manifest" >/dev/null 2>&1; then
+shell "$manifest_validator" legacy-stable "$manifest_tag" "$manifest_repo" "$legacy_manifest"
+shell "$manifest_comparator" "$manifest_file" "$legacy_manifest"
+if shell "$manifest_validator" stable "$manifest_tag" "$manifest_repo" "$legacy_manifest" >/dev/null 2>&1; then
 	echo "strict CLI manifest validator accepted a legacy manifest" >&2
 	exit 1
 fi
 wrong_legacy_notes="$test_root/cli-release-manifest-wrong-legacy-notes.json"
 jq '.release_notes_url = "https://rex.io/changelog/v9.9.9/"' \
 	"$manifest_file" >"$wrong_legacy_notes"
-if bash "$manifest_validator" legacy-stable "$manifest_tag" "$manifest_repo" \
+if shell "$manifest_validator" legacy-stable "$manifest_tag" "$manifest_repo" \
 	"$wrong_legacy_notes" >/dev/null 2>&1; then
 	echo "legacy CLI manifest validator accepted a mismatched release-notes URL" >&2
 	exit 1
 fi
-if bash "$manifest_comparator" "$manifest_file" "$wrong_legacy_notes" >/dev/null 2>&1; then
+if shell "$manifest_comparator" "$manifest_file" "$wrong_legacy_notes" >/dev/null 2>&1; then
 	echo "CLI manifest comparator ignored a non-legacy difference" >&2
 	exit 1
 fi
@@ -514,12 +514,12 @@ jq \
 			("https://github.com/" + $repo + "/releases/download/" + $tag + "/" + .name)
 	)
 ' "$manifest_file" >"$rc_manifest"
-bash "$manifest_validator" any "$rc_manifest_tag" "$manifest_repo" "$rc_manifest" "$rc_notes_tag"
+shell "$manifest_validator" any "$rc_manifest_tag" "$manifest_repo" "$rc_manifest" "$rc_notes_tag"
 
 expect_invalid_cli_manifest() {
 	local description="$1"
 	local file="$2"
-	if bash "$manifest_validator" stable "$manifest_tag" "$manifest_repo" "$file" >/dev/null 2>&1; then
+	if shell "$manifest_validator" stable "$manifest_tag" "$manifest_repo" "$file" >/dev/null 2>&1; then
 		echo "CLI manifest validator accepted $description" >&2
 		exit 1
 	fi
@@ -540,7 +540,7 @@ expect_invalid_cli_manifest "an asset above the release size limit" "$test_root/
 jq '.assets[0].size = 9007199254740992' "$manifest_file" >"$test_root/unsafe-integer-asset.json"
 expect_invalid_cli_manifest "an asset size above the JavaScript safe-integer range" \
 	"$test_root/unsafe-integer-asset.json"
-if bash "$manifest_validator" preview "$manifest_tag" "$manifest_repo" "$manifest_file" >/dev/null 2>&1; then
+if shell "$manifest_validator" preview "$manifest_tag" "$manifest_repo" "$manifest_file" >/dev/null 2>&1; then
 	echo "CLI manifest validator accepted a Stable manifest as Preview" >&2
 	exit 1
 fi
@@ -549,23 +549,23 @@ fi
 # must also share one exact immutable directory and complete integrity metadata.
 desktop_compare="$repo_root/scripts/compare-desktop-release-versions.sh"
 test -x "$desktop_compare"
-[ "$(bash "$desktop_compare" stable v1.2.4 v1.2.3)" = "update" ]
-[ "$(bash "$desktop_compare" stable v1.2.3 v1.2.3)" = "skip" ]
-[ "$(bash "$desktop_compare" stable v1.2.2 v1.2.3)" = "skip" ]
-[ "$(bash "$desktop_compare" stable v100000000000000000000.0.0 v99999999999999999999.999.999)" = "update" ]
-[ "$(bash "$desktop_compare" preview v1.2.3-preview.11 v1.2.3-preview.9)" = "update" ]
-[ "$(bash "$desktop_compare" preview v1.2.3-preview.9 v1.2.3-preview.9)" = "skip" ]
-[ "$(bash "$desktop_compare" preview v1.2.3-preview.8 v1.2.3-preview.9)" = "skip" ]
-[ "$(bash "$desktop_compare" preview v1.2.3-preview.1 "")" = "update" ]
-if bash "$desktop_compare" stable v1.2.3 v1.2.3-preview.1 >/dev/null 2>&1; then
+[ "$(shell "$desktop_compare" stable v1.2.4 v1.2.3)" = "update" ]
+[ "$(shell "$desktop_compare" stable v1.2.3 v1.2.3)" = "skip" ]
+[ "$(shell "$desktop_compare" stable v1.2.2 v1.2.3)" = "skip" ]
+[ "$(shell "$desktop_compare" stable v100000000000000000000.0.0 v99999999999999999999.999.999)" = "update" ]
+[ "$(shell "$desktop_compare" preview v1.2.3-preview.11 v1.2.3-preview.9)" = "update" ]
+[ "$(shell "$desktop_compare" preview v1.2.3-preview.9 v1.2.3-preview.9)" = "skip" ]
+[ "$(shell "$desktop_compare" preview v1.2.3-preview.8 v1.2.3-preview.9)" = "skip" ]
+[ "$(shell "$desktop_compare" preview v1.2.3-preview.1 "")" = "update" ]
+if shell "$desktop_compare" stable v1.2.3 v1.2.3-preview.1 >/dev/null 2>&1; then
 	echo "Desktop Stable comparator accepted a Preview pointer" >&2
 	exit 1
 fi
-if bash "$desktop_compare" preview v1.2.3-preview.1 v1.2.3 >/dev/null 2>&1; then
+if shell "$desktop_compare" preview v1.2.3-preview.1 v1.2.3 >/dev/null 2>&1; then
 	echo "Desktop Preview comparator accepted a Stable pointer" >&2
 	exit 1
 fi
-if bash "$desktop_compare" preview v1.2.3-preview.01 v1.2.3-preview.1 >/dev/null 2>&1; then
+if shell "$desktop_compare" preview v1.2.3-preview.01 v1.2.3-preview.1 >/dev/null 2>&1; then
 	echo "Desktop comparator accepted a non-canonical Preview version" >&2
 	exit 1
 fi
@@ -592,7 +592,7 @@ expect_pointer_source() {
 	local decision
 	local action
 	local source
-	decision="$(bash "$desktop_pointer_decider" "$@")"
+	decision="$(shell "$desktop_pointer_decider" "$@")"
 	IFS=$'\t' read -r action source <<<"$decision"
 	[ "$action" = "update" ]
 	[ "$source" = "$expected" ]
@@ -601,16 +601,16 @@ expect_pointer_source "$preview_candidate" preview "$preview_candidate" - -
 expect_pointer_source "$preview_candidate" preview "$preview_candidate" "$preview_older" "$preview_older"
 expect_pointer_source "$preview_candidate" preview "$preview_candidate" "$preview_equal" "$preview_older"
 expect_pointer_source "$preview_candidate" preview "$preview_candidate" "$preview_older" "$preview_equal"
-[ "$(bash "$desktop_pointer_decider" preview "$preview_candidate" "$preview_equal" "$preview_equal")" = "skip" ]
+[ "$(shell "$desktop_pointer_decider" preview "$preview_candidate" "$preview_equal" "$preview_equal")" = "skip" ]
 expect_pointer_source "$preview_candidate" preview "$preview_candidate" "$preview_equal" "$preview_equal_different"
 expect_pointer_source "$preview_newer" preview "$preview_candidate" "$preview_newer" "$preview_older"
-[ "$(bash "$desktop_pointer_decider" preview "$preview_candidate" "$preview_newer" "$preview_newer_equal")" = "skip" ]
-if bash "$desktop_pointer_decider" preview "$preview_candidate" "$preview_newer" \
+[ "$(shell "$desktop_pointer_decider" preview "$preview_candidate" "$preview_newer" "$preview_newer_equal")" = "skip" ]
+if shell "$desktop_pointer_decider" preview "$preview_candidate" "$preview_newer" \
 	"$preview_newer_conflict" >/dev/null 2>&1; then
 	echo "Desktop Preview pointer decider accepted conflicting equal newer aliases" >&2
 	exit 1
 fi
-if bash "$desktop_pointer_decider" preview "$preview_candidate" "$test_root/missing.json" - >/dev/null 2>&1; then
+if shell "$desktop_pointer_decider" preview "$preview_candidate" "$test_root/missing.json" - >/dev/null 2>&1; then
 	echo "Desktop Preview pointer decider accepted an unreadable manifest path" >&2
 	exit 1
 fi
@@ -627,9 +627,9 @@ printf '{"version":"v1.3.0","marker":"different"}\n' >"$stable_equal_different"
 printf '{"version":"v1.3.1","marker":"newer"}\n' >"$stable_newer"
 expect_pointer_source "$stable_candidate" stable "$stable_candidate" -
 expect_pointer_source "$stable_candidate" stable "$stable_candidate" "$stable_older"
-[ "$(bash "$desktop_pointer_decider" stable "$stable_candidate" "$stable_equal")" = "skip" ]
+[ "$(shell "$desktop_pointer_decider" stable "$stable_candidate" "$stable_equal")" = "skip" ]
 expect_pointer_source "$stable_candidate" stable "$stable_candidate" "$stable_equal_different"
-[ "$(bash "$desktop_pointer_decider" stable "$stable_candidate" "$stable_newer")" = "skip" ]
+[ "$(shell "$desktop_pointer_decider" stable "$stable_candidate" "$stable_newer")" = "skip" ]
 
 desktop_directory_verifier="$repo_root/scripts/verify-desktop-release-directory.sh"
 test -x "$desktop_directory_verifier"
@@ -639,34 +639,34 @@ mkdir -p "$candidate_directory" "$existing_directory"
 printf 'asset-a\n' >"$candidate_directory/a"
 printf 'asset-b\n' >"$candidate_directory/b"
 cp "$candidate_directory/a" "$existing_directory/a"
-bash "$desktop_directory_verifier" --allow-missing "$candidate_directory" "$existing_directory"
-if bash "$desktop_directory_verifier" "$candidate_directory" "$existing_directory" >/dev/null 2>&1; then
+shell "$desktop_directory_verifier" --allow-missing "$candidate_directory" "$existing_directory"
+if shell "$desktop_directory_verifier" "$candidate_directory" "$existing_directory" >/dev/null 2>&1; then
 	echo "Desktop release directory verifier accepted a missing object in exact mode" >&2
 	exit 1
 fi
 cp "$candidate_directory/b" "$existing_directory/b"
-bash "$desktop_directory_verifier" "$candidate_directory" "$existing_directory"
+shell "$desktop_directory_verifier" "$candidate_directory" "$existing_directory"
 printf 'candidate-signature\n' >"$candidate_directory/a.minisig"
 printf 'existing-signature\n' >"$existing_directory/a.minisig"
-if bash "$desktop_directory_verifier" "$candidate_directory" "$existing_directory" >/dev/null 2>&1; then
+if shell "$desktop_directory_verifier" "$candidate_directory" "$existing_directory" >/dev/null 2>&1; then
 	echo "Desktop release directory verifier accepted a byte-distinct signature without opt-in" >&2
 	exit 1
 fi
-bash "$desktop_directory_verifier" --allow-signature-differences \
+shell "$desktop_directory_verifier" --allow-signature-differences \
 	"$candidate_directory" "$existing_directory"
 printf 'candidate-payload\n' >"$candidate_directory/signed"
 printf 'existing-payload\n' >"$existing_directory/signed"
 printf 'candidate-signature\n' >"$candidate_directory/signed.minisig"
 printf 'existing-signature\n' >"$existing_directory/signed.minisig"
-if bash "$desktop_directory_verifier" --allow-signature-differences \
+if shell "$desktop_directory_verifier" --allow-signature-differences \
 	"$candidate_directory" "$existing_directory" >/dev/null 2>&1; then
 	echo "Desktop release directory verifier accepted a byte-distinct payload without authenticated-payload opt-in" >&2
 	exit 1
 fi
-bash "$desktop_directory_verifier" --allow-authenticated-payload-differences \
+shell "$desktop_directory_verifier" --allow-authenticated-payload-differences \
 	"$candidate_directory" "$existing_directory"
 printf '' >"$existing_directory/signed.minisig"
-if bash "$desktop_directory_verifier" --allow-authenticated-payload-differences \
+if shell "$desktop_directory_verifier" --allow-authenticated-payload-differences \
 	"$candidate_directory" "$existing_directory" >/dev/null 2>&1; then
 	echo "Desktop release directory verifier accepted a byte-distinct payload with an empty signature" >&2
 	exit 1
@@ -674,20 +674,20 @@ fi
 cp "$candidate_directory/signed" "$existing_directory/signed"
 cp "$candidate_directory/signed.minisig" "$existing_directory/signed.minisig"
 printf '' >"$existing_directory/a.minisig"
-if bash "$desktop_directory_verifier" --allow-signature-differences \
+if shell "$desktop_directory_verifier" --allow-signature-differences \
 	"$candidate_directory" "$existing_directory" >/dev/null 2>&1; then
 	echo "Desktop release directory verifier accepted an empty recovered signature" >&2
 	exit 1
 fi
 cp "$candidate_directory/a.minisig" "$existing_directory/a.minisig"
 printf 'conflict\n' >"$existing_directory/a"
-if bash "$desktop_directory_verifier" --allow-missing "$candidate_directory" "$existing_directory" >/dev/null 2>&1; then
+if shell "$desktop_directory_verifier" --allow-missing "$candidate_directory" "$existing_directory" >/dev/null 2>&1; then
 	echo "Desktop release directory verifier accepted conflicting immutable content" >&2
 	exit 1
 fi
 cp "$candidate_directory/a" "$existing_directory/a"
 printf 'unexpected\n' >"$existing_directory/unexpected"
-if bash "$desktop_directory_verifier" --allow-missing "$candidate_directory" "$existing_directory" >/dev/null 2>&1; then
+if shell "$desktop_directory_verifier" --allow-missing "$candidate_directory" "$existing_directory" >/dev/null 2>&1; then
 	echo "Desktop release directory verifier accepted an unexpected immutable object" >&2
 	exit 1
 fi
@@ -703,14 +703,14 @@ printf '{"version":"v1.2.3","release_notes_url":"https://rex.io/changelog/v1.2.3
 	>"$recovery_candidate_directory/latest.json"
 printf '{"version":"v1.2.3","release_notes_url":"https://rex.io/changelog/v1.2.3/","marker":"existing"}\n' \
 	>"$recovery_existing_directory/latest.json"
-if bash "$desktop_directory_verifier" --allow-missing --allow-legacy-manifest \
+if shell "$desktop_directory_verifier" --allow-missing --allow-legacy-manifest \
 	--allow-authenticated-payload-differences \
 	"$recovery_candidate_directory" "$recovery_existing_directory" >/dev/null 2>&1; then
 	echo "Desktop recovery accepted a conflicting manifest before validated adoption" >&2
 	exit 1
 fi
 cp "$recovery_existing_directory/latest.json" "$recovery_candidate_directory/latest.json"
-bash "$desktop_directory_verifier" --allow-missing --allow-legacy-manifest \
+shell "$desktop_directory_verifier" --allow-missing --allow-legacy-manifest \
 	--allow-authenticated-payload-differences \
 	"$recovery_candidate_directory" "$recovery_existing_directory"
 
@@ -726,9 +726,9 @@ jq -n '{
 }' >"$legacy_candidate_directory/latest.json"
 jq 'del(.release_notes_url)' "$legacy_candidate_directory/latest.json" \
 	>"$legacy_existing_directory/latest.json"
-bash "$desktop_directory_verifier" --allow-legacy-manifest \
+shell "$desktop_directory_verifier" --allow-legacy-manifest \
 	"$legacy_candidate_directory" "$legacy_existing_directory"
-if bash "$desktop_directory_verifier" \
+if shell "$desktop_directory_verifier" \
 	"$legacy_candidate_directory" "$legacy_existing_directory" >/dev/null 2>&1; then
 	echo "Desktop release directory verifier accepted a legacy manifest without opt-in" >&2
 	exit 1
@@ -736,7 +736,7 @@ fi
 jq '.platforms["darwin-arm64"].size = 99' "$legacy_existing_directory/latest.json" \
 	>"$legacy_existing_directory/latest-conflict.json"
 mv "$legacy_existing_directory/latest-conflict.json" "$legacy_existing_directory/latest.json"
-if bash "$desktop_directory_verifier" --allow-legacy-manifest \
+if shell "$desktop_directory_verifier" --allow-legacy-manifest \
 	"$legacy_candidate_directory" "$legacy_existing_directory" >/dev/null 2>&1; then
 	echo "Desktop release directory verifier ignored a non-legacy manifest difference" >&2
 	exit 1
@@ -765,10 +765,10 @@ jq -n \
 		downloads: {}
 	}' \
 	>"$manifest_asset_directory/latest.json"
-bash "$desktop_manifest_asset_verifier" \
+shell "$desktop_manifest_asset_verifier" \
 	"$manifest_asset_directory/latest.json" "$manifest_asset_directory"
 printf 'corrupted-payload\n' >"$manifest_asset_directory/payload.zip"
-if bash "$desktop_manifest_asset_verifier" \
+if shell "$desktop_manifest_asset_verifier" \
 	"$manifest_asset_directory/latest.json" "$manifest_asset_directory" >/dev/null 2>&1; then
 	echo "Desktop release manifest asset verifier accepted a mismatched payload" >&2
 	exit 1
@@ -782,7 +782,7 @@ fake_gh_bin="$test_root/fake-gh-bin"
 fake_gh_state="$test_root/fake-gh-state"
 mkdir -p "$fake_gh_bin" "$fake_gh_state"
 cat >"$fake_gh_bin/gh" <<'FAKE_GH'
-#!/usr/bin/env bash
+#!/usr/bin/env shell
 set -euo pipefail
 state="${FAKE_GH_STATE:?FAKE_GH_STATE is required}"
 command="${1:-}"
@@ -920,21 +920,21 @@ printf 'asset-b\n' >"$github_candidate/b"
 printf 'Release notes.\n' >"$github_notes"
 PATH="$fake_gh_bin:$PATH" FAKE_GH_STATE="$fake_gh_state" \
 	GITHUB_REPOSITORY=esengine/DeepSeek-Rex \
-	bash "$desktop_github_publisher" desktop-v1.2.3 v1.2.3 false \
+	shell "$desktop_github_publisher" desktop-v1.2.3 v1.2.3 false \
 	"$github_notes" "$github_candidate"
-bash "$desktop_directory_verifier" "$github_candidate" "$fake_gh_state/assets"
+shell "$desktop_directory_verifier" "$github_candidate" "$fake_gh_state/assets"
 
 rm -f "$fake_gh_state/assets/b"
 PATH="$fake_gh_bin:$PATH" FAKE_GH_STATE="$fake_gh_state" \
 	GITHUB_REPOSITORY=esengine/DeepSeek-Rex \
-	bash "$desktop_github_publisher" desktop-v1.2.3 v1.2.3 false \
+	shell "$desktop_github_publisher" desktop-v1.2.3 v1.2.3 false \
 	"$github_notes" "$github_candidate"
-bash "$desktop_directory_verifier" "$github_candidate" "$fake_gh_state/assets"
+shell "$desktop_directory_verifier" "$github_candidate" "$fake_gh_state/assets"
 
 printf 'conflict\n' >"$fake_gh_state/assets/a"
 if PATH="$fake_gh_bin:$PATH" FAKE_GH_STATE="$fake_gh_state" \
 	GITHUB_REPOSITORY=esengine/DeepSeek-Rex \
-	bash "$desktop_github_publisher" desktop-v1.2.3 v1.2.3 false \
+	shell "$desktop_github_publisher" desktop-v1.2.3 v1.2.3 false \
 	"$github_notes" "$github_candidate" >/dev/null 2>&1; then
 	echo "Desktop GitHub recovery accepted conflicting immutable content" >&2
 	exit 1
@@ -943,7 +943,7 @@ cp "$github_candidate/a" "$fake_gh_state/assets/a"
 printf 'unexpected\n' >"$fake_gh_state/assets/unexpected"
 if PATH="$fake_gh_bin:$PATH" FAKE_GH_STATE="$fake_gh_state" \
 	GITHUB_REPOSITORY=esengine/DeepSeek-Rex \
-	bash "$desktop_github_publisher" desktop-v1.2.3 v1.2.3 false \
+	shell "$desktop_github_publisher" desktop-v1.2.3 v1.2.3 false \
 	"$github_notes" "$github_candidate" >/dev/null 2>&1; then
 	echo "Desktop GitHub recovery accepted an unexpected immutable asset" >&2
 	exit 1
@@ -953,7 +953,7 @@ jq '.name = "Wrong title"' "$fake_gh_state/release.json" >"$fake_gh_state/releas
 mv "$fake_gh_state/release.json.new" "$fake_gh_state/release.json"
 if PATH="$fake_gh_bin:$PATH" FAKE_GH_STATE="$fake_gh_state" \
 	GITHUB_REPOSITORY=esengine/DeepSeek-Rex \
-	bash "$desktop_github_publisher" desktop-v1.2.3 v1.2.3 false \
+	shell "$desktop_github_publisher" desktop-v1.2.3 v1.2.3 false \
 	"$github_notes" "$github_candidate" >/dev/null 2>&1; then
 	echo "Desktop GitHub recovery accepted conflicting release metadata" >&2
 	exit 1
@@ -1002,18 +1002,18 @@ desktop_stable_version="v1.2.3"
 desktop_stable_base="https://dl.rex.io/desktop-${desktop_stable_version}/"
 desktop_stable_manifest="$test_root/desktop-stable.json"
 write_desktop_manifest "$desktop_stable_version" "$desktop_stable_base" "$desktop_stable_manifest"
-bash "$desktop_validator" stable "$desktop_stable_version" "$desktop_stable_base" "$desktop_stable_manifest"
+shell "$desktop_validator" stable "$desktop_stable_version" "$desktop_stable_base" "$desktop_stable_manifest"
 
 desktop_github_base="https://github.com/esengine/DeepSeek-Rex/releases/download/desktop-${desktop_stable_version}/"
 desktop_github_manifest="$test_root/desktop-stable-github.json"
 write_desktop_manifest "$desktop_stable_version" "$desktop_github_base" "$desktop_github_manifest"
-bash "$desktop_validator" stable "$desktop_stable_version" "$desktop_github_base" "$desktop_github_manifest"
+shell "$desktop_validator" stable "$desktop_stable_version" "$desktop_github_base" "$desktop_github_manifest"
 
 desktop_preview_version="v1.3.0-preview.42"
 desktop_preview_base="https://dl.rex.io/desktop-${desktop_preview_version}/"
 desktop_preview_manifest="$test_root/desktop-preview.json"
 write_desktop_manifest "$desktop_preview_version" "$desktop_preview_base" "$desktop_preview_manifest"
-bash "$desktop_validator" preview "$desktop_preview_version" "$desktop_preview_base" "$desktop_preview_manifest"
+shell "$desktop_validator" preview "$desktop_preview_version" "$desktop_preview_base" "$desktop_preview_manifest"
 
 desktop_rc_version="v1.3.0-rc.1"
 desktop_rc_notes_version="v1.3.0"
@@ -1021,22 +1021,22 @@ desktop_rc_base="https://dl.rex.io/desktop-${desktop_rc_version}/"
 desktop_rc_manifest="$test_root/desktop-rc.json"
 write_desktop_manifest "$desktop_rc_version" "$desktop_rc_base" "$desktop_rc_manifest" \
 	"$desktop_rc_notes_version"
-bash "$desktop_validator" any "$desktop_rc_version" "$desktop_rc_base" \
+shell "$desktop_validator" any "$desktop_rc_version" "$desktop_rc_base" \
 	"$desktop_rc_manifest" "$desktop_rc_notes_version"
 
 desktop_legacy_notes_manifest="$test_root/desktop-stable-legacy-notes.json"
 jq 'del(.release_notes_url)' "$desktop_stable_manifest" >"$desktop_legacy_notes_manifest"
-bash "$desktop_validator" legacy-stable "$desktop_stable_version" \
+shell "$desktop_validator" legacy-stable "$desktop_stable_version" \
 	"$desktop_stable_base" "$desktop_legacy_notes_manifest"
-bash "$desktop_manifest_comparator" "$desktop_stable_manifest" "$desktop_legacy_notes_manifest"
-if bash "$desktop_validator" stable "$desktop_stable_version" "$desktop_stable_base" \
+shell "$desktop_manifest_comparator" "$desktop_stable_manifest" "$desktop_legacy_notes_manifest"
+if shell "$desktop_validator" stable "$desktop_stable_version" "$desktop_stable_base" \
 	"$desktop_legacy_notes_manifest" >/dev/null 2>&1; then
 	echo "strict Desktop manifest validator accepted a legacy release-notes manifest" >&2
 	exit 1
 fi
 jq '.release_notes_url = "https://rex.io/changelog/v9.9.9/"' \
 	"$desktop_stable_manifest" >"$test_root/desktop-wrong-legacy-notes.json"
-if bash "$desktop_manifest_comparator" "$desktop_stable_manifest" \
+if shell "$desktop_manifest_comparator" "$desktop_stable_manifest" \
 	"$test_root/desktop-wrong-legacy-notes.json" >/dev/null 2>&1; then
 	echo "Desktop manifest comparator ignored a non-legacy difference" >&2
 	exit 1
@@ -1048,7 +1048,7 @@ expect_invalid_desktop_manifest() {
 	local version="$3"
 	local base="$4"
 	local file="$5"
-	if bash "$desktop_validator" "$channel" "$version" "$base" "$file" >/dev/null 2>&1; then
+	if shell "$desktop_validator" "$channel" "$version" "$base" "$file" >/dev/null 2>&1; then
 		echo "Desktop manifest validator accepted $description" >&2
 		exit 1
 	fi
@@ -1097,21 +1097,21 @@ expect_invalid_desktop_manifest "the legacy mutable Preview directory" preview "
 	"$desktop_preview_base" "$test_root/desktop-rolling-preview.json"
 jq 'del(.downloads)' "$test_root/desktop-rolling-preview.json" \
 	>"$test_root/desktop-legacy-preview.json"
-bash "$desktop_validator" legacy-preview "$desktop_preview_version" \
+shell "$desktop_validator" legacy-preview "$desktop_preview_version" \
 	"https://dl.rex.io/desktop-preview/" "$test_root/desktop-legacy-preview.json"
 jq 'del(.release_notes_url, .downloads)' "$desktop_preview_manifest" \
 	>"$test_root/desktop-legacy-preview-immutable.json"
-bash "$desktop_validator" legacy-preview "$desktop_preview_version" \
+shell "$desktop_validator" legacy-preview "$desktop_preview_version" \
 	"$desktop_preview_base" "$test_root/desktop-legacy-preview-immutable.json"
 jq '.release_notes_url = null' "$desktop_preview_manifest" \
 	>"$test_root/desktop-null-legacy-preview-immutable.json"
-bash "$desktop_validator" legacy-preview "$desktop_preview_version" \
+shell "$desktop_validator" legacy-preview "$desktop_preview_version" \
 	"$desktop_preview_base" "$test_root/desktop-null-legacy-preview-immutable.json"
 jq 'del(.downloads)' "$desktop_stable_manifest" >"$test_root/desktop-legacy-stable.json"
-bash "$desktop_validator" legacy-stable "$desktop_stable_version" \
+shell "$desktop_validator" legacy-stable "$desktop_stable_version" \
 	"$desktop_stable_base" "$test_root/desktop-legacy-stable.json"
 jq '.downloads = null' "$desktop_stable_manifest" >"$test_root/desktop-null-legacy-stable.json"
-bash "$desktop_validator" legacy-stable "$desktop_stable_version" \
+shell "$desktop_validator" legacy-stable "$desktop_stable_version" \
 	"$desktop_stable_base" "$test_root/desktop-null-legacy-stable.json"
 jq '.downloads = {}' "$desktop_stable_manifest" >"$test_root/desktop-empty-downloads.json"
 expect_invalid_desktop_manifest "empty downloads in a legacy Stable manifest" legacy-stable \
@@ -1367,14 +1367,14 @@ git clone -q "$test_root/remote.git" "$test_root/repo"
 )
 
 EVENT_NAME=push IN_CHANNEL=stable IN_TAG=desktop-v1.2.3 REF_NAME=v1.2.3 RUN_NUMBER=10 \
-	GITHUB_OUTPUT="$test_root/desktop-stable.out" bash "$repo_root/scripts/resolve-desktop-release.sh"
+	GITHUB_OUTPUT="$test_root/desktop-stable.out" shell "$repo_root/scripts/resolve-desktop-release.sh"
 grep -Eq '^tag=desktop-v1\.2\.3$' "$test_root/desktop-stable.out"
 grep -Eq '^version=v1\.2\.3$' "$test_root/desktop-stable.out"
 grep -Eq '^notes_version=v1\.2\.3$' "$test_root/desktop-stable.out"
 
 EVENT_NAME=workflow_call IN_ORCHESTRATED=true IN_CHANNEL=preview IN_BASE_VERSION=1.3.0 \
 	IN_TAG='' REF_NAME=main-v2 RUN_NUMBER=999 IN_PREVIEW_NUMBER=42 \
-	GITHUB_OUTPUT="$test_root/desktop-preview.out" bash "$repo_root/scripts/resolve-desktop-release.sh"
+	GITHUB_OUTPUT="$test_root/desktop-preview.out" shell "$repo_root/scripts/resolve-desktop-release.sh"
 grep -Eq '^version=v1\.3\.0-preview\.42$' "$test_root/desktop-preview.out"
 grep -Eq '^tag=desktop-v1\.3\.0-preview\.42$' "$test_root/desktop-preview.out"
 grep -Eq '^channel=preview$' "$test_root/desktop-preview.out"
@@ -1383,7 +1383,7 @@ grep -Eq '^notes_version=v1\.3\.0-preview\.42$' "$test_root/desktop-preview.out"
 if EVENT_NAME=workflow_call IN_ORCHESTRATED=true IN_CHANNEL=preview IN_BASE_VERSION=1.3.0 \
 	IN_TAG=desktop-v1.3.0-preview.42 REF_NAME=main-v2 RUN_NUMBER=42 \
 	GITHUB_OUTPUT="$test_root/desktop-preview-tagged.out" \
-	bash "$repo_root/scripts/resolve-desktop-release.sh" \
+	shell "$repo_root/scripts/resolve-desktop-release.sh" \
 	>"$test_root/desktop-preview-tagged.log" 2>&1; then
 	echo "tagged Desktop Preview dispatch unexpectedly passed" >&2
 	exit 1
@@ -1395,20 +1395,20 @@ grep -Eq 'Desktop Preview versions are synthesized from protected main-v2' \
 # without exposing a third public release path.
 EVENT_NAME=workflow_dispatch IN_ORCHESTRATED=false IN_SIGNING_PREFLIGHT=true \
 	IN_CHANNEL=canary IN_BASE_VERSION=1.3.0 IN_TAG='' REF_NAME=main-v2 RUN_NUMBER=43 \
-	GITHUB_OUTPUT="$test_root/desktop-canary-compat.out" bash "$repo_root/scripts/resolve-desktop-release.sh"
+	GITHUB_OUTPUT="$test_root/desktop-canary-compat.out" shell "$repo_root/scripts/resolve-desktop-release.sh"
 grep -Eq '^version=v1\.3\.0-preview\.43$' "$test_root/desktop-canary-compat.out"
 grep -Eq '^tag=desktop-v1\.3\.0-preview\.43$' "$test_root/desktop-canary-compat.out"
 grep -Eq '^channel=preview$' "$test_root/desktop-canary-compat.out"
 
 EVENT_NAME=workflow_dispatch IN_ORCHESTRATED=false IN_PRODUCTION_SIGNING_SMOKE=true \
 	IN_CHANNEL=preview IN_BASE_VERSION=1.3.0 IN_TAG='' REF_NAME=main-v2 RUN_NUMBER=44 \
-	GITHUB_OUTPUT="$test_root/desktop-preview-smoke.out" bash "$repo_root/scripts/resolve-desktop-release.sh"
+	GITHUB_OUTPUT="$test_root/desktop-preview-smoke.out" shell "$repo_root/scripts/resolve-desktop-release.sh"
 grep -Eq '^version=v1\.3\.0-preview\.44$' "$test_root/desktop-preview-smoke.out"
 
 if EVENT_NAME=workflow_dispatch IN_ORCHESTRATED=false IN_CHANNEL=preview \
 	IN_BASE_VERSION=1.3.0 IN_TAG='' REF_NAME=main-v2 RUN_NUMBER=45 \
 	GITHUB_OUTPUT="$test_root/desktop-preview-direct.out" \
-	bash "$repo_root/scripts/resolve-desktop-release.sh" \
+	shell "$repo_root/scripts/resolve-desktop-release.sh" \
 	>"$test_root/desktop-preview-direct.log" 2>&1; then
 	echo "standalone public Desktop Preview unexpectedly passed" >&2
 	exit 1
@@ -1417,14 +1417,14 @@ grep -Eq 'public Desktop Preview releases must be dispatched by release-preview.
 	"$test_root/desktop-preview-direct.log"
 
 EVENT_NAME=push IN_CHANNEL='' IN_TAG='' REF_NAME=desktop-v1.4.0-rc.1 RUN_NUMBER=50 \
-	GITHUB_OUTPUT="$test_root/desktop-rc.out" bash "$repo_root/scripts/resolve-desktop-release.sh"
+	GITHUB_OUTPUT="$test_root/desktop-rc.out" shell "$repo_root/scripts/resolve-desktop-release.sh"
 grep -Eq '^prerelease=true$' "$test_root/desktop-rc.out"
 grep -Eq '^notes_version=v1\.4\.0$' "$test_root/desktop-rc.out"
 
 if EVENT_NAME=workflow_dispatch IN_ORCHESTRATED=false IN_CHANNEL=stable \
 	IN_TAG=desktop-v1.4.0-rc.1 REF_NAME=main-v2 RUN_NUMBER=50 \
 	GITHUB_OUTPUT="$test_root/desktop-rc-dispatch.out" \
-	bash "$repo_root/scripts/resolve-desktop-release.sh" \
+	shell "$repo_root/scripts/resolve-desktop-release.sh" \
 	>"$test_root/desktop-rc-dispatch.log" 2>&1; then
 	echo "manual Desktop RC recovery unexpectedly passed" >&2
 	exit 1
@@ -1434,7 +1434,7 @@ grep -Eq 'manual Desktop recovery accepts only desktop-vMAJOR.MINOR.PATCH' \
 
 if EVENT_NAME=workflow_dispatch IN_CHANNEL=stable IN_TAG=desktop-v1.4.0-preview.1 \
 	REF_NAME=main-v2 RUN_NUMBER=50 GITHUB_OUTPUT="$test_root/desktop-preview-as-stable.out" \
-	bash "$repo_root/scripts/resolve-desktop-release.sh" \
+	shell "$repo_root/scripts/resolve-desktop-release.sh" \
 	>"$test_root/desktop-preview-as-stable.log" 2>&1; then
 	echo "Desktop Preview tag unexpectedly passed as Stable" >&2
 	exit 1
@@ -1443,7 +1443,7 @@ grep -Eq 'Desktop Preview versions must use channel=preview without a Git tag' \
 	"$test_root/desktop-preview-as-stable.log"
 
 if EVENT_NAME=workflow_dispatch IN_CHANNEL=stable IN_TAG='' REF_NAME=main-v2 RUN_NUMBER=50 \
-	GITHUB_OUTPUT="$test_root/desktop-missing-tag.out" bash "$repo_root/scripts/resolve-desktop-release.sh" \
+	GITHUB_OUTPUT="$test_root/desktop-missing-tag.out" shell "$repo_root/scripts/resolve-desktop-release.sh" \
 	>"$test_root/desktop-missing-tag.log" 2>&1; then
 	echo "tag-less desktop stable dispatch unexpectedly passed" >&2
 	exit 1
@@ -1452,7 +1452,7 @@ grep -Eq 'stable dispatch requires tag' "$test_root/desktop-missing-tag.log"
 
 EVENT_NAME=workflow_call IN_ORCHESTRATED=true IN_CHANNEL=preview IN_TAG=v1.3.0-preview.42 \
 	REF_NAME=main-v2 GITHUB_OUTPUT="$test_root/cli-preview-call.out" \
-	bash "$repo_root/scripts/resolve-cli-release.sh"
+	shell "$repo_root/scripts/resolve-cli-release.sh"
 grep -Eq '^tag=v1\.3\.0-preview\.42$' "$test_root/cli-preview-call.out"
 grep -Eq '^version=1\.3\.0-preview\.42$' "$test_root/cli-preview-call.out"
 grep -Eq '^base_version=1\.3\.0$' "$test_root/cli-preview-call.out"
@@ -1463,7 +1463,7 @@ grep -Eq '^prerelease=true$' "$test_root/cli-preview-call.out"
 if EVENT_NAME=workflow_dispatch IN_ORCHESTRATED=false IN_CHANNEL=preview \
 	IN_TAG=v1.3.0-preview.42 REF_NAME=main-v2 CALLER_REF=refs/heads/main-v2 \
 	CALLER_REF_PROTECTED=true GITHUB_OUTPUT="$test_root/cli-preview-dispatch.out" \
-	bash "$repo_root/scripts/resolve-cli-release.sh" \
+	shell "$repo_root/scripts/resolve-cli-release.sh" \
 	>"$test_root/cli-preview-dispatch.log" 2>&1; then
 	echo "standalone public CLI Preview unexpectedly passed" >&2
 	exit 1
@@ -1472,7 +1472,7 @@ grep -Eq 'manual CLI recovery accepts only vMAJOR.MINOR.PATCH' \
 	"$test_root/cli-preview-dispatch.log"
 
 EVENT_NAME=push IN_CHANNEL='' IN_TAG='' REF_NAME=v1.3.0-rc.1 \
-	GITHUB_OUTPUT="$test_root/cli-rc.out" bash "$repo_root/scripts/resolve-cli-release.sh"
+	GITHUB_OUTPUT="$test_root/cli-rc.out" shell "$repo_root/scripts/resolve-cli-release.sh"
 grep -Eq '^channel=stable$' "$test_root/cli-rc.out"
 grep -Eq '^prerelease=true$' "$test_root/cli-rc.out"
 grep -Eq '^notes_version=v1\.3\.0$' "$test_root/cli-rc.out"
@@ -1480,7 +1480,7 @@ grep -Eq '^notes_version=v1\.3\.0$' "$test_root/cli-rc.out"
 if EVENT_NAME=workflow_dispatch IN_ORCHESTRATED=false IN_CHANNEL=stable \
 	IN_TAG=v1.3.0-rc.1 REF_NAME=main-v2 CALLER_REF=refs/heads/main-v2 \
 	CALLER_REF_PROTECTED=true GITHUB_OUTPUT="$test_root/cli-rc-dispatch.out" \
-	bash "$repo_root/scripts/resolve-cli-release.sh" \
+	shell "$repo_root/scripts/resolve-cli-release.sh" \
 	>"$test_root/cli-rc-dispatch.log" 2>&1; then
 	echo "manual CLI RC recovery unexpectedly passed" >&2
 	exit 1
@@ -1491,14 +1491,14 @@ grep -Eq 'manual CLI recovery accepts only vMAJOR.MINOR.PATCH' \
 if EVENT_NAME=workflow_dispatch IN_ORCHESTRATED=false IN_CHANNEL=stable \
 	IN_TAG=v1.3.0-preview.42 REF_NAME=main-v2 CALLER_REF=refs/heads/main-v2 \
 	CALLER_REF_PROTECTED=true GITHUB_OUTPUT="$test_root/cli-channel-mismatch.out" \
-	bash "$repo_root/scripts/resolve-cli-release.sh" >"$test_root/cli-channel-mismatch.log" 2>&1; then
+	shell "$repo_root/scripts/resolve-cli-release.sh" >"$test_root/cli-channel-mismatch.log" 2>&1; then
 	echo "CLI Preview tag unexpectedly passed as Stable" >&2
 	exit 1
 fi
 grep -Eq 'manual CLI recovery accepts only vMAJOR.MINOR.PATCH' "$test_root/cli-channel-mismatch.log"
 
 if EVENT_NAME=push IN_CHANNEL='' IN_TAG='' REF_NAME=v1.3.0-preview.latest \
-	GITHUB_OUTPUT="$test_root/cli-invalid-preview.out" bash "$repo_root/scripts/resolve-cli-release.sh" \
+	GITHUB_OUTPUT="$test_root/cli-invalid-preview.out" shell "$repo_root/scripts/resolve-cli-release.sh" \
 	>"$test_root/cli-invalid-preview.log" 2>&1; then
 	echo "malformed CLI Preview tag unexpectedly passed" >&2
 	exit 1
@@ -1508,7 +1508,7 @@ grep -Eq 'CLI Preview tag must be vMAJOR.MINOR.PATCH-preview.N' "$test_root/cli-
 if EVENT_NAME=workflow_dispatch IN_ORCHESTRATED=false IN_CHANNEL=preview \
 	IN_TAG=v1.3.0-preview.42 REF_NAME=topic CALLER_REF=refs/heads/topic \
 	CALLER_REF_PROTECTED=false GITHUB_OUTPUT="$test_root/cli-unprotected.out" \
-	bash "$repo_root/scripts/resolve-cli-release.sh" >"$test_root/cli-unprotected.log" 2>&1; then
+	shell "$repo_root/scripts/resolve-cli-release.sh" >"$test_root/cli-unprotected.log" 2>&1; then
 	echo "unprotected CLI Preview dispatch unexpectedly passed" >&2
 	exit 1
 fi
@@ -1516,22 +1516,22 @@ grep -Eq 'manual CLI releases must run from protected main-v2' "$test_root/cli-u
 
 EVENT_NAME=push IN_ORCHESTRATED=false IN_CHANNEL='' IN_BASE_VERSION='' IN_TAG='' \
 	REF_NAME=npm-v1.4.0-rc.1 RUN_NUMBER=50 GITHUB_OUTPUT="$test_root/npm-rc.out" \
-	bash "$repo_root/scripts/resolve-npm-release.sh"
+	shell "$repo_root/scripts/resolve-npm-release.sh"
 grep -Eq '^arg=npm-v1\.4\.0-rc\.1$' "$test_root/npm-rc.out"
 
 EVENT_NAME=push IN_ORCHESTRATED=true IN_CHANNEL=stable IN_BASE_VERSION=1.5.0 \
 	IN_TAG=npm-v1.5.0 REF_NAME=v1.5.0 RUN_NUMBER=51 GITHUB_OUTPUT="$test_root/npm-stable.out" \
-	bash "$repo_root/scripts/resolve-npm-release.sh"
+	shell "$repo_root/scripts/resolve-npm-release.sh"
 grep -Eq '^arg=v1\.5\.0$' "$test_root/npm-stable.out"
 
 EVENT_NAME=workflow_call IN_ORCHESTRATED=true IN_CHANNEL=canary IN_BASE_VERSION=1.5.0 \
 	IN_TAG='' REF_NAME=main-v2 RUN_NUMBER=999 IN_PREVIEW_NUMBER=42 \
-	GITHUB_OUTPUT="$test_root/npm-canary.out" bash "$repo_root/scripts/resolve-npm-release.sh"
+	GITHUB_OUTPUT="$test_root/npm-canary.out" shell "$repo_root/scripts/resolve-npm-release.sh"
 grep -Eq '^arg=v1\.5\.0-canary\.42$' "$test_root/npm-canary.out"
 
 if EVENT_NAME=workflow_dispatch IN_ORCHESTRATED=false IN_CHANNEL=canary IN_BASE_VERSION=1.5.0 \
 	IN_TAG='' REF_NAME=main-v2 RUN_NUMBER=52 GITHUB_OUTPUT="$test_root/npm-canary-direct.out" \
-	bash "$repo_root/scripts/resolve-npm-release.sh" \
+	shell "$repo_root/scripts/resolve-npm-release.sh" \
 	>"$test_root/npm-canary-direct.log" 2>&1; then
 	echo "standalone public npm Canary unexpectedly passed" >&2
 	exit 1
@@ -1541,7 +1541,7 @@ grep -Eq 'public npm Canary releases must be dispatched by release-preview.yml' 
 
 if EVENT_NAME=workflow_dispatch IN_ORCHESTRATED=false IN_CHANNEL=stable IN_BASE_VERSION=1.5.0 \
 	IN_TAG=npm-v1.5.1 REF_NAME=main-v2 RUN_NUMBER=52 GITHUB_OUTPUT="$test_root/npm-mismatch.out" \
-	bash "$repo_root/scripts/resolve-npm-release.sh" >"$test_root/npm-mismatch.log" 2>&1; then
+	shell "$repo_root/scripts/resolve-npm-release.sh" >"$test_root/npm-mismatch.log" 2>&1; then
 	echo "mismatched npm stable dispatch unexpectedly passed" >&2
 	exit 1
 fi
@@ -1560,13 +1560,13 @@ fi
 
 node --test "$repo_root/npm/publish.test.mjs"
 node --test "$repo_root/scripts/finalize-npm-official-release.test.mjs"
-bash "$repo_root/scripts/release-stable.test.sh"
-bash "$repo_root/scripts/check-docs-impact.test.sh"
+shell "$repo_root/scripts/release-stable.test.sh"
+shell "$repo_root/scripts/check-docs-impact.test.sh"
 
 # Every current publisher must gate on the same compiled docs identity, and
 # each build path must stamp that identity into its shipped binary.
 for workflow in release.yml release-npm.yml release-desktop.yml; do
-	grep -Fq 'bash scripts/verify-embedded-docs.sh "$DOCS_BUILD_VERSION"' \
+	grep -Fq 'shell scripts/verify-embedded-docs.sh "$DOCS_BUILD_VERSION"' \
 		"$repo_root/.github/workflows/$workflow"
 done
 grep -Fq 'rex/internal/productdocs.linkedVersion={{ .Tag }}' "$repo_root/.goreleaser.yaml"

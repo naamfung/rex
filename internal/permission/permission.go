@@ -132,7 +132,7 @@ func parseDenyRules(ss []string) []Rule {
 		out = append(out, r)
 		if r.Subject == "" {
 			if cmdlet, ok := legacyBarePowerShellDenyCmdlet(r.Tool); ok {
-				out = append(out, Rule{Tool: "Bash", Subject: cmdlet + ":*"})
+				out = append(out, Rule{Tool: "Shell", Subject: cmdlet + ":*"})
 			}
 		}
 	}
@@ -152,10 +152,10 @@ type Policy struct {
 	// Code's --allowed-tools. Deny rules still win, while these rules override
 	// configured Ask entries for the current process only.
 	SessionAllow []Rule
-	// AllowDynamicBash lets the writer fallback Mode cover command
+	// AllowDynamicShell lets the writer fallback Mode cover command
 	// substitution and interpreter -c/-e forms. It is deliberately opt-in:
-	// broad Bash allow rules alone must not re-open nested-command bypasses.
-	AllowDynamicBash bool
+	// broad Shell allow rules alone must not re-open nested-command bypasses.
+	AllowDynamicShell bool
 }
 
 // WithSessionAllow returns a copy of p with additional ephemeral allow rules.
@@ -165,10 +165,10 @@ func (p Policy) WithSessionAllow(rules []string) Policy {
 	return p
 }
 
-// WithAllowDynamicBashFallback enables the explicit advanced override for
+// WithAllowDynamicShellFallback enables the explicit advanced override for
 // dynamic shell shapes. Deny, ask, and exact allow rules retain precedence.
-func (p Policy) WithAllowDynamicBashFallback(enabled bool) Policy {
-	p.AllowDynamicBash = enabled
+func (p Policy) WithAllowDynamicShellFallback(enabled bool) Policy {
+	p.AllowDynamicShell = enabled
 	return p
 }
 
@@ -212,11 +212,11 @@ func (p Policy) ExplicitlyDenies(toolName string, args json.RawMessage) bool {
 // DecideSubject evaluates a tool call when the caller already extracted the
 // stable approval subject from args.
 func (p Policy) DecideSubject(toolName string, readOnly bool, subject string) Decision {
-	if canonicalRuleTool(toolName) == "bash" {
-		approvalClass := classifyBashApproval(subject)
-		requiresExact := approvalClass != bashApprovalReusable
-		requiresHuman := approvalClass == bashApprovalRequireHuman
-		parts := DecomposeBashCommand(subject)
+	if canonicalRuleTool(toolName) == "shell" {
+		approvalClass := classifyShellApproval(subject)
+		requiresExact := approvalClass != shellApprovalReusable
+		requiresHuman := approvalClass == shellApprovalRequireHuman
+		parts := DecomposeShellCommand(subject)
 		switch {
 		case matchAnyRaw(p.Deny, toolName, subject):
 			return Deny
@@ -230,12 +230,12 @@ func (p Policy) DecideSubject(toolName string, readOnly bool, subject string) De
 			return Allow
 		}
 		if parts != nil {
-			return p.decideBashSegments(readOnly, parts)
+			return p.decideShellSegments(readOnly, parts)
 		}
 		switch {
 		case requiresHuman && p.Mode == Deny:
 			return Deny
-		case requiresHuman && p.AllowDynamicBash && p.Mode == Allow:
+		case requiresHuman && p.AllowDynamicShell && p.Mode == Allow:
 			return Allow
 		case requiresHuman:
 			return Ask
@@ -269,9 +269,9 @@ func (p Policy) DecideSubject(toolName string, readOnly bool, subject string) De
 	}
 }
 
-// decideBashSegments evaluates each simple-command segment of a compound bash
+// decideShellSegments evaluates each simple-command segment of a compound shell
 // invocation against the rule table independently. This lets prefix rules like
-// `Bash(git push:*)` — created by the existing auto-save path for atomic
+// `Shell(git push:*)` — created by the existing auto-save path for atomic
 // commands — cover common compound flows (`git add . && git commit && git
 // push`) without ever synthesizing a new prefix from a compound command.
 //
@@ -281,15 +281,15 @@ func (p Policy) DecideSubject(toolName string, readOnly bool, subject string) De
 // writer fallback allows uncovered segments.
 // A segment recognized as read-only by shellsafe (echo/ls/git status/...) is
 // allowed on its own without a rule, matching the behavior of an atomic
-// read-only bash call.
-func (p Policy) decideBashSegments(readOnly bool, parts []string) Decision {
+// read-only shell call.
+func (p Policy) decideShellSegments(readOnly bool, parts []string) Decision {
 	out := Allow
 	for _, sub := range parts {
 		segReadOnly := readOnly
 		if !segReadOnly {
-			segReadOnly = isReadOnlyBashSubject(sub)
+			segReadOnly = isReadOnlyShellSubject(sub)
 		}
-		switch p.DecideSubject("bash", segReadOnly, sub) {
+		switch p.DecideSubject("shell", segReadOnly, sub) {
 		case Deny:
 			return Deny
 		case Ask:
@@ -391,7 +391,7 @@ func ruleConfigString(rule Rule) string {
 
 // MatchedRule reports the configured rule responsible for an explicit Ask or
 // Deny decision. Fallback-mode and dynamic-safety decisions intentionally have
-// no rule provenance. Compound Bash commands are inspected segment by segment
+// no rule provenance. Compound Shell commands are inspected segment by segment
 // using the same raw-prefix semantics as DecideSubject.
 func (p Policy) MatchedRule(toolName string, decision Decision, args json.RawMessage) (string, bool) {
 	var rules []Rule
@@ -407,11 +407,11 @@ func (p Policy) MatchedRule(toolName string, decision Decision, args json.RawMes
 	if len(subjects) == 0 {
 		subjects = []string{""}
 	}
-	raw := canonicalRuleTool(toolName) == "bash"
+	raw := canonicalRuleTool(toolName) == "shell"
 	for _, subject := range subjects {
 		candidates := []string{subject}
 		if raw {
-			if parts := DecomposeBashCommand(subject); parts != nil {
+			if parts := DecomposeShellCommand(subject); parts != nil {
 				candidates = append(candidates, parts...)
 			}
 		}
@@ -436,15 +436,15 @@ func rawRuleSubjectMatches(rule Rule, subject string) bool {
 	if rule.Literal {
 		return rule.Subject == subject
 	}
-	if canonicalRuleTool(rule.Tool) == "bash" {
-		if base, ok := bashPrefixBase(rule.Subject); ok {
-			return rawBashPrefixMatches(base, subject)
+	if canonicalRuleTool(rule.Tool) == "shell" {
+		if base, ok := shellPrefixBase(rule.Subject); ok {
+			return rawShellPrefixMatches(base, subject)
 		}
 	}
 	return matchGlob(rule.Subject, subject)
 }
 
-func rawBashPrefixMatches(base, subject string) bool {
+func rawShellPrefixMatches(base, subject string) bool {
 	baseFields, malformed := shellparse.StaticFields(base)
 	if malformed == "" && len(baseFields) > 0 {
 		if features, ok := shellparse.AnalyzeApprovalFeatures(subject); ok && len(features.CommandPrefix) >= len(baseFields) {
@@ -508,7 +508,7 @@ func matchAnyAllow(rules []Rule, toolName, subject string) bool {
 	if matchAnyExact(rules, toolName, subject) {
 		return true
 	}
-	if canonicalRuleTool(toolName) == "bash" && bashSubjectRequiresExactRule(subject) {
+	if canonicalRuleTool(toolName) == "shell" && shellSubjectRequiresExactRule(subject) {
 		return false
 	}
 	return matchAny(rules, toolName, subject)
@@ -541,13 +541,13 @@ func RuleCoversString(existing, candidate string) bool {
 	if b.Subject == "" {
 		return a.Subject == ""
 	}
-	if canonicalRuleTool(b.Tool) == "bash" && (b.Literal || !hasGlobMeta(b.Subject)) && bashSubjectRequiresExactRule(b.Subject) {
+	if canonicalRuleTool(b.Tool) == "shell" && (b.Literal || !hasGlobMeta(b.Subject)) && shellSubjectRequiresExactRule(b.Subject) {
 		return matchAnyExact([]Rule{a}, canonicalRuleTool(b.Tool), b.Subject)
 	}
 	if a.Subject == "" {
 		return true
 	}
-	if bashRulePrefixBaseMatches(a, b) {
+	if shellRulePrefixBaseMatches(a, b) {
 		return true
 	}
 	if b.Literal || !hasGlobMeta(b.Subject) {
@@ -560,21 +560,21 @@ func hasGlobMeta(s string) bool {
 	return strings.ContainsAny(s, "*?")
 }
 
-func bashRulePrefixBaseMatches(existing, candidate Rule) bool {
-	if canonicalRuleTool(existing.Tool) != "bash" || canonicalRuleTool(candidate.Tool) != "bash" {
+func shellRulePrefixBaseMatches(existing, candidate Rule) bool {
+	if canonicalRuleTool(existing.Tool) != "shell" || canonicalRuleTool(candidate.Tool) != "shell" {
 		return false
 	}
-	existingBase, ok := bashPrefixBase(existing.Subject)
+	existingBase, ok := shellPrefixBase(existing.Subject)
 	if !ok {
 		return false
 	}
-	candidateBase, ok := bashPrefixBase(candidate.Subject)
+	candidateBase, ok := shellPrefixBase(candidate.Subject)
 	return ok && existingBase == candidateBase
 }
 
 // subjectKeys are the JSON argument keys, in priority order, that carry a tool
 // call's "subject" — the thing a Subject glob matches against. Generic so tools
-// need not implement a permission-specific method: bash exposes command, the
+// need not implement a permission-specific method: shell exposes command, the
 // file tools expose path / file_path, grep & glob expose pattern.
 var subjectKeys = []string{"command", "file_path", "path", "source_path", "destination_path", "pattern"}
 
@@ -688,7 +688,7 @@ type Gate struct {
 	Approver Approver
 
 	// OnRemember, when set, is invoked with a new allow rule the user chose to
-	// remember (e.g. "Bash(go build)"), so the front-end can persist it.
+	// remember (e.g. "Shell(go build)"), so the front-end can persist it.
 	OnRemember func(rule string)
 }
 
@@ -699,8 +699,8 @@ func NewGate(p Policy, a Approver) *Gate { return &Gate{Policy: p, Approver: a} 
 // interface expects. A denied or refused call returns allow=false with a short
 // reason the agent feeds back to the model.
 func (g *Gate) Check(ctx context.Context, toolName string, args json.RawMessage, readOnly bool) (bool, string, error) {
-	if toolName == "bash" && !readOnly {
-		if BashCommandIsReadOnly(args) {
+	if toolName == "shell" && !readOnly {
+		if ShellCommandIsReadOnly(args) {
 			readOnly = true
 		}
 	}
@@ -771,7 +771,7 @@ func (g *Gate) approve(ctx context.Context, toolName, subject string, args json.
 }
 
 // rememberRule builds the rule string persisted when the user picks "always
-// allow". Bash commands prefer a safe command prefix (e.g. go test:*) so
+// allow". Shell commands prefer a safe command prefix (e.g. go test:*) so
 // "always allow" covers similar invocations with different arguments. File
 // mutation tools are remembered tool-wide ("Edit") so approving one file edit
 // covers all files. Other tools are remembered by tool name. Deny and ask rules keep their higher precedence.
@@ -780,18 +780,18 @@ func rememberRule(toolName, subject string) string {
 }
 
 // RememberRuleForScope builds the rule string persisted when the user chooses
-// an always-allow option. Bash commands prefer a safe prefix (go test:*) so
+// an always-allow option. Shell commands prefer a safe prefix (go test:*) so
 // similar invocations (different search terms, different test packages) match;
 // when no safe prefix can be extracted the exact command is used. File
 // mutation tools are always remembered tool-wide (Edit). Other tools use their
 // bare tool name. Deny rules still take precedence on every call.
 func RememberRuleForScope(toolName, subject string) string {
 	subject = strings.TrimSpace(subject)
-	if subject != "" && toolName == "bash" {
-		if pattern := BashCommandPrefix(subject); pattern != "" {
-			return "Bash(" + pattern + ")"
+	if subject != "" && toolName == "shell" {
+		if pattern := ShellCommandPrefix(subject); pattern != "" {
+			return "Shell(" + pattern + ")"
 		}
-		return "Bash=" + subject
+		return "Shell=" + subject
 	}
 	if IsFileMutationTool(toolName) {
 		return "Edit"
@@ -799,7 +799,7 @@ func RememberRuleForScope(toolName, subject string) string {
 	return toolName
 }
 
-// SessionGrantKey returns the in-memory rule for "allow this session". Bash
+// SessionGrantKey returns the in-memory rule for "allow this session". Shell
 // prefers a command prefix when one is available, falling back to the exact
 // command when unsafe. File mutation tools share a single Edit grant.
 func SessionGrantKey(toolName, subject string) string {
@@ -807,15 +807,15 @@ func SessionGrantKey(toolName, subject string) string {
 }
 
 // SessionGrantRuleForScope returns the in-memory rule for a session grant.
-// Bash prefers a command prefix when one is available; file mutation tools
+// Shell prefers a command prefix when one is available; file mutation tools
 // share a single Edit grant; all other tools return the bare tool name.
 func SessionGrantRuleForScope(toolName, subject string) string {
 	subject = strings.TrimSpace(subject)
-	if toolName == "bash" && subject != "" {
-		if pattern := BashCommandPrefix(subject); pattern != "" {
-			return "Bash(" + pattern + ")"
+	if toolName == "shell" && subject != "" {
+		if pattern := ShellCommandPrefix(subject); pattern != "" {
+			return "Shell(" + pattern + ")"
 		}
-		return "Bash=" + subject
+		return "Shell=" + subject
 	}
 	if IsFileMutationTool(toolName) {
 		return "Edit"
@@ -823,16 +823,16 @@ func SessionGrantRuleForScope(toolName, subject string) string {
 	return toolName
 }
 
-// BashCommandPrefix returns a conservative prefix rule for "similar command"
+// ShellCommandPrefix returns a conservative prefix rule for "similar command"
 // approvals. It avoids shell syntax and keeps the prefix at command-word
 // boundaries, so approving "go test ./..." grants "go test:*" rather than a
 // broader "go *".
-func BashCommandPrefix(subject string) string {
+func ShellCommandPrefix(subject string) string {
 	cmd := strings.TrimSpace(subject)
-	if cmd == "" || containsShellSyntax(cmd) || bashSubjectRequiresExactRule(cmd) {
+	if cmd == "" || containsShellSyntax(cmd) || shellSubjectRequiresExactRule(cmd) {
 		return ""
 	}
-	if BashDangerWarning(cmd) != "" {
+	if ShellDangerWarning(cmd) != "" {
 		return ""
 	}
 	fields, malformed := shellparse.StaticFields(cmd)
@@ -882,8 +882,8 @@ func ruleToolCompatible(existingTool, candidateTool string) bool {
 
 func canonicalRuleTool(toolName string) string {
 	switch strings.TrimSpace(toolName) {
-	case "Bash", "bash":
-		return "bash"
+	case "Shell", "shell":
+		return "shell"
 	case "Edit", "edit", "file_mutation":
 		return "file_mutation"
 	default:
@@ -901,18 +901,18 @@ func ruleSubjectMatches(rule Rule, subject string) bool {
 	if rule.Literal {
 		return rule.Subject == subject
 	}
-	if canonicalRuleTool(rule.Tool) == "bash" {
-		if base, ok := bashColonPrefixBase(rule.Subject); ok {
-			return bashPrefixMatches(base, subject)
+	if canonicalRuleTool(rule.Tool) == "shell" {
+		if base, ok := shellColonPrefixBase(rule.Subject); ok {
+			return shellPrefixMatches(base, subject)
 		}
-		if base, ok := legacyBashSpaceStarPrefixBase(rule.Subject); ok {
-			return bashPrefixMatches(base, subject)
+		if base, ok := legacyShellSpaceStarPrefixBase(rule.Subject); ok {
+			return shellPrefixMatches(base, subject)
 		}
 	}
 	return matchGlob(rule.Subject, subject)
 }
 
-func bashColonPrefixBase(pattern string) (string, bool) {
+func shellColonPrefixBase(pattern string) (string, bool) {
 	if !strings.HasSuffix(pattern, ":*") {
 		return "", false
 	}
@@ -920,7 +920,7 @@ func bashColonPrefixBase(pattern string) (string, bool) {
 	return base, base != ""
 }
 
-func legacyBashSpaceStarPrefixBase(pattern string) (string, bool) {
+func legacyShellSpaceStarPrefixBase(pattern string) (string, bool) {
 	if !strings.HasSuffix(pattern, " *") {
 		return "", false
 	}
@@ -928,15 +928,15 @@ func legacyBashSpaceStarPrefixBase(pattern string) (string, bool) {
 	return base, base != ""
 }
 
-func bashPrefixBase(pattern string) (string, bool) {
-	if base, ok := bashColonPrefixBase(pattern); ok {
+func shellPrefixBase(pattern string) (string, bool) {
+	if base, ok := shellColonPrefixBase(pattern); ok {
 		return base, true
 	}
-	return legacyBashSpaceStarPrefixBase(pattern)
+	return legacyShellSpaceStarPrefixBase(pattern)
 }
 
-func bashPrefixMatches(base, subject string) bool {
-	if normalized, ok := normalizeBashSafeRedirectsForMatch(subject); ok {
+func shellPrefixMatches(base, subject string) bool {
+	if normalized, ok := normalizeShellSafeRedirectsForMatch(subject); ok {
 		subject = normalized
 	}
 	fields, malformed := shellparse.StaticFields(subject)

@@ -40,7 +40,7 @@ rex/
     ├── provider/            # Provider interface + types + kind→factory registry
     │   └── openai/          # OpenAI-compatible impl; init() registers "openai"
     ├── tool/                # Tool interface + Registry
-    │   └── builtin/         # read_file/write_file/edit_file/move_file/bash/ls/glob/grep
+    │   └── builtin/         # read_file/write_file/edit_file/move_file/shell/ls/glob/grep
     ├── permission/          # per-call Policy: allow/ask/deny rules → Decision
     ├── command/             # custom slash commands loaded from .rex/commands/*.md
     ├── plugin/              # stdio JSON-RPC (MCP) client; adapts remote tools
@@ -348,25 +348,25 @@ func (p Policy) Decide(toolName string, readOnly bool, args json.RawMessage) Dec
 
 - **Rule syntax.** A rule is `Tool` (matches any call in that tool family) or
   `Tool(specifier)` (matches when the call's *subject* matches the specifier).
-  Bash and file mutation approvals use Claude Code-style families such as
-  `Bash(npm run build)`, `Bash(npm run test:*)`, and `Edit(docs/**)`. Built-in
+  Shell and file mutation approvals use Claude Code-style families such as
+  `Shell(npm run build)`, `Shell(npm run test:*)`, and `Edit(docs/**)`. Built-in
   file mutations include writes, edits, notebook edits, symbol/range deletes,
   and `move_file` renames/moves. Legacy lowercase tool IDs still load for
-  compatibility. `Bash=<literal>` is the exact-command form: metacharacters in
+  compatibility. `Shell=<literal>` is the exact-command form: metacharacters in
   the literal are ordinary characters and only the identical complete command
   matches. The
-  `:*` suffix marks a Bash command-prefix approval; generated prefix rules also
-  reject later commands that introduce shell operators, so `Bash(go test:*)`
+  `:*` suffix marks a Shell command-prefix approval; generated prefix rules also
+  reject later commands that introduce shell operators, so `Shell(go test:*)`
   does not cover `go test ./... && rm -rf tmp`.
-  Legacy `Bash(go test *)` prefix rules still load, but new rules are saved as
-  `Bash(go test:*)`. The subject is extracted generically from the call's JSON
+  Legacy `Shell(go test *)` prefix rules still load, but new rules are saved as
+  `Shell(go test:*)`. The subject is extracted generically from the call's JSON
   args by a small set of
-  known keys — `command` (bash), `path` / `file_path` (file tools), `pattern`
+  known keys — `command` (shell), `path` / `file_path` (file tools), `pattern`
   (grep/glob) — so tools need not change. A rule whose subject the args don't
   expose only matches in its bare `Tool` form.
-- **Dynamic Bash.** Parameter/arithmetic expansions, assignments, heredocs, unproved
-  redirects, and shell globs cannot reuse bare Bash, prefix, or glob allows;
-  remembered approvals are exact `Bash=<literal>` rules. They still follow the
+- **Dynamic Shell.** Parameter/arithmetic expansions, assignments, heredocs, unproved
+  redirects, and shell globs cannot reuse bare Shell, prefix, or glob allows;
+  remembered approvals are exact `Shell=<literal>` rules. They still follow the
   normal posture fallback, so Auto and an approved-plan window may execute them
   without prompting. Nested or indirect execution is stricter: command and
   process substitution, a dynamic command name, parse failures, `eval`,
@@ -374,18 +374,18 @@ func (p Policy) Decide(toolName string, readOnly bool, args json.RawMessage) Dec
   flags require a human in interactive Ask/Auto. Guardian, allowing hooks, and
   the approved-plan window cannot answer that decision; only an identical exact
   grant or YOLO can bypass it by default. The advanced
-  `[permissions] allow_dynamic_bash = true` opt-in lets an Allow fallback,
+  `[permissions] allow_dynamic_shell = true` opt-in lets an Allow fallback,
   including Auto, cover this class; explicit `ask` and `deny` rules retain
   precedence.
 - **Precedence.** `deny` > `ask` > `allow` > fallback. Fallback is `Allow` for
   read-only tools and `Mode` (default `Ask`) for writers. `deny` always wins, so
-  a broad `allow = ["Bash"]` can still be carved by `deny = ["Bash(rm -rf*)"]`;
+  a broad `allow = ["Shell"]` can still be carved by `deny = ["Shell(rm -rf*)"]`;
   conversely `ask` overrides a broad `allow` to force a prompt on a risky subset.
 - **Resolving `Ask`.** The interactive front-end (the chat TUI) prompts the user
   — allow once / allow this approval scope for the session / always allow this
-  approval scope / deny — via an `Approver`. For Bash, the default scope is the
+  approval scope / deny — via an `Approver`. For Shell, the default scope is the
   concrete command subject, and the user may choose a conservative command-prefix
-  scope when available (for example `Bash(go test:*)`) so similar invocations in
+  scope when available (for example `Shell(go test:*)`) so similar invocations in
   the same session or saved config do not prompt again. For file-mutation tools,
   a session grant covers editing for the rest of the session while a persisted
   grant is path-scoped when a path is available, stored as `Edit(<path>)` so all
@@ -394,9 +394,9 @@ func (p Policy) Decide(toolName string, readOnly bool, args json.RawMessage) Dec
   (`rex run`, a sub-agent, anything with no TTY / no approver) cannot prompt.
   Its explicit posture therefore resolves without blocking: Ask/manual fails
   closed, Auto allows only ordinary writer fallback, and YOLO may bypass ordinary
-  Ask decisions. Nested or indirect Bash remains stricter: headless
+  Ask decisions. Nested or indirect Shell remains stricter: headless
   Ask/Auto/DontAsk reject it unless an identical literal grant exists; YOLO or
-  `allow_dynamic_bash = true` with an Allow fallback may opt out. A `Deny` is a
+  `allow_dynamic_shell = true` with an Allow fallback may opt out. A `Deny` is a
   hard block in *every* mode: the tool never executes and the model receives a
   "blocked" result it can adapt to (the same shape as a plan-mode refusal).
 - **MCP authorization.** Installing an MCP server authorizes all of its tools;
@@ -425,7 +425,7 @@ func (p Policy) Decide(toolName string, readOnly bool, args json.RawMessage) Dec
   destructive targets and readers from unauthorized servers for the entire
   planning phase. A single-model Plan without the dedicated Planner continues
   to block MCP writer/destructive targets while Plan is active.
-  Ordinary built-in and Bash calls then use the same Ask/Auto/YOLO, explicit
+  Ordinary built-in and Shell calls then use the same Ask/Auto/YOLO, explicit
   `ask`/`deny`, and Sandbox path as Standard mode. A third-party MCP
   `readOnlyHint` affects dispatch classification and strict-child eligibility,
   but not the dedicated Planner's non-destructive trust path. Once the server is
@@ -434,7 +434,7 @@ func (p Policy) Decide(toolName string, readOnly bool, args json.RawMessage) Dec
   strict read-only sub-agent execution. `plan_mode_read_only_commands` is
   retained for config/session round trips and does not grant or revoke calls in
   the main Plan workflow. `read_only_task` and `read_only_skill` remain strict
-  read-only capabilities with their own tool registry and safe foreground Bash;
+  read-only capabilities with their own tool registry and safe foreground Shell;
   writer-capable `task` and skill execution remain permission-gated instead of
   Plan-blocked, and their child turns inherit the Plan workflow marker and
   explicit phase opt-outs.
@@ -442,11 +442,11 @@ func (p Policy) Decide(toolName string, readOnly bool, args json.RawMessage) Dec
   three user-facing postures: `ask` ("需要批准"), `auto` ("自动批准"), and
   `yolo` ("Yolo批准"). `auto` lets the permission policy auto-approve the writer
   fallback while preserving explicit ask/deny rules; `yolo` skips ordinary tool
-  permission prompts for approval-gated tools such as writers and Bash. Explicit
-  deny rules and forced fresh reviews still apply. Nested or indirect Bash
+  permission prompts for approval-gated tools such as writers and Shell. Explicit
+  deny rules and forced fresh reviews still apply. Nested or indirect Shell
   commands require a human in interactive Ask/Auto even during the approved-plan
   window; ordinary expansions, assignments, redirects, and globs continue under
-  Auto fallback but cannot inherit reusable Bash rules. YOLO is the sole mode
+  Auto fallback but cannot inherit reusable Shell rules. YOLO is the sole mode
   bypass for the human-required class, while an identical exact literal remains
   an ordinary explicit authorization.
   Neither posture answers `ask` questions or approves `exit_plan_mode` plans.
@@ -499,7 +499,7 @@ func (p Policy) Decide(toolName string, readOnly bool, args json.RawMessage) Dec
 | Approved-plan execution window | Approved plan's writer fallback is auto-allowed; explicit `ask` / `deny` rules remain | Future plans still wait | Waits for user |
 
 Out of the box (`mode = "ask"`, no rules), interactive `rex` prompts before
-each writer/bash call and `rex run` fails closed on those calls because it
+each writer/shell call and `rex run` fails closed on those calls because it
 has no approver. Use `rex run --auto ...` / `-y` to allow ordinary writer
 fallback in unattended automation; `--permission-mode auto` is equivalent.
 Explicit `ask` rules still fail closed under Auto, and `deny` rules harden every
@@ -677,7 +677,7 @@ default_model = "deepseek"   # provider name (→ its default model) or "provide
 system_prompt = "You are Rex, a coding agent..."  # or system_prompt_file = "..."
 temperature       = 0.0
 reasoning_language = "auto"       # visible reasoning text: auto|zh|en
-# plan_mode_read_only_commands = ["gh issue view"]   # legacy compatibility only; Plan bash uses Permissions
+# plan_mode_read_only_commands = ["gh issue view"]   # legacy compatibility only; Plan shell uses Permissions
 # planner_model = "deepseek-pro"   # optional: two-model collaboration (low-frequency planner)
 # subagent_model = "deepseek-pro"   # optional default for runAs=subagent skills
 # subagent_effort = "high"           # optional default reasoning effort for subagents
@@ -710,12 +710,12 @@ enabled = true   # inject a stable startup summary of OS, shell, and common tool
 
 [tools]
 enabled = []   # omit/empty = all built-ins
-bash_timeout_seconds = 120   # foreground safety cap; set 0 for no tool-local cap
+shell_timeout_seconds = 120   # foreground safety cap; set 0 for no tool-local cap
 mcp_startup_timeout_seconds = 30   # background initialize + tools/list safety cap
 mcp_call_timeout_seconds = 300   # default MCP call safety cap; plugin/tool overrides may raise it
 
 [tools.shell]
-prefer = "auto"   # auto (default) | bash | powershell | pwsh — force the shell tool's interpreter
+prefer = "auto"   # auto (default) | shell | powershell | pwsh — force the shell tool's interpreter
 # path = "C:\\Program Files\\PowerShell\\7\\pwsh.exe"   # explicit executable for the chosen shell
 
 [skills]
@@ -725,14 +725,14 @@ prefer = "auto"   # auto (default) | bash | powershell | pwsh — force the shel
 
 [permissions]
 mode  = "ask"                              # writer fallback when no rule matches: ask|allow|deny
-deny  = ["Bash(rm -rf*)", "Bash(git push*)"]   # hard-blocked in every mode
-allow = ["Bash(go test:*)", "Bash(git status:*)"]  # never prompted
+deny  = ["Shell(rm -rf*)", "Shell(git push*)"]   # hard-blocked in every mode
+allow = ["Shell(go test:*)", "Shell(git status:*)"]  # never prompted
 ask   = []                                 # force a prompt even if otherwise allowed
 
 [sandbox]
 # workspace_root = ""          # file-writers confined here; empty = cwd
 # allow_write    = ["/tmp"]    # extra dirs write_file/edit_file/multi_edit/move_file may modify
-# forbid_read    = ["${HOME}/.ssh"]   # paths read/list/search tools and sandboxed bash may not inspect
+# forbid_read    = ["${HOME}/.ssh"]   # paths read/list/search tools and sandboxed shell may not inspect
 
 [serve]
 auth_mode = "none"             # none|token|password; use auth before binding beyond localhost
@@ -819,22 +819,22 @@ by default (root = cwd), so edits stay in the project while the agent can still
 update its own global config. `forbid_read` lists files or directories the agent should
 not read, list, or search; entries support `${VAR}` / `${VAR:-default}` expansion
 and should be absolute, or use `${HOME}` for home-relative secrets such as
-`${HOME}/.ssh`. `bash` is itself jailed by default when an OS sandbox is
-available (`[sandbox] bash = "enforce"`: Seatbelt on macOS and bubblewrap on
+`${HOME}/.ssh`. `shell` is itself jailed by default when an OS sandbox is
+available (`[sandbox] shell = "enforce"`: Seatbelt on macOS and bubblewrap on
 Linux): each command is allowed to write only
 the same roots plus platform-specific command temp/cache roots, denied reads
 under `forbid_read`, and allowed to reach the network only when
 `network = true`.
-**Windows status:** Rex does not ship an OS-level Bash sandbox on Windows.
+**Windows status:** Rex does not ship an OS-level Shell sandbox on Windows.
 The effective mode is fixed to `off`; an older config containing
-`bash = "enforce"` remains readable but resolves to `off`, `rex doctor`
-reports the ignored value, and the desktop control is read-only. Bash therefore
+`shell = "enforce"` remains readable but resolves to `off`, `rex doctor`
+reports the ignored value, and the desktop control is read-only. Shell therefore
 runs unconfined on Windows. The in-process file tools continue to enforce
 `workspace_root`, `allow_write`, and `forbid_read`.
-When no OS sandbox is available, `bash = "enforce"` refuses bash execution
+When no OS sandbox is available, `shell = "enforce"` refuses shell execution
 instead of running unconfined. Install the platform sandbox backend
 (bubblewrap/`bwrap` on Linux, `sandbox-exec` on macOS) or set
-`[sandbox] bash = "off"` to explicitly restore the pre-1.16 unconfined shell
+`[sandbox] shell = "off"` to explicitly restore the pre-1.16 unconfined shell
 behavior. The escape-prompt and broader OS support are Phase 1's remainder (§9).
 
 ## 6. Error Handling
@@ -861,7 +861,7 @@ behavior. The escape-prompt and broader OS support are Phase 1's remainder (§9)
 
 ## 9. Roadmap (not in current scope)
 
-- Sandbox Phase 1: an OS-level jail for `bash` so commands — not just the
+- Sandbox Phase 1: an OS-level jail for `shell` so commands — not just the
   file-writer built-ins (Phase 0) — are confined to the workspace. **Seatbelt on
   macOS and bubblewrap on Linux ship, on by default when available** (see §5).
   Remaining: the escape-prompt — detect sandbox-unavailable or sandbox-denied failures and

@@ -15,30 +15,30 @@ import (
 	"rex/internal/tool"
 )
 
-// ConfineBash returns the bash built-in bound to an OS-sandbox spec, overriding
-// the unconfined instance registered at init. When the spec enforces, bash runs
+// ConfineShell returns the shell built-in bound to an OS-sandbox spec, overriding
+// the unconfined instance registered at init. When the spec enforces, shell runs
 // each command through the sandbox (see package sandbox). guard appends a
 // warning to command output when the command references Rex's own session
 // stores (see SessionDataGuard).
-func ConfineBash(spec sandbox.Spec, guard SessionDataGuard, timeout ...time.Duration) tool.Tool {
+func ConfineShell(spec sandbox.Spec, guard SessionDataGuard, timeout ...time.Duration) tool.Tool {
 	shell := spec.Shell
 	if shell.Path == "" {
 		shell = sandbox.ResolveShell("", "", nil)
 	}
-	b := bash{sb: spec, shell: shell, guard: guard}
+	b := shell{sb: spec, shell: shell, guard: guard}
 	if len(timeout) > 0 {
 		b.timeout = timeout[0]
 	}
 	return b
 }
 
-// RebindBashWriteRoots returns a copy of bash with its complete write surface
-// narrowed to roots. ok is false when tl is not a confined bash tool, when the
+// RebindShellWriteRoots returns a copy of shell with its complete write surface
+// narrowed to roots. ok is false when tl is not a confined shell tool, when the
 // sandbox is not enforcing (cannot honour narrower roots), or when roots is empty.
-// Callers that wrap bash (e.g. foreground-only subagent wrappers) must unwrap
+// Callers that wrap shell (e.g. foreground-only subagent wrappers) must unwrap
 // before calling and re-wrap the result.
-func RebindBashWriteRoots(tl tool.Tool, roots []string) (tool.Tool, bool) {
-	b, ok := tl.(bash)
+func RebindShellWriteRoots(tl tool.Tool, roots []string) (tool.Tool, bool) {
+	b, ok := tl.(shell)
 	if !ok || !b.sb.Enforce() {
 		return nil, false
 	}

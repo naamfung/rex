@@ -168,7 +168,7 @@ func TestToEventApprovalCarriesPlanTransitionForDecisionSurfaces(t *testing.T) {
 }
 
 func TestRepeatedFailureStopMessageDoesNotAskForRiskApproval(t *testing.T) {
-	got := repeatedFailureStopMessage(3, Proposal{Tool: "bash", Subject: "go test ./..."})
+	got := repeatedFailureStopMessage(3, Proposal{Tool: "shell", Subject: "go test ./..."})
 	if !strings.Contains(got, "after 3") || !strings.Contains(got, "go test ./...") || !strings.Contains(got, "other operations remain available") {
 		t.Fatalf("stop message = %q", got)
 	}
@@ -237,7 +237,7 @@ func TestBehaviorMatrixGolden(t *testing.T) {
 	})
 	t.Run("execution safety boundary stays on permission path", func(t *testing.T) {
 		got := run(t, nil, Proposal{
-			Tool: "bash", Mutates: true, Subject: "git push origin feature",
+			Tool: "shell", Mutates: true, Subject: "git push origin feature",
 			Args: json.RawMessage(`{"command":"git push origin feature"}`),
 		}, nil)
 		if !got.allow || got.prompted || got.reviews != 0 {
@@ -247,7 +247,7 @@ func TestBehaviorMatrixGolden(t *testing.T) {
 	t.Run("failure then read-only diagnosis allows without review", func(t *testing.T) {
 		got := run(t, func(g *Gate) {
 			g.ObserveResult(context.Background(), Observation{
-				Tool: "bash", Verification: true, ErrSummary: "fail",
+				Tool: "shell", Verification: true, ErrSummary: "fail",
 				Args: json.RawMessage(`{"command":"go test ./..."}`),
 			})
 		}, Proposal{Tool: "read_file", ReadOnly: true, Args: json.RawMessage(`{"path":"a.go"}`)}, nil)
@@ -259,9 +259,9 @@ func TestBehaviorMatrixGolden(t *testing.T) {
 		args := json.RawMessage(`{"command":"go test ./..."}`)
 		got := run(t, func(g *Gate) {
 			g.ObserveResult(context.Background(), Observation{
-				Tool: "bash", Subject: "go test ./...", Verification: true, Args: args, ErrSummary: "fail",
+				Tool: "shell", Subject: "go test ./...", Verification: true, Args: args, ErrSummary: "fail",
 			})
-		}, Proposal{Tool: "bash", Subject: "go test ./...", Verification: true, Args: args}, nil)
+		}, Proposal{Tool: "shell", Subject: "go test ./...", Verification: true, Args: args}, nil)
 		if !got.allow || got.prompted || got.reviews != 0 {
 			t.Fatalf("got %+v", got)
 		}
@@ -283,7 +283,7 @@ func TestBehaviorMatrixGolden(t *testing.T) {
 	t.Run("different strategy operation bypasses recovery reviewer", func(t *testing.T) {
 		got := run(t, func(g *Gate) {
 			g.ObserveResult(context.Background(), Observation{
-				Tool: "bash", Verification: true, ErrSummary: "fail",
+				Tool: "shell", Verification: true, ErrSummary: "fail",
 				Args: json.RawMessage(`{"command":"go test"}`),
 			})
 		}, Proposal{
@@ -332,7 +332,7 @@ func TestBehaviorMatrixGolden(t *testing.T) {
 		got := run(t, func(g *Gate) {
 			for i := 0; i < 3; i++ {
 				g.ObserveResult(context.Background(), Observation{
-					Tool: "bash", Verification: true, Subject: "go test ./...", ErrSummary: "fail",
+					Tool: "shell", Verification: true, Subject: "go test ./...", ErrSummary: "fail",
 					Args: json.RawMessage(`{"command":"go test ./..."}`),
 				})
 			}
@@ -361,7 +361,7 @@ func TestBehaviorMatrixGolden(t *testing.T) {
 	t.Run("reviewer same_strategy continues without prompt", func(t *testing.T) {
 		got := run(t, func(g *Gate) {
 			g.ObserveResult(context.Background(), Observation{
-				Tool: "bash", Verification: true, ErrSummary: "fail",
+				Tool: "shell", Verification: true, ErrSummary: "fail",
 				Args: json.RawMessage(`{"command":"go test"}`),
 			})
 		}, Proposal{
@@ -533,7 +533,7 @@ func TestBehaviorMatrixGolden(t *testing.T) {
 	t.Run("headless execution risk stays on permission path", func(t *testing.T) {
 		g := NewGate(Options{Headless: true})
 		dec, err := g.BeforeMutation(context.Background(), Proposal{
-			Tool: "bash", Mutates: true, Subject: "git push origin feature",
+			Tool: "shell", Mutates: true, Subject: "git push origin feature",
 			Args: json.RawMessage(`{"command":"git push origin feature"}`),
 		})
 		if err != nil || !dec.Allow || dec.Blocked {
@@ -543,11 +543,11 @@ func TestBehaviorMatrixGolden(t *testing.T) {
 	t.Run("success verification clears failure state", func(t *testing.T) {
 		g := NewGate(Options{})
 		g.ObserveResult(context.Background(), Observation{
-			Tool: "bash", Verification: true, ErrSummary: "fail",
+			Tool: "shell", Verification: true, ErrSummary: "fail",
 			Args: json.RawMessage(`{"command":"go test"}`),
 		})
 		g.ObserveResult(context.Background(), Observation{
-			Tool: "bash", Verification: true, Success: true,
+			Tool: "shell", Verification: true, Success: true,
 			Args: json.RawMessage(`{"command":"go test"}`),
 		})
 		if st := g.Snapshot().Tasks["root"]; st != nil {
@@ -582,10 +582,10 @@ func TestSafeRetryConsumedOnlyOnce(t *testing.T) {
 	g := NewGate(Options{})
 	args := json.RawMessage(`{"command":"go test ./..."}`)
 	g.ObserveResult(context.Background(), Observation{
-		Tool: "bash", Subject: "go test ./...", Verification: true, Args: args, ErrSummary: "fail",
+		Tool: "shell", Subject: "go test ./...", Verification: true, Args: args, ErrSummary: "fail",
 	})
 	dec, err := g.BeforeMutation(context.Background(), Proposal{
-		Tool: "bash", Subject: "go test ./...", Verification: true, Args: args,
+		Tool: "shell", Subject: "go test ./...", Verification: true, Args: args,
 	})
 	if err != nil || !dec.Allow {
 		t.Fatalf("first retry = %+v %v", dec, err)
@@ -598,7 +598,7 @@ func TestSafeRetryConsumedOnlyOnce(t *testing.T) {
 		return ReviewVerdict{Outcome: ReviewContinue, ChangeKind: ChangeSameStrategy}, nil
 	})
 	dec, err = g.BeforeMutation(context.Background(), Proposal{
-		Tool: "bash", Subject: "go test ./...", Verification: true, Args: args,
+		Tool: "shell", Subject: "go test ./...", Verification: true, Args: args,
 	})
 	if err != nil || !dec.Allow {
 		t.Fatalf("second attempt = %+v %v", dec, err)
@@ -653,7 +653,7 @@ func TestTaskIsolationByTaskID(t *testing.T) {
 func TestResolveSyncNoDeadlock(t *testing.T) {
 	g := NewGate(Options{})
 	g.ObserveResult(context.Background(), Observation{
-		Tool: "bash", Verification: true, ErrSummary: "fail",
+		Tool: "shell", Verification: true, ErrSummary: "fail",
 		Args: json.RawMessage(`{"command":"go test"}`),
 	})
 	// EmitPrompt resolves synchronously before returning — must not deadlock.

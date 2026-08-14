@@ -272,8 +272,8 @@ func TestToWireInteractionAndLifecyclePayloads(t *testing.T) {
 	}{
 		{
 			name: "approval",
-			in:   event.Event{Kind: event.ApprovalRequest, Approval: event.Approval{ID: "a1", Tool: "bash", Subject: "rm"}},
-			want: []string{`"kind":"approval_request"`, `"approval":{"id":"a1","tool":"bash","subject":"rm"}`},
+			in:   event.Event{Kind: event.ApprovalRequest, Approval: event.Approval{ID: "a1", Tool: "shell", Subject: "rm"}},
+			want: []string{`"kind":"approval_request"`, `"approval":{"id":"a1","tool":"shell","subject":"rm"}`},
 		},
 		{
 			name: "fresh approval",
@@ -283,7 +283,7 @@ func TestToWireInteractionAndLifecyclePayloads(t *testing.T) {
 		{
 			name: "recovery task grant",
 			in: event.Event{Kind: event.ApprovalRequest, Approval: event.Approval{
-				ID: "r1", Tool: "bash", Subject: "git push origin feature", Fresh: true, Kind: "recovery",
+				ID: "r1", Tool: "shell", Subject: "git push origin feature", Fresh: true, Kind: "recovery",
 				Recovery: &event.RecoveryApproval{
 					NextAction: "git push origin feature", CanGrantTask: true,
 					TaskGrantScope: "git push origin → feature",

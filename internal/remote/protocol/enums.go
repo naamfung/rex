@@ -240,7 +240,7 @@ const (
 type JobKind string
 
 const (
-	JobBash JobKind = "bash"
+	JobShell JobKind = "shell"
 	JobTask JobKind = "task"
 )
 

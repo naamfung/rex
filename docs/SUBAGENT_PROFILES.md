@@ -12,11 +12,11 @@ use the existing Skill file format and storage rather than a separate database.
 
 Create a project profile from a prompt file:
 
-```bash
+```shell
 rex subagent create reviewer \
   --description "Review changes for correctness and regressions" \
   --prompt-file reviewer.md \
-  --tools read_file,grep,bash \
+  --tools read_file,grep,shell \
   --model deepseek-pro \
   --effort high
 ```
@@ -31,7 +31,7 @@ Rex home Skill directory described in
 The prompt may come from `--prompt`, `--prompt-file PATH`,
 `--prompt-file -`, or piped stdin:
 
-```bash
+```shell
 printf '%s\n' 'Review the task and report only actionable findings.' | \
   rex subagent create reviewer --description "Code reviewer"
 ```
@@ -76,7 +76,7 @@ fleet(tasks=[
 
 For scripts and other headless use, choose an explicit command:
 
-```bash
+```shell
 # Preview with read-only tools.
 rex subagent try reviewer "review the current diff"
 
@@ -111,7 +111,7 @@ rex subagent run <name> [--model REF] [--max-steps N] [--dir PATH] <task>
 `edit` changes only fields supplied on the command line. Use an explicit empty
 value to clear an optional field:
 
-```bash
+```shell
 rex subagent edit reviewer --model= --effort= --tools= --color=
 ```
 
@@ -137,7 +137,7 @@ runAs: subagent
 model: deepseek-pro
 effort: high
 read-only: true
-allowed-tools: [read_file, grep, bash]
+allowed-tools: [read_file, grep, shell]
 ---
 You are a focused code reviewer. Inspect the requested changes and return only
 actionable findings, ordered by severity.

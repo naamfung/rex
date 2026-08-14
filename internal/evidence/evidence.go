@@ -554,7 +554,7 @@ func (l *Ledger) HasSuccessfulCommand(command string) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	for _, r := range l.receipts {
-		if r.Success && r.ToolName == "bash" && CommandMatches(command, r.Command) {
+		if r.Success && r.ToolName == "shell" && CommandMatches(command, r.Command) {
 			return true
 		}
 	}
@@ -635,14 +635,14 @@ func (l *Ledger) HasFailedCommand(command string) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	for _, r := range l.receipts {
-		if !r.Success && r.ToolName == "bash" && CommandMatches(command, r.Command) {
+		if !r.Success && r.ToolName == "shell" && CommandMatches(command, r.Command) {
 			return true
 		}
 	}
 	return false
 }
 
-// SuccessfulCommands returns up to limit successful bash commands from this
+// SuccessfulCommands returns up to limit successful shell commands from this
 // turn, most recent first, for self-correction hints in rejection errors.
 func (l *Ledger) SuccessfulCommands(limit int) []string {
 	if l == nil || limit <= 0 {
@@ -653,7 +653,7 @@ func (l *Ledger) SuccessfulCommands(limit int) []string {
 	var out []string
 	for i := len(l.receipts) - 1; i >= 0 && len(out) < limit; i-- {
 		r := l.receipts[i]
-		if r.Success && r.ToolName == "bash" && r.Command != "" {
+		if r.Success && r.ToolName == "shell" && r.Command != "" {
 			out = append(out, r.Command)
 		}
 	}
@@ -685,11 +685,11 @@ func (l *Ledger) TouchedPaths(limit int, writtenOnly bool) []string {
 	return out
 }
 
-// HasSuccessfulBashMentioningPaths reports whether every path appears in some
-// successful bash command this turn — files created or edited through shell
+// HasSuccessfulShellMentioningPaths reports whether every path appears in some
+// successful shell command this turn — files created or edited through shell
 // redirection (`seq … > file`) leave no reader/writer receipt, so the command
 // text naming the path is the receipt.
-func (l *Ledger) HasSuccessfulBashMentioningPaths(paths []string) bool {
+func (l *Ledger) HasSuccessfulShellMentioningPaths(paths []string) bool {
 	wanted := normalizePaths(paths)
 	if l == nil || len(wanted) == 0 {
 		return false
@@ -700,7 +700,7 @@ func (l *Ledger) HasSuccessfulBashMentioningPaths(paths []string) bool {
 		needle := strings.ToLower(filepath.ToSlash(p))
 		found := false
 		for _, r := range l.receipts {
-			if !r.Success || r.ToolName != "bash" {
+			if !r.Success || r.ToolName != "shell" {
 				continue
 			}
 			command := strings.ToLower(strings.ReplaceAll(r.Command, `\`, `/`))
@@ -730,7 +730,7 @@ func (l *Ledger) HasSuccessfulCommandAfter(command string, after int) bool {
 	defer l.mu.Unlock()
 	for i := start; i < len(l.receipts); i++ {
 		r := l.receipts[i]
-		if r.Success && r.ToolName == "bash" && CommandMatches(command, r.Command) {
+		if r.Success && r.ToolName == "shell" && CommandMatches(command, r.Command) {
 			return true
 		}
 	}
@@ -783,12 +783,12 @@ func (l *Ledger) HasSuccessfulDeliverySignoffAfter(after int) bool {
 			continue
 		}
 		for _, command := range completeStepVerificationCommands(r.Args) {
-			if !bashCommandIsVerification(command) {
+			if !shellCommandIsVerification(command) {
 				continue
 			}
 			for j := start; j < i; j++ {
 				candidate := receipts[j]
-				if candidate.Success && candidate.ToolName == "bash" && CommandMatches(command, candidate.Command) {
+				if candidate.Success && candidate.ToolName == "shell" && CommandMatches(command, candidate.Command) {
 					return true
 				}
 			}
@@ -837,10 +837,10 @@ func receiptsReviewChanges(receipts []Receipt, start, end, mutationIndex int) bo
 		if !r.Success {
 			continue
 		}
-		if r.ToolName == "bash" && commandReviewsChanges(r.Command) {
+		if r.ToolName == "shell" && commandReviewsChanges(r.Command) {
 			return true
 		}
-		if r.ToolName == "bash" && len(wanted) > 0 && !bashMayMutate(r.Command) && commandMentionsPaths(r.Command, wanted) {
+		if r.ToolName == "shell" && len(wanted) > 0 && !shellMayMutate(r.Command) && commandMentionsPaths(r.Command, wanted) {
 			return true
 		}
 		if !r.Read {
@@ -1043,7 +1043,7 @@ func (l *Ledger) HasSuccessfulVerificationCommand() bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	for _, r := range l.receipts {
-		if r.Success && r.ToolName == "bash" && bashCommandIsVerification(r.Command) {
+		if r.Success && r.ToolName == "shell" && shellCommandIsVerification(r.Command) {
 			return true
 		}
 	}
@@ -1146,7 +1146,7 @@ func (l *Ledger) LatestSuccessfulWriterIndex() (int, bool) {
 
 // LatestSuccessfulMutationIndex returns the most recent host-observed
 // state-changing call. It includes known file writers, writer-capable delegated
-// or external tools, and bash commands that are not demonstrably observational
+// or external tools, and shell commands that are not demonstrably observational
 // or verification-only.
 func (l *Ledger) LatestSuccessfulMutationIndex() (int, bool) {
 	if l == nil {
@@ -1352,7 +1352,7 @@ func DeliveryProfileFromContext(ctx context.Context) bool {
 
 // WithSessionMessages attaches the full conversation history so verifyStepEvidence
 // can fall back to scanning the transcript when the per-turn ledger misses a
-// command (cross-turn references, non-bash tool calls, truncated command strings).
+// command (cross-turn references, non-shell tool calls, truncated command strings).
 func WithSessionMessages(ctx context.Context, msgs []provider.Message) context.Context {
 	return context.WithValue(ctx, sessionMessagesKey{}, msgs)
 }
@@ -1434,7 +1434,7 @@ func ReceiptFromToolCall(toolName string, args json.RawMessage, success bool, re
 
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(args, &fields); err == nil {
-		if toolName == "bash" {
+		if toolName == "shell" {
 			r.Command = stringField(fields, "command")
 		}
 		if toolName == "task" {
@@ -1462,7 +1462,7 @@ func ReceiptFromToolCall(toolName string, args json.RawMessage, success bool, re
 // classifier. Trusted read-only tools never mutate. Meta tools that only
 // delegate (task, run_skill, review, …) never mutate by themselves — real
 // writes arrive via child evidence merge. Writer-capable tools do mutate,
-// except for bash commands that the host can prove are inspection or
+// except for shell commands that the host can prove are inspection or
 // verification commands.
 func ToolCallMutates(toolName string, args json.RawMessage, readOnly bool) bool {
 	if readOnly {
@@ -1472,14 +1472,14 @@ func ToolCallMutates(toolName string, args json.RawMessage, readOnly bool) bool 
 		return false
 	}
 	switch toolName {
-	case "ask", "todo_write", "complete_step", "bash_output", "wait":
+	case "ask", "todo_write", "complete_step", "shell_output", "wait":
 		return false
-	case "bash":
+	case "shell":
 		var fields map[string]json.RawMessage
 		if err := json.Unmarshal(args, &fields); err != nil {
 			return true
 		}
-		return bashMayMutate(stringField(fields, "command"))
+		return shellMayMutate(stringField(fields, "command"))
 	default:
 		return true
 	}
@@ -1492,43 +1492,43 @@ func ToolCallRequiresDeliveryCriteria(toolName string, args json.RawMessage, rea
 	if ToolCallMutates(toolName, args, readOnly) {
 		return true
 	}
-	if toolName != "bash" {
+	if toolName != "shell" {
 		return false
 	}
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(args, &fields); err != nil {
 		return true
 	}
-	return bashCommandIsVerification(stringField(fields, "command"))
+	return shellCommandIsVerification(stringField(fields, "command"))
 }
 
-// BashToolCallMixesMutationAndVerification reports whether a bash call combines
+// ShellToolCallMixesMutationAndVerification reports whether a shell call combines
 // a host-recognized verifier with another segment the host cannot prove is
 // read-only. Delivery mode blocks this shape before execution. Besides avoiding
 // accidental workspace changes during a check, this keeps scratch-file setup
 // (for example, writing /tmp/check.js before node --check) from becoming the
 // latest opaque mutation and invalidating otherwise valid delivery evidence.
-func BashToolCallMixesMutationAndVerification(args json.RawMessage) bool {
+func ShellToolCallMixesMutationAndVerification(args json.RawMessage) bool {
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(args, &fields); err != nil {
 		return false
 	}
 	command := stringField(fields, "command")
-	return bashContainsVerificationSegment(command) && bashMayMutate(command)
+	return shellContainsVerificationSegment(command) && shellMayMutate(command)
 }
 
-// BashToolCallMasksVerificationExit reports the common `check; echo $?` shape.
+// ShellToolCallMasksVerificationExit reports the common `check; echo $?` shape.
 // The trailing reporter makes the shell call itself succeed even when the
 // verifier failed, so a successful tool receipt cannot prove the check passed.
 // It is separated from the broader mixed-command classifier so the agent can
 // give a precise recovery instruction instead of inviting repeated rewrites.
-func BashToolCallMasksVerificationExit(args json.RawMessage) bool {
+func ShellToolCallMasksVerificationExit(args json.RawMessage) bool {
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(args, &fields); err != nil {
 		return false
 	}
 	command := strings.TrimSpace(stringField(fields, "command"))
-	if command == "" || !bashContainsVerificationSegment(command) {
+	if command == "" || !shellContainsVerificationSegment(command) {
 		return false
 	}
 	segments, _, ok := shellparse.SplitTopLevel(command)
@@ -1537,9 +1537,9 @@ func BashToolCallMasksVerificationExit(args json.RawMessage) bool {
 	}
 	seenVerifier := false
 	for _, segment := range segments {
-		normalized, _ := shellsafe.NormalizeBashSafeRedirectsForMatch(segment)
+		normalized, _ := shellsafe.NormalizeShellSafeRedirectsForMatch(segment)
 		argv, malformed := shellparse.StaticFields(normalized)
-		if malformed == "" && bashSegmentIsVerification(argv) {
+		if malformed == "" && shellSegmentIsVerification(argv) {
 			seenVerifier = true
 			continue
 		}
@@ -1554,7 +1554,7 @@ func BashToolCallMasksVerificationExit(args json.RawMessage) bool {
 	return false
 }
 
-// BashToolCallUsesOpaqueInlineInterpreter reports whether a bash call executes
+// ShellToolCallUsesOpaqueInlineInterpreter reports whether a shell call executes
 // source supplied directly on an interpreter's command line. Delivery mode
 // cannot prove whether snippets such as node -e or python -c only inspect state
 // or also write files. Letting them run and then treating them as opaque
@@ -1562,7 +1562,7 @@ func BashToolCallMasksVerificationExit(args json.RawMessage) bool {
 // treating them as read-only would create a delivery bypass. The agent blocks
 // this shape before execution and directs callers to auditable file tools,
 // script files, or conventional verifier commands instead.
-func BashToolCallUsesOpaqueInlineInterpreter(args json.RawMessage) bool {
+func ShellToolCallUsesOpaqueInlineInterpreter(args json.RawMessage) bool {
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(args, &fields); err != nil {
 		return false
@@ -1576,7 +1576,7 @@ func BashToolCallUsesOpaqueInlineInterpreter(args json.RawMessage) bool {
 		return false
 	}
 	for _, segment := range segments {
-		normalized, _ := shellsafe.NormalizeBashSafeRedirectsForMatch(segment)
+		normalized, _ := shellsafe.NormalizeShellSafeRedirectsForMatch(segment)
 		argv, malformed := shellparse.StaticFields(normalized)
 		if malformed != "" || len(argv) == 0 {
 			continue
@@ -1605,7 +1605,7 @@ func BashToolCallUsesOpaqueInlineInterpreter(args json.RawMessage) bool {
 	return false
 }
 
-func bashContainsVerificationSegment(command string) bool {
+func shellContainsVerificationSegment(command string) bool {
 	command = strings.TrimSpace(command)
 	if command == "" {
 		return false
@@ -1615,16 +1615,16 @@ func bashContainsVerificationSegment(command string) bool {
 		return false
 	}
 	for _, segment := range segments {
-		normalized, _ := shellsafe.NormalizeBashSafeRedirectsForMatch(segment)
+		normalized, _ := shellsafe.NormalizeShellSafeRedirectsForMatch(segment)
 		fields, malformed := shellparse.StaticFields(normalized)
-		if malformed == "" && bashSegmentIsVerification(fields) {
+		if malformed == "" && shellSegmentIsVerification(fields) {
 			return true
 		}
 	}
 	return false
 }
 
-func bashMayMutate(command string) bool {
+func shellMayMutate(command string) bool {
 	command = strings.TrimSpace(command)
 	if command == "" {
 		return true
@@ -1634,7 +1634,7 @@ func bashMayMutate(command string) bool {
 		return true
 	}
 	for _, segment := range segments {
-		normalized, safeRedirects := shellsafe.NormalizeBashSafeRedirectsForMatch(segment)
+		normalized, safeRedirects := shellsafe.NormalizeShellSafeRedirectsForMatch(segment)
 		if !safeRedirects || shellsafe.ContainsShellSyntax(normalized) {
 			return true
 		}
@@ -1642,18 +1642,18 @@ func bashMayMutate(command string) bool {
 		if malformed != "" || len(fields) == 0 {
 			return true
 		}
-		if bashSegmentIsVerification(fields) {
+		if shellSegmentIsVerification(fields) {
 			continue
 		}
 		base, sub, workspaceNonMutating := shellsafe.CommandIsWorkspaceNonMutating(normalized)
-		if !workspaceNonMutating || bashReadOnlyCommandWrites(base, sub, fields) {
+		if !workspaceNonMutating || shellReadOnlyCommandWrites(base, sub, fields) {
 			return true
 		}
 	}
 	return false
 }
 
-func bashCommandIsVerification(command string) bool {
+func shellCommandIsVerification(command string) bool {
 	command = strings.TrimSpace(command)
 	if command == "" {
 		return false
@@ -1664,7 +1664,7 @@ func bashCommandIsVerification(command string) bool {
 	}
 	found := false
 	for _, segment := range segments {
-		normalized, safeRedirects := shellsafe.NormalizeBashSafeRedirectsForMatch(segment)
+		normalized, safeRedirects := shellsafe.NormalizeShellSafeRedirectsForMatch(segment)
 		if !safeRedirects {
 			return false
 		}
@@ -1672,7 +1672,7 @@ func bashCommandIsVerification(command string) bool {
 		if malformed != "" || len(fields) == 0 {
 			return false
 		}
-		if bashSegmentIsVerification(fields) {
+		if shellSegmentIsVerification(fields) {
 			found = true
 			continue
 		}
@@ -1688,7 +1688,7 @@ func bashCommandIsVerification(command string) bool {
 // final-readiness gate on this single classifier so a sign-off cannot claim a
 // command that the final gate will immediately reject.
 func IsDeliveryVerificationCommand(command string) bool {
-	return bashCommandIsVerification(command)
+	return shellCommandIsVerification(command)
 }
 
 type verificationCommandRecommendation struct {
@@ -1699,7 +1699,7 @@ type verificationCommandRecommendation struct {
 // verificationCommandRecommendations is the single source for the concrete
 // model-readable examples and the family labels used to diagnose test failures.
 // It is intentionally a safe recommended subset rather than an exhaustive
-// rendering of bashSegmentIsVerification: accepted commands that may install
+// rendering of shellSegmentIsVerification: accepted commands that may install
 // dependencies or create workspace outputs should not be suggested as the
 // first recovery action.
 func verificationCommandRecommendations() []verificationCommandRecommendation {
@@ -1740,7 +1740,7 @@ func VerificationCommandSummary() string {
 		"(e.g. tail -n +1 file | node --check -) is accepted."
 }
 
-func bashSegmentIsVerification(fields []string) bool {
+func shellSegmentIsVerification(fields []string) bool {
 	if len(fields) == 0 {
 		return false
 	}
@@ -1987,7 +1987,7 @@ func nodeTestFlagWritesFile(arg string) bool {
 	}
 }
 
-func bashReadOnlyCommandWrites(base, sub string, fields []string) bool {
+func shellReadOnlyCommandWrites(base, sub string, fields []string) bool {
 	args := fields[1:]
 	if sub != "" && len(args) > 0 {
 		args = args[1:]
@@ -2131,7 +2131,7 @@ func completeStepVerificationCommands(args json.RawMessage) []string {
 	return out
 }
 
-// commandShowsContentForPath reports whether a bash command demonstrably
+// commandShowsContentForPath reports whether a shell command demonstrably
 // printed the content of the (normalized, slash-lowered) claimed path: a
 // content-printing program — cat/head/tail/diff/cmp or git diff/git show —
 // whose statically parsed argv names the path exactly or by trailing path
@@ -2142,7 +2142,7 @@ func completeStepVerificationCommands(args json.RawMessage) []string {
 // patch body (--stat, --name-only, -q, …) are rejected too. Matching is
 // per-argument and exact, so reading path.bak never satisfies path.
 func commandShowsContentForPath(command, needle string) bool {
-	file, err := shellparse.ParseBash(command)
+	file, err := shellparse.ParseShell(command)
 	if err != nil || shellparse.HasHereDoc(file) || len(file.Stmts) != 1 {
 		return false
 	}
@@ -2266,7 +2266,7 @@ func commandReviewsChanges(command string) bool {
 		return false
 	}
 	for _, segment := range segments {
-		normalized, safe := shellsafe.NormalizeBashSafeRedirectsForMatch(segment)
+		normalized, safe := shellsafe.NormalizeShellSafeRedirectsForMatch(segment)
 		if !safe {
 			continue
 		}

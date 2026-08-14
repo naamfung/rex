@@ -6402,7 +6402,7 @@ func historyToolSubject(name, args string) string {
 	a := parseHistoryToolArgs(args)
 	var subject string
 	switch name {
-	case "bash":
+	case "shell":
 		subject = historyArgString(a, "command")
 	case "grep", "glob":
 		subject = firstNonEmpty(historyArgString(a, "pattern"), historyArgString(a, "path"))
@@ -6471,7 +6471,7 @@ func historyToolSummary(name, args, output string) string {
 		return fmt.Sprintf("%d entries", historyNonEmptyLineCount(output))
 	case "web_fetch":
 		return clipSingleLine(strings.SplitN(output, "\n", 2)[0], 80)
-	case "bash":
+	case "shell":
 		if strings.TrimSpace(output) == "" {
 			return "no output"
 		}
@@ -6969,7 +6969,7 @@ func (a *App) balanceDisplayCurrency() string {
 	return a.desktopEffectivePricingCurrency(cfg)
 }
 
-// JobView is one running background job (bash/task started with
+// JobView is one running background job (shell/task started with
 // run_in_background) for the status-bar indicator.
 type JobView struct {
 	ID        string `json:"id"`

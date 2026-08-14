@@ -18,7 +18,7 @@ func TestRunOutputTextPrintsOnlyFinalMessage(t *testing.T) {
 	var out bytes.Buffer
 	sink := newRunOutputSink(&out, runOutputText)
 	sink.Emit(event.Event{Kind: event.Text, Text: "streamed "})
-	sink.Emit(event.Event{Kind: event.ToolResult, Tool: event.Tool{Name: "bash", Output: "noise"}})
+	sink.Emit(event.Event{Kind: event.ToolResult, Tool: event.Tool{Name: "shell", Output: "noise"}})
 	sink.Emit(event.Event{Kind: event.Message, Text: "final answer"})
 	if err := sink.Finalize("session", time.Now(), nil); err != nil {
 		t.Fatal(err)

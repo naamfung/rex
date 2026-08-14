@@ -18,7 +18,7 @@ func TestHookMachineListRedactsCommandsAndEnablesProjectHooks(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(projectSettings), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(projectSettings, []byte(`{"hooks":{"PreToolUse":[{"match":"bash","command":"printf PRIVATE_COMMAND"}]}}`), 0o644); err != nil {
+	if err := os.WriteFile(projectSettings, []byte(`{"hooks":{"PreToolUse":[{"match":"shell","command":"printf PRIVATE_COMMAND"}]}}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	globalSettings := filepath.Join(home, ".rex", "settings.json")
@@ -59,7 +59,7 @@ func TestHookMachineListReportsExecutability(t *testing.T) {
 		t.Fatal(err)
 	}
 	body := `{"hooks":{` +
-		`"PreToolUse":[{"match":"bash","command":""},{"match":"[","command":"PRIVATE_INVALID_MATCHER"}],` +
+		`"PreToolUse":[{"match":"shell","command":""},{"match":"[","command":"PRIVATE_INVALID_MATCHER"}],` +
 		`"Stop":[{"match":"[","command":"PRIVATE_NON_TOOL"}],` +
 		`"UnknownEvent":[{"command":"PRIVATE_UNKNOWN_EVENT"}]` +
 		`}}`
@@ -80,7 +80,7 @@ func TestHookMachineListReportsExecutability(t *testing.T) {
 		statuses[item.Event+"|"+item.Match] = item.Status
 	}
 	want := map[string]string{
-		"PreToolUse|bash": "invalid",
+		"PreToolUse|shell": "invalid",
 		"PreToolUse|[":    "invalid",
 		"Stop|[":          "active",
 		"UnknownEvent|*":  "invalid",

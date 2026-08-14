@@ -109,7 +109,7 @@ func TestUpdateSinkMapsEvents(t *testing.T) {
 		ID: "call-1", Name: "read_file", Output: "package main",
 	}})
 	sink.Emit(event.Event{Kind: event.ToolResult, Tool: event.Tool{
-		ID: "call-2", Name: "bash", Err: "permission denied",
+		ID: "call-2", Name: "shell", Err: "permission denied",
 	}})
 
 	if got := len(fn.notifs); got != 5 {
@@ -262,7 +262,7 @@ func TestUpdateSinkApprovalAllowAlways(t *testing.T) {
 	got := make(chan approveCall, 1)
 	sink.bindApprove(func(id string, allow, session, persist bool) { got <- approveCall{id, allow, session, persist} })
 
-	sink.Emit(event.Event{Kind: event.ApprovalRequest, Approval: event.Approval{ID: "9", Tool: "bash", Subject: "rm -rf /"}})
+	sink.Emit(event.Event{Kind: event.ApprovalRequest, Approval: event.Approval{ID: "9", Tool: "shell", Subject: "rm -rf /"}})
 
 	select {
 	case c := <-got:
@@ -324,7 +324,7 @@ func TestUpdateSinkPermissionCarriesStructuredContext(t *testing.T) {
 	}
 }
 
-func TestUpdateSinkApprovalBashPrefix(t *testing.T) {
+func TestUpdateSinkApprovalShellPrefix(t *testing.T) {
 	fn := &fakeNotifier{onReq: func(_ string, params any) (json.RawMessage, error) {
 		raw, _ := json.Marshal(params)
 		var p PermissionRequestParams
@@ -362,7 +362,7 @@ func TestUpdateSinkApprovalBashPrefix(t *testing.T) {
 	got := make(chan approveCall, 1)
 	sink.bindApprove(func(id string, allow, session, persist bool) { got <- approveCall{id, allow, session, persist} })
 
-	sink.Emit(event.Event{Kind: event.ApprovalRequest, Approval: event.Approval{ID: "10", Tool: "bash", Subject: "go test ./..."}})
+	sink.Emit(event.Event{Kind: event.ApprovalRequest, Approval: event.Approval{ID: "10", Tool: "shell", Subject: "go test ./..."}})
 
 	select {
 	case c := <-got:
@@ -375,7 +375,7 @@ func TestUpdateSinkApprovalBashPrefix(t *testing.T) {
 	}
 }
 
-func TestPermissionMetaOnlyTrustsForegroundStaticBash(t *testing.T) {
+func TestPermissionMetaOnlyTrustsForegroundStaticShell(t *testing.T) {
 	cwd := t.TempDir()
 	sink := newUpdateSink(&fakeNotifier{}, "sess-static-command")
 	sink.bindCwd(cwd)
@@ -397,7 +397,7 @@ func TestPermissionMetaOnlyTrustsForegroundStaticBash(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			meta := sink.permissionMeta(event.Approval{
-				ID: "command", Tool: "bash", Subject: "command", RawInput: json.RawMessage(tc.rawInput),
+				ID: "command", Tool: "shell", Subject: "command", RawInput: json.RawMessage(tc.rawInput),
 			})
 			rex, ok := meta["rex.io"].(map[string]any)
 			if !ok {
@@ -609,7 +609,7 @@ func TestUpdateSinkApprovalUsesTurnContext(t *testing.T) {
 	got := make(chan approveCall, 1)
 	sink.bindApprove(func(id string, allow, session, persist bool) { got <- approveCall{id, allow, session, persist} })
 
-	sink.Emit(event.Event{Kind: event.ApprovalRequest, Approval: event.Approval{ID: "7", Tool: "bash"}})
+	sink.Emit(event.Event{Kind: event.ApprovalRequest, Approval: event.Approval{ID: "7", Tool: "shell"}})
 	select {
 	case <-reqStarted:
 	case <-time.After(2 * time.Second):
@@ -639,15 +639,15 @@ func TestApprovalOptionsFreshDynamicToolOnlyAllowOnceOrReject(t *testing.T) {
 	}
 }
 
-func TestDynamicBashApprovalOptionsUseExactSessionLiteral(t *testing.T) {
+func TestDynamicShellApprovalOptionsUseExactSessionLiteral(t *testing.T) {
 	const command = "git status $(touch /tmp/rex-dynamic-approval)"
-	options := approvalOptions("bash", command, false)
+	options := approvalOptions("shell", command, false)
 	if len(options) != 3 || options[1].Kind != OptAllowAlways {
-		t.Fatalf("dynamic Bash options = %+v, want ordinary options with session grant", options)
+		t.Fatalf("dynamic Shell options = %+v, want ordinary options with session grant", options)
 	}
-	want := "Bash=" + command
+	want := "Shell=" + command
 	if !strings.Contains(options[1].Name, want) {
-		t.Fatalf("dynamic Bash session option = %q, want exact rule %q", options[1].Name, want)
+		t.Fatalf("dynamic Shell session option = %q, want exact rule %q", options[1].Name, want)
 	}
 }
 

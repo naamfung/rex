@@ -13,7 +13,7 @@ func TestHookRuntimeIssueIsActionableAndScoped(t *testing.T) {
 		Scope:  hook.ScopePlugin,
 		Source: `C:\Users\Test\AppData\Roaming\rex\plugins\superpowers\.codex-plugin\plugin.json`,
 	}
-	issue, ok := hookRuntimeIssue(entry, errors.New("hook requires a POSIX shell on Windows, but no usable Git Bash was found"), func(string) string {
+	issue, ok := hookRuntimeIssue(entry, errors.New("hook requires a POSIX shell on Windows, but no usable Git Shell was found"), func(string) string {
 		return "<rex-home>/plugins/superpowers/.codex-plugin/plugin.json"
 	})
 	if !ok {

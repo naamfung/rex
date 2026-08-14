@@ -92,7 +92,7 @@ func TestRegistryPortableAliasesDoNotChangeProviderSchemas(t *testing.T) {
 // insertion order — intact.
 func TestRegistryRemovePrefix(t *testing.T) {
 	r := NewRegistry()
-	r.Add(stubTool{name: "bash"})
+	r.Add(stubTool{name: "shell"})
 	r.Add(stubTool{name: "mcp__fs__read"})
 	r.Add(stubTool{name: "mcp__fs__write"})
 	r.Add(stubTool{name: "mcp__stripe__charge"})
@@ -109,7 +109,7 @@ func TestRegistryRemovePrefix(t *testing.T) {
 	if _, ok := r.Get("mcp__stripe__charge"); !ok {
 		t.Errorf("another server's tool should survive")
 	}
-	want := []string{"bash", "mcp__stripe__charge"}
+	want := []string{"shell", "mcp__stripe__charge"}
 	got := r.Names()
 	if len(got) != len(want) {
 		t.Fatalf("names = %v, want %v", got, want)
@@ -128,7 +128,7 @@ func TestRegistryRemovePrefix(t *testing.T) {
 
 func TestRegistrySuspendPrefixBlocksLateAddsUntilResume(t *testing.T) {
 	r := NewRegistry()
-	r.Add(stubTool{name: "bash"})
+	r.Add(stubTool{name: "shell"})
 	r.Add(stubTool{name: "mcp__fs__connect"})
 
 	if got := r.SuspendPrefix("mcp__fs__"); got != 1 {
@@ -138,7 +138,7 @@ func TestRegistrySuspendPrefixBlocksLateAddsUntilResume(t *testing.T) {
 	if _, ok := r.Get("mcp__fs__read"); ok {
 		t.Fatalf("suspended prefix accepted a late tool add; names=%v", r.Names())
 	}
-	if _, ok := r.Get("bash"); !ok {
+	if _, ok := r.Get("shell"); !ok {
 		t.Fatal("suspending an MCP prefix removed unrelated tools")
 	}
 
@@ -157,7 +157,7 @@ func TestRegistrySuspendPrefixBlocksLateAddsUntilResume(t *testing.T) {
 func TestRegistrySchemasSorted(t *testing.T) {
 	r := NewRegistry()
 	// Add deliberately out of alphabetical order.
-	insertion := []string{"write", "bash", "read", "apply_patch"}
+	insertion := []string{"write", "shell", "read", "apply_patch"}
 	for _, n := range insertion {
 		r.Add(stubTool{name: n})
 	}
@@ -166,7 +166,7 @@ func TestRegistrySchemasSorted(t *testing.T) {
 	for _, s := range r.Schemas() {
 		got = append(got, s.Name)
 	}
-	want := []string{"apply_patch", "bash", "read", "write"}
+	want := []string{"apply_patch", "shell", "read", "write"}
 	if len(got) != len(want) {
 		t.Fatalf("Schemas() names = %v, want %v", got, want)
 	}

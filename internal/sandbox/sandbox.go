@@ -1,14 +1,14 @@
 // Package sandbox wraps a shell command in an OS-level jail so the model's
-// `bash` calls are confined: it may read almost freely but write only inside
+// `shell` calls are confined: it may read almost freely but write only inside
 // the writable roots (workspace, configured extras, plus temp and toolchain
 // caches), with optional forbid-read roots, and reach the network only when
 // allowed. This is the *enforcement* layer beneath the permission rules
 // (*policy*): a permitted command still cannot escape the box.
 //
 // macOS uses Seatbelt via sandbox-exec and Linux uses bubblewrap when available.
-// Windows does not currently provide an OS-level bash sandbox and resolves the
+// Windows does not currently provide an OS-level shell sandbox and resolves the
 // product setting to off. When enforce is requested but no OS sandbox backend
-// is available, the bash tool fails closed instead of running the command
+// is available, the shell tool fails closed instead of running the command
 // unwrapped.
 // Confining the in-process file-writer built-ins is handled separately, in
 // package tool/builtin.
@@ -50,10 +50,10 @@ type Spec struct {
 	// downloads) need it, so it defaults on at the config layer.
 	Network bool
 	// MinimalWrites omits the broad build-tool cache write allowances used by
-	// the bash sandbox. MCP profiles set it and explicitly provide only their
+	// the shell sandbox. MCP profiles set it and explicitly provide only their
 	// private state/temp directories (plus approved writer roots).
 	MinimalWrites bool
-	// Shell is the interpreter the bash tool runs under. A zero value (empty
+	// Shell is the interpreter the shell tool runs under. A zero value (empty
 	// Path) means the tool resolves one itself; the composition root sets it from
 	// [tools.shell] so the configured choice rides along with the spec.
 	Shell Shell
@@ -62,10 +62,10 @@ type Spec struct {
 // Enforce reports whether the spec asks for confinement.
 func (s Spec) Enforce() bool { return s.Mode == "enforce" }
 
-// UnavailableMessage explains why an enforced bash sandbox cannot run and gives
+// UnavailableMessage explains why an enforced shell sandbox cannot run and gives
 // the platform-specific remediation.
 func UnavailableMessage() string {
-	return "bash sandbox requested but unavailable on this host; refusing to run unconfined. " + UnavailableRemediation()
+	return "shell sandbox requested but unavailable on this host; refusing to run unconfined. " + UnavailableRemediation()
 }
 
 // UnavailableRemediation is split out so status surfaces can append the same
@@ -73,13 +73,13 @@ func UnavailableMessage() string {
 func UnavailableRemediation() string {
 	switch runtime.GOOS {
 	case "linux":
-		return "Install bubblewrap (`bwrap`) or set [sandbox] bash = \"off\" in config.toml / Settings -> Sandbox to restore pre-1.16 unconfined shell execution."
+		return "Install bubblewrap (`bwrap`) or set [sandbox] shell = \"off\" in config.toml / Settings -> Sandbox to restore pre-1.16 unconfined shell execution."
 	case "darwin":
-		return "Ensure `sandbox-exec` is available on PATH or set [sandbox] bash = \"off\" in config.toml / Settings -> Sandbox to restore pre-1.16 unconfined shell execution."
+		return "Ensure `sandbox-exec` is available on PATH or set [sandbox] shell = \"off\" in config.toml / Settings -> Sandbox to restore pre-1.16 unconfined shell execution."
 	case "windows":
-		return "Windows does not currently provide a Rex OS-level Bash sandbox; the effective setting is fixed to \"off\" and shell commands run unconfined."
+		return "Windows does not currently provide a Rex OS-level Shell sandbox; the effective setting is fixed to \"off\" and shell commands run unconfined."
 	default:
-		return "Set [sandbox] bash = \"off\" in config.toml / Settings -> Sandbox to run shell commands unconfined on this platform."
+		return "Set [sandbox] shell = \"off\" in config.toml / Settings -> Sandbox to run shell commands unconfined on this platform."
 	}
 }
 

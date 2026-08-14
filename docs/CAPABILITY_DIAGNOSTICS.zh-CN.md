@@ -33,7 +33,7 @@ automatic MCP 时才用 `--live`。
 
 其它既有 doctor 命令（行为不变）：
 
-```bash
+```shell
 rex doctor                  # 环境 / provider / 沙箱快照
 rex doctor session <id>     # 支持用会话包
 rex doctor redact-sessions  # 脱敏会话中的密钥
@@ -43,7 +43,7 @@ rex doctor redact-sessions  # 脱敏会话中的密钥
 
 ### 1. 「Skill / 命令找不到或内容不对」
 
-```bash
+```shell
 rex doctor capabilities --json | jq '.skills.entries, .commands.entries, .issues'
 ```
 
@@ -58,7 +58,7 @@ rex doctor capabilities --json | jq '.skills.entries, .commands.entries, .issues
 
 ### 2. 「项目 Hooks 不触发」
 
-```bash
+```shell
 rex doctor capabilities | sed -n '/Hooks/,/Plugins/p'
 ```
 
@@ -69,13 +69,13 @@ rex doctor capabilities | sed -n '/Hooks/,/Plugins/p'
 
 1. 先做静态检查（无副作用）：
 
-   ```bash
+   ```shell
    rex doctor capabilities --json | jq '.mcp.servers, .issues[] | select(.subsystem=="mcp")'
    ```
 
 2. 仅在接受启动第三方服务器时：
 
-   ```bash
+   ```shell
    rex doctor capabilities --live --timeout 10s --json
    ```
 
@@ -104,7 +104,7 @@ rex doctor capabilities | sed -n '/Hooks/,/Plugins/p'
 
 该内置 Skill 是 **inline**（`runAs: inline`）。它会优先要求模型运行：
 
-```bash
+```shell
 rex doctor capabilities --json
 ```
 
@@ -114,7 +114,7 @@ rex doctor capabilities --json
 
 ## CLI 参考
 
-```bash
+```shell
 rex doctor capabilities [--root PATH] [--json] [--live] [--timeout 5s]
 ```
 
@@ -145,7 +145,7 @@ rex doctor capabilities [--root PATH] [--json] [--live] [--timeout 5s]
 
 示例：
 
-```bash
+```shell
 # 当前目录、人类可读
 rex doctor capabilities
 

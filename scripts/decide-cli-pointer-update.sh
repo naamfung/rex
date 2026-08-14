@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/usr/bin/env shell
 set -euo pipefail
 
 # Decide whether a validated CLI release manifest may and should replace one
@@ -10,7 +10,7 @@ if [ "$#" -ne 3 ]; then
 	exit 2
 fi
 
-script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+script_dir="$(cd -- "$(dirname -- "${SHELL_SOURCE[0]}")" && pwd)"
 compare="$script_dir/compare-cli-release-tags.sh"
 channel="$1"
 candidate_file="$2"
@@ -29,7 +29,7 @@ if [ ! -f "$candidate_file" ]; then
 fi
 
 candidate_tag="$(jq -er '.tag_name | strings' "$candidate_file")"
-bash "$compare" "$channel" "$candidate_tag" "" >/dev/null
+shell "$compare" "$channel" "$candidate_tag" "" >/dev/null
 if [ "$current_file" = "-" ]; then
 	echo update
 	exit 0
@@ -40,7 +40,7 @@ if [ ! -f "$current_file" ]; then
 fi
 
 current_tag="$(jq -er '.tag_name | strings' "$current_file")"
-decision="$(bash "$compare" "$channel" "$candidate_tag" "$current_tag")"
+decision="$(shell "$compare" "$channel" "$candidate_tag" "$current_tag")"
 if [ "$current_tag" != "$candidate_tag" ] && [ "$decision" = "skip" ]; then
 	echo skip
 elif cmp -s "$candidate_file" "$current_file"; then

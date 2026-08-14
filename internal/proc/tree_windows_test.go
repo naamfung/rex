@@ -26,8 +26,8 @@ func TestSameProcessIdentityUsesCreationTime(t *testing.T) {
 }
 
 func TestSameProcessIdentityFallsBackToExecutableName(t *testing.T) {
-	recorded := processRecord{pid: 123, exe: "Git-Bash.exe"}
-	current := processRecord{pid: 123, exe: "git-bash.exe"}
+	recorded := processRecord{pid: 123, exe: "Git-Shell.exe"}
+	current := processRecord{pid: 123, exe: "git-shell.exe"}
 	if !sameProcessIdentity(recorded, current) {
 		t.Fatal("same pid/exe should match when creation times are unavailable")
 	}

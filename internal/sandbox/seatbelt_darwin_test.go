@@ -169,12 +169,12 @@ func containsDarwinPath(paths []string, want string) bool {
 }
 
 func TestCommandUnwrappedWhenOff(t *testing.T) {
-	argv, wrapped := Command(Spec{Mode: "off"}, Shell{Kind: ShellBash, Path: "bash"}, "echo hi")
+	argv, wrapped := Command(Spec{Mode: "off"}, Shell{Kind: ShellShell, Path: "shell"}, "echo hi")
 	if wrapped {
 		t.Error("Mode=off should not wrap")
 	}
-	if len(argv) != 3 || argv[0] != "bash" || argv[1] != "-c" || argv[2] != "echo hi" {
-		t.Errorf("argv = %v, want [bash -c echo hi]", argv)
+	if len(argv) != 3 || argv[0] != "shell" || argv[1] != "-c" || argv[2] != "echo hi" {
+		t.Errorf("argv = %v, want [shell -c echo hi]", argv)
 	}
 }
 
@@ -227,7 +227,7 @@ func TestSandboxEnforcesWrites(t *testing.T) {
 
 	spec := Spec{Mode: "enforce", WriteRoots: []string{workRoot}, Network: true}
 	run := func(command string) error {
-		argv, wrapped := Command(spec, Shell{Kind: ShellBash, Path: "bash"}, command)
+		argv, wrapped := Command(spec, Shell{Kind: ShellShell, Path: "shell"}, command)
 		if !wrapped {
 			t.Fatalf("expected wrapping for command %q", command)
 		}
@@ -287,7 +287,7 @@ func TestGoBuildUnderSandbox(t *testing.T) {
 	write("main.go", "package main\nfunc main() { println(\"ok\") }\n")
 
 	spec := Spec{Mode: "enforce", WriteRoots: []string{work}, Network: true}
-	argv, _ := Command(spec, Shell{Kind: ShellBash, Path: "bash"}, "cd "+work+" && go build -o sbtest .")
+	argv, _ := Command(spec, Shell{Kind: ShellShell, Path: "shell"}, "cd "+work+" && go build -o sbtest .")
 	if out, err := exec.Command(argv[0], argv[1:]...).CombinedOutput(); err != nil {
 		t.Fatalf("go build under sandbox failed (profile too tight?): %v\n%s", err, out)
 	}

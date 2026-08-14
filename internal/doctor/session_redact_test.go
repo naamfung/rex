@@ -21,8 +21,8 @@ func TestRedactSessionsScrubsHistoricalSessionArtifacts(t *testing.T) {
 		store.SessionEventLog(sessionPath):                              `{"schema_version":1,"type":"replace","messages":[{"role":"tool","content":"DEEPSEEK_API_KEY=` + secret + `"}]}` + "\n",
 		store.SessionMeta(sessionPath):                                  `{"id":"abc","preview":"DEEPSEEK_API_KEY=` + secret + `"}` + "\n",
 		store.SessionGoalState(sessionPath):                             `{"goal":"rotate token ` + secret + `"}` + "\n",
-		filepath.Join(store.SessionJobsDir(sessionPath), "bash-1.log"):  "DEEPSEEK_API_KEY=" + secret + "\n",
-		filepath.Join(store.SessionJobsDir(sessionPath), "bash-1.json"): `{"label":"echo DEEPSEEK_API_KEY=` + secret + `"}` + "\n",
+		filepath.Join(store.SessionJobsDir(sessionPath), "shell-1.log"):  "DEEPSEEK_API_KEY=" + secret + "\n",
+		filepath.Join(store.SessionJobsDir(sessionPath), "shell-1.json"): `{"label":"echo DEEPSEEK_API_KEY=` + secret + `"}` + "\n",
 		store.SessionEventIndex(sessionPath):                            `{"schema_version":1}` + "\n",
 	}
 	for path, body := range files {
@@ -109,7 +109,7 @@ func TestRedactSessionsIsNoOpOnHealthyStore(t *testing.T) {
 	s.Add(provider.Message{Role: provider.RoleUser, Content: "inspect"})
 	s.Add(provider.Message{
 		Role:       provider.RoleTool,
-		Name:       "bash",
+		Name:       "shell",
 		ToolCallID: "call_1",
 		Content:    `export PASSWORD="hunter2-longer-secret-value"` + "\n",
 	})

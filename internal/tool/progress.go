@@ -3,7 +3,7 @@ package tool
 import "context"
 
 // ProgressFunc receives a chunk of a tool's combined output as it is produced, so
-// a long-running tool (bash) can stream progress to a frontend before it returns.
+// a long-running tool (shell) can stream progress to a frontend before it returns.
 type ProgressFunc func(chunk string)
 
 type progressKey struct{}

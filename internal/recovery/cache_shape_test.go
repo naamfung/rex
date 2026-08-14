@@ -19,7 +19,7 @@ func TestRecoveryWiringPreservesSuccessPathCacheShape(t *testing.T) {
 	reg := tool.NewRegistry()
 	reg.Add(&shapeProbeTool{name: "read_file", readOnly: true})
 	reg.Add(&shapeProbeTool{name: "write_file", readOnly: false})
-	reg.Add(&shapeProbeTool{name: "bash", readOnly: false})
+	reg.Add(&shapeProbeTool{name: "shell", readOnly: false})
 
 	sys := "You are a coding agent. Keep the stable system prompt byte-stable."
 	schemas := reg.Schemas()

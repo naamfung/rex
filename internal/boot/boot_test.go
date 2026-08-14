@@ -664,10 +664,10 @@ model = "x"
 	}
 }
 
-// TestBuildReviewSubagentSkillEnforcesReadOnlyBash pins the review builtin's
+// TestBuildReviewSubagentSkillEnforcesReadOnlyShell pins the review builtin's
 // read-only contract at the tool boundary: its sub-agent gets the plan-mode
-// safe bash wrapper, not the writer-capable foreground bash.
-func TestBuildReviewSubagentSkillEnforcesReadOnlyBash(t *testing.T) {
+// safe shell wrapper, not the writer-capable foreground shell.
+func TestBuildReviewSubagentSkillEnforcesReadOnlyShell(t *testing.T) {
 	isolateConfigHome(t)
 	dir := robustTempDir(t)
 	t.Chdir(dir)
@@ -702,27 +702,27 @@ model = "x"
 		t.Fatalf("provider requests = %d, want parent request plus skill subagent request", len(reqs))
 	}
 	parentReq, subReq := reqs[0], reqs[1]
-	for _, want := range []string{"task", "bash", "wait", "bash_output", "kill_shell"} {
+	for _, want := range []string{"task", "shell", "wait", "shell_output", "kill_shell"} {
 		if !requestHasTool(parentReq, want) {
 			t.Fatalf("parent request missing %q; tools=%v", want, toolSchemaNames(parentReq.Tools))
 		}
 	}
-	if !requestToolSchemaContains(parentReq, "bash", "run_in_background") {
-		t.Fatalf("parent bash schema should include run_in_background")
+	if !requestToolSchemaContains(parentReq, "shell", "run_in_background") {
+		t.Fatalf("parent shell schema should include run_in_background")
 	}
-	for _, hidden := range []string{"task", "run_skill", "read_only_skill", "read_skill", "install_skill", "install_source", "explore", "research", "review", "security_review", "wait", "bash_output", "kill_shell"} {
+	for _, hidden := range []string{"task", "run_skill", "read_only_skill", "read_skill", "install_skill", "install_source", "explore", "research", "review", "security_review", "wait", "shell_output", "kill_shell"} {
 		if requestHasTool(subReq, hidden) {
 			t.Fatalf("skill subagent request should hide %q; tools=%v", hidden, toolSchemaNames(subReq.Tools))
 		}
 	}
-	if !requestHasTool(subReq, "bash") {
-		t.Fatalf("skill subagent request should keep bash; tools=%v", toolSchemaNames(subReq.Tools))
+	if !requestHasTool(subReq, "shell") {
+		t.Fatalf("skill subagent request should keep shell; tools=%v", toolSchemaNames(subReq.Tools))
 	}
-	if requestToolSchemaContains(subReq, "bash", "run_in_background") {
-		t.Fatalf("skill subagent bash schema should not include run_in_background")
+	if requestToolSchemaContains(subReq, "shell", "run_in_background") {
+		t.Fatalf("skill subagent shell schema should not include run_in_background")
 	}
-	if !requestToolDescriptionContains(subReq, "bash", "Only permission-classified read-only commands are allowed") {
-		t.Fatalf("review subagent bash must advertise its permission-layer read-only policy; got %q", requestToolDescription(subReq, "bash"))
+	if !requestToolDescriptionContains(subReq, "shell", "Only permission-classified read-only commands are allowed") {
+		t.Fatalf("review subagent shell must advertise its permission-layer read-only policy; got %q", requestToolDescription(subReq, "shell"))
 	}
 }
 
@@ -741,8 +741,8 @@ func requestToolDescriptionContains(req provider.Request, name, want string) boo
 
 // TestBuildRunSkillSubagentRegistryHonorsReadOnlyFlag proves the registry split
 // for user-defined subagent skills: a plain skill keeps writer tools and the
-// foreground-only bash, while a `read-only: true` skill is stripped to research
-// tools plus the permission-classified read-only bash wrapper.
+// foreground-only shell, while a `read-only: true` skill is stripped to research
+// tools plus the permission-classified read-only shell wrapper.
 func TestBuildRunSkillSubagentRegistryHonorsReadOnlyFlag(t *testing.T) {
 	isolateConfigHome(t)
 	dir := robustTempDir(t)
@@ -773,9 +773,9 @@ kind = "boot-token-profile-test"
 model = "x"
 `)
 	writeFile(t, dir, ".rex/skills/wskill.md",
-		"---\ndescription: writer skill\nrunAs: subagent\nallowed-tools: bash, read_file, write_file\n---\nwriter body")
+		"---\ndescription: writer skill\nrunAs: subagent\nallowed-tools: shell, read_file, write_file\n---\nwriter body")
 	writeFile(t, dir, ".rex/skills/roskill.md",
-		"---\ndescription: read-only skill\nrunAs: subagent\nallowed-tools: bash, read_file, write_file\nread-only: true\n---\nread-only body")
+		"---\ndescription: read-only skill\nrunAs: subagent\nallowed-tools: shell, read_file, write_file\nread-only: true\n---\nread-only body")
 
 	ctrl, err := Build(context.Background(), Options{Sink: event.Discard})
 	if err != nil {
@@ -794,11 +794,11 @@ model = "x"
 	if !requestHasTool(writerReq, "write_file") {
 		t.Fatalf("writer skill subagent should keep write_file; tools=%v", toolSchemaNames(writerReq.Tools))
 	}
-	if !requestToolDescriptionContains(writerReq, "bash", "Background execution is unavailable inside subagents") {
-		t.Fatalf("writer skill subagent bash should be the foreground-only wrapper; got %q", requestToolDescription(writerReq, "bash"))
+	if !requestToolDescriptionContains(writerReq, "shell", "Background execution is unavailable inside subagents") {
+		t.Fatalf("writer skill subagent shell should be the foreground-only wrapper; got %q", requestToolDescription(writerReq, "shell"))
 	}
-	if requestToolDescriptionContains(writerReq, "bash", "Only permission-classified read-only commands are allowed") {
-		t.Fatalf("writer skill subagent bash must not be the read-only wrapper; got %q", requestToolDescription(writerReq, "bash"))
+	if requestToolDescriptionContains(writerReq, "shell", "Only permission-classified read-only commands are allowed") {
+		t.Fatalf("writer skill subagent shell must not be the read-only wrapper; got %q", requestToolDescription(writerReq, "shell"))
 	}
 
 	if requestHasTool(roReq, "write_file") {
@@ -807,8 +807,8 @@ model = "x"
 	if !requestHasTool(roReq, "read_file") {
 		t.Fatalf("read-only skill subagent should keep read_file; tools=%v", toolSchemaNames(roReq.Tools))
 	}
-	if !requestToolDescriptionContains(roReq, "bash", "Only permission-classified read-only commands are allowed") {
-		t.Fatalf("read-only skill subagent bash must be the permission-layer wrapper; got %q", requestToolDescription(roReq, "bash"))
+	if !requestToolDescriptionContains(roReq, "shell", "Only permission-classified read-only commands are allowed") {
+		t.Fatalf("read-only skill subagent shell must be the permission-layer wrapper; got %q", requestToolDescription(roReq, "shell"))
 	}
 }
 
@@ -2107,7 +2107,7 @@ model = "x"
 				readOnly[e.Name] = e.ReadOnly
 			}
 			for name, want := range map[string]bool{
-				"bash":                false,
+				"shell":                false,
 				"read_file":           true,
 				"connect_tool_source": tc.tokenMode == TokenModeEconomy,
 			} {
@@ -2180,8 +2180,8 @@ func contractEntryNames(entries []tool.ContractEntry) []string {
 func defaultFullBootToolNames() []string {
 	return []string{
 		"ask",
-		"bash",
-		"bash_output",
+		"shell",
+		"shell_output",
 		"code_index",
 		"complete_step",
 		"delete_range",
@@ -2230,8 +2230,8 @@ func defaultFullBootToolNames() []string {
 func economyBootToolNames() []string {
 	return []string{
 		"ask",
-		"bash",
-		"bash_output",
+		"shell",
+		"shell_output",
 		"connect_tool_source",
 		"edit_file",
 		"kill_shell",
@@ -2281,8 +2281,8 @@ command = "rex-missing-mockmcp"
 	req := reqs[0]
 	wantTools := []string{
 		"ask",
-		"bash",
-		"bash_output",
+		"shell",
+		"shell_output",
 		"connect_tool_source",
 		"edit_file",
 		"kill_shell",
@@ -2293,7 +2293,7 @@ command = "rex-missing-mockmcp"
 	if got := toolSchemaNames(req.Tools); !reflect.DeepEqual(got, wantTools) {
 		t.Fatalf("economy first request tool order changed\ngot  %v\nwant %v", got, wantTools)
 	}
-	for _, want := range []string{"connect_tool_source", "read_file", "edit_file", "write_file", "bash", "ask"} {
+	for _, want := range []string{"connect_tool_source", "read_file", "edit_file", "write_file", "shell", "ask"} {
 		if !requestHasTool(req, want) {
 			t.Fatalf("economy first request missing tool %q; tools=%v", want, toolSchemaNames(req.Tools))
 		}
@@ -2639,11 +2639,11 @@ model = "x"
 		t.Fatalf("read_only_task source should not expose writer-capable task; tools=%v", toolSchemaNames(reqs[1].Tools))
 	}
 	subReq := reqs[2]
-	if !requestHasTool(subReq, "bash") || !requestHasTool(subReq, "read_file") {
+	if !requestHasTool(subReq, "shell") || !requestHasTool(subReq, "read_file") {
 		t.Fatalf("read_only_task child request should keep read-only research tools; tools=%v", toolSchemaNames(subReq.Tools))
 	}
-	if requestToolSchemaContains(subReq, "bash", "run_in_background") {
-		t.Fatalf("read_only_task child bash schema should not advertise run_in_background")
+	if requestToolSchemaContains(subReq, "shell", "run_in_background") {
+		t.Fatalf("read_only_task child shell schema should not advertise run_in_background")
 	}
 	for _, forbidden := range []string{
 		"connect_tool_source", "task", "parallel_tasks", "fleet",
@@ -2692,7 +2692,7 @@ model = "x"
 	writeFile(t, dir, ".rex/skills/readonlydig/SKILL.md", `---
 description: read-only dig
 runAs: subagent
-allowed-tools: read_file, bash, write_file, connect_tool_source, read_only_skill
+allowed-tools: read_file, shell, write_file, connect_tool_source, read_only_skill
 ---
 READ ONLY SKILL BODY`)
 
@@ -2721,11 +2721,11 @@ READ ONLY SKILL BODY`)
 	if !strings.Contains(systemMessage(subReq.Messages), "READ ONLY SKILL BODY") {
 		t.Fatalf("read_only_skill child should use the skill body as system prompt:\n%s", systemMessage(subReq.Messages))
 	}
-	if !requestHasTool(subReq, "bash") || !requestHasTool(subReq, "read_file") {
+	if !requestHasTool(subReq, "shell") || !requestHasTool(subReq, "read_file") {
 		t.Fatalf("read_only_skill child request should keep read-only research tools; tools=%v", toolSchemaNames(subReq.Tools))
 	}
-	if requestToolSchemaContains(subReq, "bash", "run_in_background") {
-		t.Fatalf("read_only_skill child bash schema should not advertise run_in_background")
+	if requestToolSchemaContains(subReq, "shell", "run_in_background") {
+		t.Fatalf("read_only_skill child shell schema should not advertise run_in_background")
 	}
 	for _, forbidden := range []string{
 		"connect_tool_source", "task", "read_only_task", "parallel_tasks", "fleet",
@@ -3062,7 +3062,7 @@ default_model = "test-model"
 
 [agent]
 system_prompt = "BASE"
-plan_mode_read_only_commands = ["bash", "gh issue view"]
+plan_mode_read_only_commands = ["shell", "gh issue view"]
 
 [[providers]]
 name = "test-model"
@@ -3208,7 +3208,7 @@ func TestAddBuiltinsWithWorkspaceRootKeepsSessionTools(t *testing.T) {
 	for _, name := range []string{
 		"todo_write",
 		"complete_step",
-		"bash_output",
+		"shell_output",
 		"kill_shell",
 		"wait",
 		"move_file",
@@ -3553,14 +3553,14 @@ func TestRememberPermissionRuleUsesWorkspaceRoot(t *testing.T) {
 	t.Chdir(cwd)
 	writeFile(t, cwd, "rex.toml", `
 [permissions]
-allow = ["Bash(cwd*)"]
+allow = ["Shell(cwd*)"]
 `)
 	writeFile(t, workspace, "rex.toml", `
 [permissions]
-allow = ["Bash(workspace*)"]
+allow = ["Shell(workspace*)"]
 `)
 
-	const rule = "Bash(go test ./...)"
+	const rule = "Shell(go test ./...)"
 	rememberPermissionRule(workspace, rule)
 
 	cwdCfg := config.LoadForEdit(filepath.Join(cwd, "rex.toml"))
@@ -3579,9 +3579,9 @@ func TestRememberPermissionRulePreservesPermissionPolicyAndComments(t *testing.T
 [permissions]
 # Keep this rationale with the policy.
 mode = "deny"
-allow = ["Bash(existing)"] # Keep this allow rationale.
+allow = ["Shell(existing)"] # Keep this allow rationale.
 ask = ["Edit(*.env)"]
-deny = ["Bash(rm:*)"]
+deny = ["Shell(rm:*)"]
 future_policy = "keep"
 
 [desktop]
@@ -3602,10 +3602,10 @@ legacy_preference = "keep"
 	if !reflect.DeepEqual(got.Permissions.Ask, []string{"Edit(*.env)"}) {
 		t.Errorf("permissions.ask = %v, want existing ask policy", got.Permissions.Ask)
 	}
-	if !reflect.DeepEqual(got.Permissions.Deny, []string{"Bash(rm:*)"}) {
+	if !reflect.DeepEqual(got.Permissions.Deny, []string{"Shell(rm:*)"}) {
 		t.Errorf("permissions.deny = %v, want existing deny policy", got.Permissions.Deny)
 	}
-	if !hasPermissionRule(got.Permissions.Allow, "Bash(existing)") || !hasPermissionRule(got.Permissions.Allow, rule) {
+	if !hasPermissionRule(got.Permissions.Allow, "Shell(existing)") || !hasPermissionRule(got.Permissions.Allow, rule) {
 		t.Errorf("permissions.allow = %v, want existing and remembered rules", got.Permissions.Allow)
 	}
 
@@ -3634,13 +3634,13 @@ func TestRememberPermissionRuleIgnoresTOMLExampleInMultilineSystemPrompt(t *test
 system_prompt = """
 Example only:
 [permissions]
-allow = ["Bash(example)"]
+allow = ["Shell(example)"]
 """
 
 [permissions]
 mode = "ask"
-allow = ["Bash(existing)"]
-deny = ["Bash(rm:*)"]
+allow = ["Shell(existing)"]
+deny = ["Shell(rm:*)"]
 `)
 
 	const rule = "Edit(src/app.go)"
@@ -3654,10 +3654,10 @@ deny = ["Bash(rm:*)"]
 	if err != nil {
 		t.Fatalf("updated config does not parse: %v", err)
 	}
-	if !reflect.DeepEqual(got.Permissions.Allow, []string{"Bash(existing)", rule}) {
+	if !reflect.DeepEqual(got.Permissions.Allow, []string{"Shell(existing)", rule}) {
 		t.Fatalf("permissions.allow = %v", got.Permissions.Allow)
 	}
-	if !strings.Contains(got.Agent.SystemPrompt, "[permissions]\nallow = [\"Bash(example)\"]") {
+	if !strings.Contains(got.Agent.SystemPrompt, "[permissions]\nallow = [\"Shell(example)\"]") {
 		t.Fatalf("system prompt example changed: %q", got.Agent.SystemPrompt)
 	}
 }
@@ -3833,7 +3833,7 @@ func TestRememberPermissionRuleCreatesWorkspaceConfigOverUserConfig(t *testing.T
 	userConfig := config.UserConfigPath()
 	writeFile(t, filepath.Dir(userConfig), filepath.Base(userConfig), `
 [permissions]
-allow = ["Bash(user)"]
+allow = ["Shell(user)"]
 `)
 
 	const rule = "Edit(src/app.go)"
@@ -3864,10 +3864,10 @@ func TestRememberPermissionRuleEmptyRootUsesSourcePath(t *testing.T) {
 	userConfig := config.UserConfigPath()
 	writeFile(t, filepath.Dir(userConfig), filepath.Base(userConfig), `
 [permissions]
-allow = ["Bash(user*)"]
+allow = ["Shell(user*)"]
 `)
 
-	const rule = "Bash(go env)"
+	const rule = "Shell(go env)"
 	res := rememberPermissionRule("", rule)
 	if !res.Saved || res.Path != userConfig {
 		t.Fatalf("remember result = %+v, want saved to user source config", res)
@@ -3886,33 +3886,33 @@ func TestRememberPermissionRuleSkipsRuleCoveredByExistingAllow(t *testing.T) {
 	workspace := robustTempDir(t)
 	writeFile(t, workspace, "rex.toml", `
 [permissions]
-allow = ["Bash(go test:*)"]
+allow = ["Shell(go test:*)"]
 `)
 
-	res := rememberPermissionRule(workspace, "Bash(go test ./...)")
-	if res.Saved || res.CoveredBy != "Bash(go test:*)" {
+	res := rememberPermissionRule(workspace, "Shell(go test ./...)")
+	if res.Saved || res.CoveredBy != "Shell(go test:*)" {
 		t.Fatalf("remember result = %+v, want already covered", res)
 	}
 	cfg := config.LoadForEdit(filepath.Join(workspace, "rex.toml"))
-	if len(cfg.Permissions.Allow) != 1 || cfg.Permissions.Allow[0] != "Bash(go test:*)" {
+	if len(cfg.Permissions.Allow) != 1 || cfg.Permissions.Allow[0] != "Shell(go test:*)" {
 		t.Fatalf("allow rules = %v, want only existing prefix", cfg.Permissions.Allow)
 	}
 }
 
-func TestRememberDynamicBashLiteralIsNotCoveredByBroadRule(t *testing.T) {
+func TestRememberDynamicShellLiteralIsNotCoveredByBroadRule(t *testing.T) {
 	workspace := robustTempDir(t)
 	writeFile(t, workspace, "rex.toml", `
 [permissions]
-allow = ["Bash(git*)"]
+allow = ["Shell(git*)"]
 `)
 
-	const literal = "Bash=git status $(touch /tmp/rex-dynamic-approval)"
+	const literal = "Shell=git status $(touch /tmp/rex-dynamic-approval)"
 	res := rememberPermissionRule(workspace, literal)
 	if !res.Saved || res.CoveredBy != "" || res.Err != nil {
 		t.Fatalf("remember dynamic literal = %+v, want newly saved rule", res)
 	}
 	cfg := config.LoadForEdit(filepath.Join(workspace, "rex.toml"))
-	if !hasPermissionRule(cfg.Permissions.Allow, "Bash(git*)") || !hasPermissionRule(cfg.Permissions.Allow, literal) {
+	if !hasPermissionRule(cfg.Permissions.Allow, "Shell(git*)") || !hasPermissionRule(cfg.Permissions.Allow, literal) {
 		t.Fatalf("allow rules = %v, want broad rule and dynamic literal", cfg.Permissions.Allow)
 	}
 
@@ -3936,18 +3936,18 @@ func TestRememberPermissionRulePrunesNarrowRulesWhenSavingBroaderRule(t *testing
 	workspace := robustTempDir(t)
 	writeFile(t, workspace, "rex.toml", `
 [permissions]
-allow = ["Bash(go test ./...)", "Bash(go build ./...)"]
+allow = ["Shell(go test ./...)", "Shell(go build ./...)"]
 `)
 
-	res := rememberPermissionRule(workspace, "Bash(go test:*)")
+	res := rememberPermissionRule(workspace, "Shell(go test:*)")
 	if !res.Saved || res.CoveredBy != "" {
 		t.Fatalf("remember result = %+v, want saved broader rule", res)
 	}
 	cfg := config.LoadForEdit(filepath.Join(workspace, "rex.toml"))
-	if hasPermissionRule(cfg.Permissions.Allow, "Bash(go test ./...)") {
+	if hasPermissionRule(cfg.Permissions.Allow, "Shell(go test ./...)") {
 		t.Fatalf("narrow go test rule should be pruned: %v", cfg.Permissions.Allow)
 	}
-	if !hasPermissionRule(cfg.Permissions.Allow, "Bash(go build ./...)") || !hasPermissionRule(cfg.Permissions.Allow, "Bash(go test:*)") {
+	if !hasPermissionRule(cfg.Permissions.Allow, "Shell(go build ./...)") || !hasPermissionRule(cfg.Permissions.Allow, "Shell(go test:*)") {
 		t.Fatalf("allow rules = %v, want unrelated exact plus prefix", cfg.Permissions.Allow)
 	}
 }
@@ -4823,7 +4823,7 @@ model = "x"
 	baseline := captureSchemas(Options{})
 	withOverrides := captureSchemas(Options{
 		AdditionalDirs:  []string{extra},
-		PermissionAllow: []string{"Bash(git *)", "Edit"},
+		PermissionAllow: []string{"Shell(git *)", "Edit"},
 	})
 	if !bytes.Equal(baseline, withOverrides) {
 		t.Fatalf("session access overrides changed provider-visible tool schemas\nbaseline=%s\nwith=%s", baseline, withOverrides)
@@ -4848,7 +4848,7 @@ model = "x"
 	}
 }
 
-func TestBuildAdditionalDirsReachSandboxedBashWriteRoots(t *testing.T) {
+func TestBuildAdditionalDirsReachSandboxedShellWriteRoots(t *testing.T) {
 	if runtime.GOOS == "windows" || !sandbox.Available() {
 		t.Skip("requires a Unix sandbox backend")
 	}
@@ -4863,7 +4863,7 @@ default_model = "test-model"
 system_prompt = "BASE"
 
 [sandbox]
-bash = "enforce"
+shell = "enforce"
 
 [[providers]]
 name = "test-model"
@@ -4873,8 +4873,8 @@ model = "x"
 	registerBootTokenProfileTestProvider()
 	target := filepath.Join(extra, "sandboxed.txt")
 	command := "printf ok > " + strconv.Quote(target)
-	prov := testutil.NewMock("additional-dir-bash",
-		testutil.Turn{ToolCalls: []provider.ToolCall{{ID: "bash-1", Name: "bash", Arguments: fmt.Sprintf(`{"command":%q}`, command)}}},
+	prov := testutil.NewMock("additional-dir-shell",
+		testutil.Turn{ToolCalls: []provider.ToolCall{{ID: "shell-1", Name: "shell", Arguments: fmt.Sprintf(`{"command":%q}`, command)}}},
 		testutil.Turn{Text: "done"},
 	)
 	setBootTokenProfileTestProvider(t, prov)
@@ -4887,7 +4887,7 @@ model = "x"
 		t.Fatalf("Build: %v", err)
 	}
 	defer ctrl.Close()
-	if err := ctrl.Run(context.Background(), "write from sandboxed bash"); err != nil {
+	if err := ctrl.Run(context.Background(), "write from sandboxed shell"); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 	if got, err := os.ReadFile(target); err != nil || string(got) != "ok" {

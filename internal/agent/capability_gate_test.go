@@ -12,7 +12,7 @@ import (
 func TestDeliveryReviewGateExplainsOpaqueMutationRecovery(t *testing.T) {
 	ledger := evidence.NewLedger()
 	ledger.Record(evidence.Receipt{
-		ToolName: "bash",
+		ToolName: "shell",
 		Success:  true,
 		Mutation: true,
 		Command:  "opaque-writer",

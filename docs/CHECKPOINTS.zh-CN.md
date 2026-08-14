@@ -16,7 +16,7 @@
 
 - **不污染 git**：不提交、不暂存，也不修改 `.git/`；在非 git 目录中同样可用。
 - **只跟踪可预览的编辑工具变更**：包括 `write_file`、`edit_file` 和 `multi_edit`。`move_file` 遵循同一工作区权限边界，但移动操作尚不会出现在 checkpoint 预览中。
-- **不跟踪 `bash` 副作用**：系统无法判断 shell 命令改动了哪些内容，这一点与 Claude Code 相同；高风险 Bash 操作由权限层负责拦截。
+- **不跟踪 `shell` 副作用**：系统无法判断 shell 命令改动了哪些内容，这一点与 Claude Code 相同；高风险 Shell 操作由权限层负责拦截。
 - 编辑前保存完整文件内容。实现简单，存储量通过下文的保留策略限制。
 
 可选的 **git-backed 模式**（v1 的 `auto-git-rollback`）适合需要 git 级安全保障的用户，但不在当前范围内。
@@ -27,7 +27,7 @@
 - **编辑前快照。** 在 `agent.(*Agent).executeOne` 中，执行非只读且实现 `tool.Previewer` 的工具前，调用 `Preview(args)` 获得 `diff.Change{Path, Kind, OldText}`，再把文件快照记录到当前 checkpoint。文件写工具已经实现 `tool.Previewer`，因此只需这一处统一切入点，不必逐个修改工具。
   - 同一回合内按路径去重：只保存**第一次**触碰前的内容，即该文件在回合开始时的状态。
   - `Kind == create` 表示文件原本不存在，保存 `Content = nil`，恢复时删除该文件；`modify` / `delete` 保存 `OldText`。
-  - `bash` 没有实现 `Previewer`，因此自然排除，符合“只跟踪编辑工具”的约定。
+  - `shell` 没有实现 `Previewer`，因此自然排除，符合“只跟踪编辑工具”的约定。
 
 ## 数据模型
 
@@ -81,9 +81,9 @@ func (c *Controller) Rewind(turn int, scope RewindScope) error
 
 ## 非目标与边界情况
 
-- **Bash / 外部副作用**：`rm`、`mv`、数据库写入、部署等不会被跟踪，也无法通过 rewind 撤销，这与 Claude Code 一致。
+- **Shell / 外部副作用**：`rm`、`mv`、数据库写入、部署等不会被跟踪，也无法通过 rewind 撤销，这与 Claude Code 一致。
 - **回合之间的外部编辑**：快照保存的是回合开始时的内容，因此恢复会覆盖期间由 Rex 之外产生的改动。
-- **删除**：编辑工具执行的删除可以恢复，因为快照保存了原内容；`bash rm` 无法恢复。
+- **删除**：编辑工具执行的删除可以恢复，因为快照保存了原内容；`shell rm` 无法恢复。
 - **大文件**：当前保存完整快照，由保留策略控制磁盘占用；若成为问题，再引入按内容寻址的去重。
 
 ## 阶段划分

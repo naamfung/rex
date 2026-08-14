@@ -124,7 +124,7 @@ func TestClientIORunCommandLifecycle(t *testing.T) {
 		t.Fatalf("RunCommand nonzero exit = %q, %v, %v", out, ok, err)
 	}
 
-	// No terminal capability → unhandled, local bash runs instead.
+	// No terminal capability → unhandled, local shell runs instead.
 	none := newClientIO(req, "sess-1", ClientCapabilities{})
 	if _, ok, _ := none.RunCommand(context.Background(), "echo", "/proj", time.Minute); ok {
 		t.Fatal("RunCommand without capability must report ok=false")
@@ -157,8 +157,8 @@ func TestUpdateSinkToolLocations(t *testing.T) {
 	if locs := s.toolLocations("edit_file", string(absArgs)); len(locs) != 1 || locs[0].Path != abs || locs[0].Line != nil {
 		t.Fatalf("edit_file locations = %+v, want %s", locs, abs)
 	}
-	if locs := s.toolLocations("bash", `{"command":"ls"}`); locs != nil {
-		t.Fatalf("bash should have no locations, got %+v", locs)
+	if locs := s.toolLocations("shell", `{"command":"ls"}`); locs != nil {
+		t.Fatalf("shell should have no locations, got %+v", locs)
 	}
 	if locs := s.toolLocations("grep", `{"path":"pkg","pattern":"x"}`); locs != nil {
 		t.Fatalf("grep (directory scope) should have no locations, got %+v", locs)

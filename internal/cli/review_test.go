@@ -44,29 +44,29 @@ func TestBuildReviewTask(t *testing.T) {
 	}
 }
 
-func TestBuildReviewSubagentRegistryUsesForegroundOnlyBash(t *testing.T) {
+func TestBuildReviewSubagentRegistryUsesForegroundOnlyShell(t *testing.T) {
 	reg := buildReviewSubagentRegistry(skill.Skill{AllowedTools: []string{
-		"bash",
+		"shell",
 		"wait",
-		"bash_output",
+		"shell_output",
 		"kill_shell",
 		"task",
 	}}, config.Default(), t.TempDir())
 
-	for _, hidden := range []string{"wait", "bash_output", "kill_shell", "task"} {
+	for _, hidden := range []string{"wait", "shell_output", "kill_shell", "task"} {
 		if _, ok := reg.Get(hidden); ok {
 			t.Fatalf("review subagent registry should hide %q; got %v", hidden, reg.Names())
 		}
 	}
-	bash, ok := reg.Get("bash")
+	shell, ok := reg.Get("shell")
 	if !ok {
-		t.Fatalf("review subagent registry should keep bash; got %v", reg.Names())
+		t.Fatalf("review subagent registry should keep shell; got %v", reg.Names())
 	}
-	if strings.Contains(string(bash.Schema()), "run_in_background") {
-		t.Fatalf("review subagent bash schema should not include run_in_background: %s", bash.Schema())
+	if strings.Contains(string(shell.Schema()), "run_in_background") {
+		t.Fatalf("review subagent shell schema should not include run_in_background: %s", shell.Schema())
 	}
-	if _, err := bash.Execute(context.Background(), json.RawMessage(`{"command":"sleep 1","run_in_background":true}`)); err == nil || !strings.Contains(err.Error(), "background bash is unavailable in subagents") {
-		t.Fatalf("review subagent background bash should return a clear error, got %v", err)
+	if _, err := shell.Execute(context.Background(), json.RawMessage(`{"command":"sleep 1","run_in_background":true}`)); err == nil || !strings.Contains(err.Error(), "background shell is unavailable in subagents") {
+		t.Fatalf("review subagent background shell should return a clear error, got %v", err)
 	}
 }
 
@@ -107,25 +107,25 @@ func TestBuildReviewSubagentRegistryConfinesReaders(t *testing.T) {
 
 // TestBuildReviewSubagentRegistryEnforcesReadOnlySkill pins the CLI path of the
 // review read-only contract: `rex review` runs the same builtin skill as
-// the in-session review tool, so its bash must enforce the read-only
+// the in-session review tool, so its shell must enforce the read-only
 // policy instead of trusting the prompt's "stay read-only" promise.
 func TestBuildReviewSubagentRegistryEnforcesReadOnlySkill(t *testing.T) {
 	reg := buildReviewSubagentRegistry(skill.Skill{
 		ReadOnly:     true,
-		AllowedTools: []string{"bash", "read_file", "task"},
+		AllowedTools: []string{"shell", "read_file", "task"},
 	}, config.Default(), t.TempDir())
 
 	if _, ok := reg.Get("task"); ok {
 		t.Fatalf("read-only review registry should hide task; got %v", reg.Names())
 	}
-	bash, ok := reg.Get("bash")
+	shell, ok := reg.Get("shell")
 	if !ok {
-		t.Fatalf("read-only review registry should keep bash; got %v", reg.Names())
+		t.Fatalf("read-only review registry should keep shell; got %v", reg.Names())
 	}
-	if !bash.ReadOnly() {
-		t.Fatal("read-only review bash wrapper must report ReadOnly")
+	if !shell.ReadOnly() {
+		t.Fatal("read-only review shell wrapper must report ReadOnly")
 	}
-	out, err := bash.Execute(context.Background(), json.RawMessage(`{"command":"rm -rf tmp"}`))
+	out, err := shell.Execute(context.Background(), json.RawMessage(`{"command":"rm -rf tmp"}`))
 	if err != nil || !strings.HasPrefix(out, "blocked:") {
 		t.Fatalf("write-capable command should be blocked as tool output, got %q, %v", out, err)
 	}

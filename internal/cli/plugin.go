@@ -348,7 +348,7 @@ func pluginDoctorCommand(args []string) int {
 		fmt.Fprintf(os.Stderr, "unavailable %s hook: %v\n", issue.Event, issue.Err)
 	}
 	if len(runtimeIssues) > 0 {
-		fmt.Fprintln(os.Stderr, "remediation: install Git for Windows, or configure [tools.shell] prefer=\"bash\" and path to a usable bash.exe")
+		fmt.Fprintln(os.Stderr, "remediation: install Git for Windows, or configure [tools.shell] prefer=\"shell\" and path to a usable shell.exe")
 		return 1
 	}
 	fmt.Printf("ok: %s (%s)\n", p.Name, filepath.Clean(root))

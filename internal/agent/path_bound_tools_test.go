@@ -14,30 +14,30 @@ import (
 	"rex/internal/tool/builtin"
 )
 
-func TestBindWritePathsRebindsBashWriteRoots(t *testing.T) {
+func TestBindWritePathsRebindsShellWriteRoots(t *testing.T) {
 	root := t.TempDir()
 	claim, err := NormalizeWritePaths(root, []string{"docs"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	reg := tool.NewRegistry()
-	reg.Add(builtin.ConfineBash(sandbox.Spec{
+	reg.Add(builtin.ConfineShell(sandbox.Spec{
 		Mode:       "enforce",
 		WriteRoots: []string{root},
 	}, builtin.SessionDataGuard{}))
-	reg.Add(foregroundOnlyBash{inner: mustGet(t, reg, "bash")})
+	reg.Add(foregroundOnlyShell{inner: mustGet(t, reg, "shell")})
 
 	bound, removed := BindWritePaths(reg, claim, root, true)
 	if len(removed) != 0 {
 		t.Fatalf("removed = %v, want none", removed)
 	}
-	if _, ok := bound.Get("bash"); !ok {
-		t.Fatal("bash should be kept when sandbox can rebind")
+	if _, ok := bound.Get("shell"); !ok {
+		t.Fatal("shell should be kept when sandbox can rebind")
 	}
 
 	_, removed = BindWritePaths(reg, claim, root, false)
-	if len(removed) != 1 || removed[0] != "bash" {
-		t.Fatalf("removed = %v, want [bash]", removed)
+	if len(removed) != 1 || removed[0] != "shell" {
+		t.Fatalf("removed = %v, want [shell]", removed)
 	}
 }
 
@@ -266,14 +266,14 @@ func TestAgentReservesParentWriteBeforePreToolUse(t *testing.T) {
 	}
 }
 
-func TestParentWriteReservationBashClaimsWholeWorkspace(t *testing.T) {
+func TestParentWriteReservationShellClaimsWholeWorkspace(t *testing.T) {
 	root := t.TempDir()
-	claim, err := parentWriteReservation(root, "bash", json.RawMessage(`{"command":"echo hi"}`))
+	claim, err := parentWriteReservation(root, "shell", json.RawMessage(`{"command":"echo hi"}`))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !claim.WholeWorkspace {
-		t.Fatalf("bash reservation must claim whole workspace, got %+v", claim)
+		t.Fatalf("shell reservation must claim whole workspace, got %+v", claim)
 	}
 	mcp, err := parentWriteReservation(root, "mcp__srv__write", json.RawMessage(`{}`))
 	if err != nil {

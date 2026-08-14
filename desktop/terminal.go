@@ -384,11 +384,11 @@ func terminalShellOptions() []TerminalShellView {
 		add("powershell", "PowerShell", "pwsh.exe")
 		add("windows-powershell", "Windows PowerShell", "powershell.exe")
 		add("cmd", "Command Prompt", "cmd.exe")
-		add("bash", "Bash", "bash.exe")
+		add("shell", "Shell", "shell.exe")
 		return options
 	}
 	add("zsh", "zsh", "zsh")
-	add("bash", "bash", "bash")
+	add("shell", "shell", "shell")
 	add("fish", "fish", "fish")
 	add("sh", "sh", "sh")
 	return options
@@ -416,7 +416,7 @@ func terminalCommandFromConfig(prefer, configuredPath string) (terminalCommand, 
 	if prefer == "" || prefer == "auto" {
 		return terminalCommand{}, false
 	}
-	if prefer != "bash" && prefer != "powershell" && prefer != "pwsh" {
+	if prefer != "shell" && prefer != "powershell" && prefer != "pwsh" {
 		return terminalCommand{}, false
 	}
 	if configuredPath != "" {
@@ -436,14 +436,14 @@ func defaultTerminalCommand() (terminalCommand, error) {
 				return commandForShellPath(resolved, filepath.Base(resolved)), nil
 			}
 		}
-		for _, id := range []string{"zsh", "bash", "fish", "sh"} {
+		for _, id := range []string{"zsh", "shell", "fish", "sh"} {
 			if command, err := namedTerminalCommand(id); err == nil {
 				return command, nil
 			}
 		}
 		return terminalCommand{}, errors.New("no interactive shell was found")
 	}
-	for _, id := range []string{"powershell", "windows-powershell", "cmd", "bash"} {
+	for _, id := range []string{"powershell", "windows-powershell", "cmd", "shell"} {
 		if command, err := namedTerminalCommand(id); err == nil {
 			return command, nil
 		}
@@ -454,8 +454,8 @@ func defaultTerminalCommand() (terminalCommand, error) {
 func namedTerminalCommand(shellID string) (terminalCommand, error) {
 	var binary, label string
 	switch shellID {
-	case "bash":
-		binary, label = "bash", "bash"
+	case "shell":
+		binary, label = "shell", "shell"
 	case "zsh":
 		binary, label = "zsh", "zsh"
 	case "fish":
@@ -485,7 +485,7 @@ func commandForShellPath(path, label string) terminalCommand {
 	base := strings.ToLower(strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)))
 	args := []string{}
 	switch base {
-	case "bash", "zsh", "sh", "ksh", "fish":
+	case "shell", "zsh", "sh", "ksh", "fish":
 		args = []string{"-l"}
 	case "pwsh", "powershell":
 		args = []string{"-NoLogo"}

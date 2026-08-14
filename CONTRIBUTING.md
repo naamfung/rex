@@ -11,7 +11,7 @@ everything you need to get started.
 
 ## Getting started
 
-```bash
+```shell
 git clone https://github.com/esengine/DeepSeek-Rex.git
 cd DeepSeek-Rex
 go build ./cmd/rex    # builds the CLI binary
@@ -27,7 +27,7 @@ go test ./...              # runs the full test suite
 | `internal/cli` | TUI, subcommands, setup wizard |
 | `internal/control` | Transport-agnostic controller |
 | `internal/config` | TOML configuration loading |
-| `internal/tool/builtin` | Built-in tools (bash, read_file, …) |
+| `internal/tool/builtin` | Built-in tools (shell, read_file, …) |
 | `internal/provider` | Model-backend abstraction |
 | `internal/provider/openai` | OpenAI-compatible provider |
 | `internal/plugin` | MCP client (stdio + HTTP) |
@@ -54,7 +54,7 @@ Parents never import children.
 
 ### Building
 
-```bash
+```shell
 make build          # go build ./...
 make test           # go test ./...
 make vet            # go vet ./...
@@ -72,7 +72,7 @@ desktop tab state — so the two builds never interfere:
 
 **CLI**
 
-```bash
+```shell
 REX_HOME=/tmp/rex-dev go run ./cmd/rex
 # or after building:
 #   REX_HOME=/tmp/rex-dev ./bin/rex
@@ -80,7 +80,7 @@ REX_HOME=/tmp/rex-dev go run ./cmd/rex
 
 **Desktop**
 
-```bash
+```shell
 cd desktop && wails build
 REX_HOME=/tmp/rex-dev-isolated build/bin/rex-desktop
 ```
@@ -118,7 +118,7 @@ is called out before review.
 
 ### Running tests
 
-```bash
+```shell
 go test ./...                           # all tests
 go test ./internal/agent/ -v            # verbose, one package
 go test ./internal/tool/builtin/ -run TestGrep  # one test

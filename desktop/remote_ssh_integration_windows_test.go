@@ -696,7 +696,7 @@ func remoteSSHIntegrationSeedTranscript(events []eventwire.Event) (remoteSSHInte
 func (s *remoteSSHIntegrationTranscriptState) apply(item eventwire.Event) error {
 	switch item.Kind {
 	case "tool_dispatch":
-		if item.Tool != nil && item.Tool.Name == "bash" {
+		if item.Tool != nil && item.Tool.Name == "shell" {
 			if s.toolID != "" && s.toolID != item.Tool.ID {
 				return errors.New("protocol transcript replaced the active Shell tool")
 			}

@@ -14,15 +14,15 @@ import (
 	_ "rex/internal/tool/builtin"
 )
 
-type stubBash struct{}
+type stubShell struct{}
 
-func (stubBash) Name() string        { return "bash" }
-func (stubBash) Description() string { return "stub bash" }
-func (stubBash) ReadOnly() bool      { return false }
-func (stubBash) Schema() json.RawMessage {
+func (stubShell) Name() string        { return "shell" }
+func (stubShell) Description() string { return "stub shell" }
+func (stubShell) ReadOnly() bool      { return false }
+func (stubShell) Schema() json.RawMessage {
 	return json.RawMessage(`{"type":"object","properties":{"command":{"type":"string"}},"required":["command"]}`)
 }
-func (stubBash) Execute(context.Context, json.RawMessage) (string, error) { return "ok", nil }
+func (stubShell) Execute(context.Context, json.RawMessage) (string, error) { return "ok", nil }
 
 type stubWrite struct{}
 
@@ -35,7 +35,7 @@ func (stubWrite) Schema() json.RawMessage {
 func (stubWrite) Execute(context.Context, json.RawMessage) (string, error) { return "wrote", nil }
 
 // evidenceRegistry wires the real complete_step + todo_write builtins (the
-// enforcement surface under test) alongside bash/write stubs that emit real
+// enforcement surface under test) alongside shell/write stubs that emit real
 // receipts without touching the host — so the whole turn loop, ledger, gate,
 // and host-advance run end to end.
 func evidenceRegistry() *tool.Registry {
@@ -45,7 +45,7 @@ func evidenceRegistry() *tool.Registry {
 			reg.Add(bt)
 		}
 	}
-	reg.Add(stubBash{})
+	reg.Add(stubShell{})
 	reg.Add(stubWrite{})
 	return reg
 }
@@ -89,11 +89,11 @@ func TestE2ESerialPlanHostAdvancesAndAllowsFinalAnswer(t *testing.T) {
 	mp := testutil.NewMock("m",
 		testutil.Turn{ToolCalls: []provider.ToolCall{{ID: "t0", Name: "todo_write",
 			Arguments: `{"todos":[{"content":"test","status":"in_progress"},{"content":"vet","status":"pending"}]}`}}},
-		testutil.Turn{ToolCalls: []provider.ToolCall{{ID: "b1", Name: "bash",
+		testutil.Turn{ToolCalls: []provider.ToolCall{{ID: "b1", Name: "shell",
 			Arguments: `{"command":"cd /repo && go test ./..."}`}}},
 		testutil.Turn{ToolCalls: []provider.ToolCall{{ID: "c1", Name: "complete_step",
 			Arguments: `{"step":"test","result":"tests pass","evidence":[{"kind":"verification","summary":"tests pass","command":"go test ./..."}]}`}}},
-		testutil.Turn{ToolCalls: []provider.ToolCall{{ID: "b2", Name: "bash",
+		testutil.Turn{ToolCalls: []provider.ToolCall{{ID: "b2", Name: "shell",
 			Arguments: `{"command":"go vet ./..."}`}}},
 		testutil.Turn{ToolCalls: []provider.ToolCall{{ID: "c2", Name: "complete_step",
 			Arguments: `{"step":"vet","result":"vet passes","evidence":[{"kind":"verification","summary":"vet passes","command":"go vet ./..."}]}`}}},
@@ -122,7 +122,7 @@ func TestE2ESerialPlanHostAdvancesAndAllowsFinalAnswer(t *testing.T) {
 // drops the cd-prefix) is still accepted via segment matching, in-turn.
 func TestE2ECommandDriftAcceptedInTurn(t *testing.T) {
 	mp := testutil.NewMock("m",
-		testutil.Turn{ToolCalls: []provider.ToolCall{{ID: "b1", Name: "bash",
+		testutil.Turn{ToolCalls: []provider.ToolCall{{ID: "b1", Name: "shell",
 			Arguments: `{"command":"cd /Users/x/repo && git merge upstream/main --ff-only"}`}}},
 		testutil.Turn{ToolCalls: []provider.ToolCall{{ID: "c1", Name: "complete_step",
 			Arguments: `{"step":"sync","result":"synced","evidence":[{"kind":"verification","summary":"fast-forwarded","command":"git merge upstream/main --ff-only"}]}`}}},

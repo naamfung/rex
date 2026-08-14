@@ -174,7 +174,7 @@ func (s WritePathSet) AllowsPath(target string) bool {
 }
 
 // Roots returns the concrete root list used to re-confine built-in writers and
-// bash sandbox WriteRoots. Whole-workspace claims return the workspace root.
+// shell sandbox WriteRoots. Whole-workspace claims return the workspace root.
 func (s WritePathSet) Roots() []string {
 	if s.WholeWorkspace {
 		if s.WorkspaceRoot == "" {

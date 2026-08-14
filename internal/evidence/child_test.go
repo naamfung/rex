@@ -65,9 +65,9 @@ func TestClassifyMutationRisk(t *testing.T) {
 		t.Fatalf("auth risk = %s, want high", got)
 	}
 
-	// A path-less bash write cannot be scored by path, so it remains high risk.
+	// A path-less shell write cannot be scored by path, so it remains high risk.
 	opaque := []Receipt{
-		{ToolName: "bash", Success: true, Mutation: true, Command: "some-unknown-writer"},
+		{ToolName: "shell", Success: true, Mutation: true, Command: "some-unknown-writer"},
 	}
 	if got := ClassifyMutationRisk(opaque, 0); got != RiskHigh {
 		t.Fatalf("opaque risk = %s, want high", got)
@@ -83,7 +83,7 @@ func TestClassifyMutationRisk(t *testing.T) {
 
 	// An opaque write alongside a security-sensitive path still classifies High.
 	opaqueHighPath := []Receipt{
-		{ToolName: "bash", Success: true, Mutation: true},
+		{ToolName: "shell", Success: true, Mutation: true},
 		ReceiptFromToolCall("edit_file", json.RawMessage(`{"path":"internal/permission/gate.go"}`), true, false),
 	}
 	if got := ClassifyMutationRisk(opaqueHighPath, 0); got != RiskHigh {

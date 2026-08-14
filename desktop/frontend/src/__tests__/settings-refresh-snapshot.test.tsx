@@ -82,7 +82,7 @@ function baseSettings(displayMode: "standard" | "compact" = "standard"): Setting
     officialProviders: [],
     providerPresets: [],
     permissions: { mode: "ask", allow: [], ask: [], deny: [] },
-    sandbox: { bash: "enforce", network: false, workspaceRoot: "", allowWrite: [], effectiveWorkspaceRoot: "/work", effectiveWriteRoots: ["/work"], shell: "auto" },
+    sandbox: { shell: "enforce", network: false, workspaceRoot: "", allowWrite: [], effectiveWorkspaceRoot: "/work", effectiveWriteRoots: ["/work"], shell: "auto" },
     network: { proxyMode: "auto", proxyUrl: "", noProxy: "", proxy: { type: "socks5", server: "", port: 0, username: "", password: "" } },
     agent: { temperature: 0, maxSteps: 0, plannerMaxSteps: 0, maxSubagentDepth: 2, maxSubagentConcurrency: 6, maxParallelWriters: 3, systemPrompt: "", coldResumePrune: true, reasoningLanguage: "auto", compactRatio: 0.8 },
     bot: {
@@ -529,16 +529,16 @@ await act(async () => {
   );
   await flushPromises();
 });
-await waitFor("Windows Bash sandbox control", () => document.body.textContent?.includes("This setting is fixed to off.") === true);
+await waitFor("Windows Shell sandbox control", () => document.body.textContent?.includes("This setting is fixed to off.") === true);
 
-const windowsBashSelect = Array.from(windowsSandboxRootEl.querySelectorAll("select")).find((select) =>
+const windowsShellSelect = Array.from(windowsSandboxRootEl.querySelectorAll("select")).find((select) =>
   Array.from(select.options).some((option) => option.value === "off"),
 );
-if (!windowsBashSelect) throw new Error("Windows Bash sandbox select did not render");
-ok(windowsBashSelect.disabled, "Windows Bash sandbox selector is disabled");
-eq(windowsBashSelect.value, "off", "Windows Bash sandbox selector is fixed to off");
-ok(!Array.from(windowsBashSelect.options).some((option) => option.value === "enforce"), "Windows Bash sandbox selector omits enforce");
-eq(windowsSetSandboxCalls, 0, "Windows immutable Bash sandbox state does not save enforce");
+if (!windowsShellSelect) throw new Error("Windows Shell sandbox select did not render");
+ok(windowsShellSelect.disabled, "Windows Shell sandbox selector is disabled");
+eq(windowsShellSelect.value, "off", "Windows Shell sandbox selector is fixed to off");
+ok(!Array.from(windowsShellSelect.options).some((option) => option.value === "enforce"), "Windows Shell sandbox selector omits enforce");
+eq(windowsSetSandboxCalls, 0, "Windows immutable Shell sandbox state does not save enforce");
 
 await act(async () => {
   windowsSandboxRoot.unmount();

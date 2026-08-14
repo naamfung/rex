@@ -60,7 +60,7 @@ func (t subagentRegistryTool) Execute(context.Context, json.RawMessage) (string,
 	return t.result, nil
 }
 
-func TestSubagentToolRegistryFiltersUnavailableToolsAndWrapsBash(t *testing.T) {
+func TestSubagentToolRegistryFiltersUnavailableToolsAndWrapsShell(t *testing.T) {
 	parent := tool.NewRegistry()
 	for _, name := range []string{
 		"task",
@@ -77,14 +77,14 @@ func TestSubagentToolRegistryFiltersUnavailableToolsAndWrapsBash(t *testing.T) {
 		"review",
 		"security_review",
 		"wait",
-		"bash_output",
+		"shell_output",
 		"kill_shell",
 	} {
 		parent.Add(subagentRegistryTool{name: name})
 	}
 	parent.Add(subagentRegistryTool{name: "read_file", readOnly: true})
 	parent.Add(subagentRegistryTool{
-		name:   "bash",
+		name:   "shell",
 		schema: `{"type":"object","properties":{"command":{"type":"string"},"run_in_background":{"type":"boolean"}},"required":["command"]}`,
 		result: "foreground ok",
 	})
@@ -104,7 +104,7 @@ func TestSubagentToolRegistryFiltersUnavailableToolsAndWrapsBash(t *testing.T) {
 		"review",
 		"security_review",
 		"wait",
-		"bash_output",
+		"shell_output",
 		"kill_shell",
 	} {
 		if _, ok := sub.Get(hidden); ok {
@@ -117,22 +117,22 @@ func TestSubagentToolRegistryFiltersUnavailableToolsAndWrapsBash(t *testing.T) {
 	if _, ok := sub.Get("read_skill"); !ok {
 		t.Fatalf("depth-capped subagent registry should keep read_skill (it renders text, it cannot recurse); got %v", sub.Names())
 	}
-	bash, ok := sub.Get("bash")
+	shell, ok := sub.Get("shell")
 	if !ok {
-		t.Fatalf("subagent registry should keep foreground bash; got %v", sub.Names())
+		t.Fatalf("subagent registry should keep foreground shell; got %v", sub.Names())
 	}
-	if bash.ReadOnly() {
-		t.Fatal("foreground-only bash must remain a writer")
+	if shell.ReadOnly() {
+		t.Fatal("foreground-only shell must remain a writer")
 	}
-	if strings.Contains(string(bash.Schema()), "run_in_background") {
-		t.Fatalf("subagent bash schema should not advertise run_in_background: %s", bash.Schema())
+	if strings.Contains(string(shell.Schema()), "run_in_background") {
+		t.Fatalf("subagent shell schema should not advertise run_in_background: %s", shell.Schema())
 	}
-	out, err := bash.Execute(context.Background(), json.RawMessage(`{"command":"printf ok"}`))
+	out, err := shell.Execute(context.Background(), json.RawMessage(`{"command":"printf ok"}`))
 	if err != nil || out != "foreground ok" {
-		t.Fatalf("foreground bash delegated to inner tool = %q, %v; want foreground ok, nil", out, err)
+		t.Fatalf("foreground shell delegated to inner tool = %q, %v; want foreground ok, nil", out, err)
 	}
-	if _, err := bash.Execute(context.Background(), json.RawMessage(`{"command":"sleep 1","run_in_background":true}`)); err == nil || !strings.Contains(err.Error(), "background bash is unavailable in subagents") {
-		t.Fatalf("background bash should return a subagent-specific error, got %v", err)
+	if _, err := shell.Execute(context.Background(), json.RawMessage(`{"command":"sleep 1","run_in_background":true}`)); err == nil || !strings.Contains(err.Error(), "background shell is unavailable in subagents") {
+		t.Fatalf("background shell should return a subagent-specific error, got %v", err)
 	}
 }
 
@@ -238,7 +238,7 @@ func TestReadOnlySubagentToolRegistryKeepsProxyButNotDirectMCP(t *testing.T) {
 	}
 }
 
-func TestReadOnlySubagentToolRegistryKeepsOnlyResearchToolsAndSafeBash(t *testing.T) {
+func TestReadOnlySubagentToolRegistryKeepsOnlyResearchToolsAndSafeShell(t *testing.T) {
 	parent := tool.NewRegistry()
 	parent.Add(subagentRegistryTool{name: "task"})
 	parent.Add(subagentRegistryTool{name: "read_only_task"})
@@ -250,9 +250,9 @@ func TestReadOnlySubagentToolRegistryKeepsOnlyResearchToolsAndSafeBash(t *testin
 	parent.Add(subagentRegistryTool{name: "connect_tool_source", readOnly: true})
 	parent.Add(subagentRegistryTool{name: "read_file", readOnly: true})
 	parent.Add(subagentRegistryTool{
-		name:   "bash",
+		name:   "shell",
 		schema: `{"type":"object","properties":{"command":{"type":"string"},"run_in_background":{"type":"boolean"}},"required":["command"]}`,
-		result: "safe bash ok",
+		result: "safe shell ok",
 	})
 
 	sub := ReadOnlySubagentToolRegistry(parent, nil)
@@ -264,39 +264,39 @@ func TestReadOnlySubagentToolRegistryKeepsOnlyResearchToolsAndSafeBash(t *testin
 	if _, ok := sub.Get("read_file"); !ok {
 		t.Fatalf("read-only subagent registry should keep read_file; got %v", sub.Names())
 	}
-	bash, ok := sub.Get("bash")
+	shell, ok := sub.Get("shell")
 	if !ok {
-		t.Fatalf("read-only subagent registry should keep safe bash; got %v", sub.Names())
+		t.Fatalf("read-only subagent registry should keep safe shell; got %v", sub.Names())
 	}
-	if !bash.ReadOnly() {
-		t.Fatal("read-only subagent bash wrapper must report ReadOnly")
+	if !shell.ReadOnly() {
+		t.Fatal("read-only subagent shell wrapper must report ReadOnly")
 	}
-	if strings.Contains(string(bash.Schema()), "run_in_background") {
-		t.Fatalf("read-only subagent bash schema should not advertise run_in_background: %s", bash.Schema())
+	if strings.Contains(string(shell.Schema()), "run_in_background") {
+		t.Fatalf("read-only subagent shell schema should not advertise run_in_background: %s", shell.Schema())
 	}
-	out, err := bash.Execute(context.Background(), json.RawMessage(`{"command":"git status"}`))
-	if err != nil || out != "safe bash ok" {
-		t.Fatalf("safe bash delegated to inner tool = %q, %v; want safe bash ok, nil", out, err)
+	out, err := shell.Execute(context.Background(), json.RawMessage(`{"command":"git status"}`))
+	if err != nil || out != "safe shell ok" {
+		t.Fatalf("safe shell delegated to inner tool = %q, %v; want safe shell ok, nil", out, err)
 	}
-	out, err = bash.Execute(context.Background(), json.RawMessage(`{"command":"git status 2>/dev/null"}`))
-	if err != nil || out != "safe bash ok" {
-		t.Fatalf("safe redirected bash delegated to inner tool = %q, %v; want safe bash ok, nil", out, err)
+	out, err = shell.Execute(context.Background(), json.RawMessage(`{"command":"git status 2>/dev/null"}`))
+	if err != nil || out != "safe shell ok" {
+		t.Fatalf("safe redirected shell delegated to inner tool = %q, %v; want safe shell ok, nil", out, err)
 	}
-	out, err = bash.Execute(context.Background(), json.RawMessage(`{"command":"rm -rf tmp"}`))
+	out, err = shell.Execute(context.Background(), json.RawMessage(`{"command":"rm -rf tmp"}`))
 	if err != nil || !strings.HasPrefix(out, "blocked:") {
-		t.Fatalf("unsafe bash should be blocked as tool output, got %q, %v", out, err)
+		t.Fatalf("unsafe shell should be blocked as tool output, got %q, %v", out, err)
 	}
-	out, err = bash.Execute(context.Background(), json.RawMessage(`{"command":"Test-NetConnection -ComputerName example.com -Port 443"}`))
+	out, err = shell.Execute(context.Background(), json.RawMessage(`{"command":"Test-NetConnection -ComputerName example.com -Port 443"}`))
 	if err != nil || !strings.HasPrefix(out, "blocked:") {
 		t.Fatalf("network probe should require the parent permission path, got %q, %v", out, err)
 	}
-	out, err = bash.Execute(context.Background(), json.RawMessage(`{"command":"git status","run_in_background":true}`))
+	out, err = shell.Execute(context.Background(), json.RawMessage(`{"command":"git status","run_in_background":true}`))
 	if err != nil || !strings.HasPrefix(out, "blocked:") {
-		t.Fatalf("background read-only bash should be blocked as tool output, got %q, %v", out, err)
+		t.Fatalf("background read-only shell should be blocked as tool output, got %q, %v", out, err)
 	}
-	out, err = bash.Execute(context.Background(), json.RawMessage(`{"command":"git status","preserve_background_processes":true}`))
+	out, err = shell.Execute(context.Background(), json.RawMessage(`{"command":"git status","preserve_background_processes":true}`))
 	if err != nil || !strings.HasPrefix(out, "blocked:") {
-		t.Fatalf("process-preserving read-only bash should be blocked as tool output, got %q, %v", out, err)
+		t.Fatalf("process-preserving read-only shell should be blocked as tool output, got %q, %v", out, err)
 	}
 }
 
@@ -654,7 +654,7 @@ func TestTaskToolBuildSubRegUsesSubagentToolRegistry(t *testing.T) {
 	parent.Add(subagentRegistryTool{name: "fleet"})
 	parent.Add(subagentRegistryTool{name: "wait"})
 	parent.Add(subagentRegistryTool{
-		name:   "bash",
+		name:   "shell",
 		schema: `{"type":"object","properties":{"command":{"type":"string"},"run_in_background":{"type":"boolean"}}}`,
 	})
 	task := (&TaskTool{parentReg: parent}).WithMaxSubagentDepth(2)
@@ -677,12 +677,12 @@ func TestTaskToolBuildSubRegUsesSubagentToolRegistry(t *testing.T) {
 			t.Fatalf("depth-limited subagent registry should hide %q; got %v", hidden, sub.Names())
 		}
 	}
-	bash, ok := sub.Get("bash")
+	shell, ok := sub.Get("shell")
 	if !ok {
-		t.Fatalf("task subagent registry should keep bash; got %v", sub.Names())
+		t.Fatalf("task subagent registry should keep shell; got %v", sub.Names())
 	}
-	if strings.Contains(string(bash.Schema()), "run_in_background") {
-		t.Fatalf("task subagent bash schema should be foreground-only: %s", bash.Schema())
+	if strings.Contains(string(shell.Schema()), "run_in_background") {
+		t.Fatalf("task subagent shell schema should be foreground-only: %s", shell.Schema())
 	}
 }
 
@@ -692,7 +692,7 @@ func TestTaskToolDescribesSubagentToolBoundary(t *testing.T) {
 		"description": task.Description(),
 		"schema":      string(task.Schema()),
 	} {
-		for _, want := range []string{"wait", "bash_output", "kill_shell", "foreground-only"} {
+		for _, want := range []string{"wait", "shell_output", "kill_shell", "foreground-only"} {
 			if !strings.Contains(text, want) {
 				t.Fatalf("task %s should mention %q in subagent tool boundary: %s", label, want, text)
 			}

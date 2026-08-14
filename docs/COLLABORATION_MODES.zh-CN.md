@@ -77,7 +77,7 @@ Goal 模式会把这些部分当作任务边界；除非下一步涉及不可逆
 
 ### 轻量 · 节省 Token（Economy）
 
-Economy 对应原来的“省 token”模式。它不加载初始技能索引，只保留 `read_file`、`bash`、
+Economy 对应原来的“省 token”模式。它不加载初始技能索引，只保留 `read_file`、`shell`、
 `edit_file`、`write_file`、后台 shell 生命周期工具、`ask` 和 `connect_tool_source`。
 专用搜索/文件操作、workflow、session、memory、slash command、Skills、MCP、
 CodeGraph/LSP、`web_fetch`、安装来源和 subagent 等能力都放到
@@ -86,7 +86,7 @@ CodeGraph/LSP、`web_fetch`、安装来源和 subagent 等能力都放到
 - 适合日常问答、代码解释、小范围阅读和成本敏感任务。
 - 主要降低每轮固定携带的提示词与工具 schema token，不会降低模型本身的推理能力。
 - 首次使用某类可选工具时可能多一个按需启用步骤。
-- 简单阅读和编辑可直接开始；目录查看与搜索默认通过 `bash` 完成。
+- 简单阅读和编辑可直接开始；目录查看与搜索默认通过 `shell` 完成。
 
 ### 均衡 · 默认（Balanced）
 

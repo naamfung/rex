@@ -34,7 +34,7 @@ import (
 // routes "ask" decisions back through that sink as ApprovalRequest events, which
 // the sink forwards to the client over session/request_permission.
 //
-// Cwd roots the session's file tools and bash (built via builtin.Workspace).
+// Cwd roots the session's file tools and shell (built via builtin.Workspace).
 // Model, EffortOverride, and RuntimeProfile are optional session-local selectors
 // from ACP config options. MCPServers are the MCP servers the client asked the
 // agent to connect for this session. OnSessionRecovered is the service's
@@ -50,7 +50,7 @@ type SessionParams struct {
 	OnSessionRecovered func(control.SessionRecoveryInfo) error
 	// FileOverlay and Terminal are non-nil when the client advertised the
 	// matching capability at initialize: file tools then see unsaved editor
-	// buffers, and foreground bash can run in a client-owned terminal.
+	// buffers, and foreground shell can run in a client-owned terminal.
 	// Factories thread them into the controller's tool assembly.
 	FileOverlay builtin.FileOverlay
 	Terminal    builtin.TerminalRunner

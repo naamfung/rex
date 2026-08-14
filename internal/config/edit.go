@@ -1602,12 +1602,12 @@ func (c *Config) saveProjectIncrementalResolved(logicalPath, resolvedPath string
 		delta = fmt.Sprintf("config_version = %d\n", configVersion(c)) + delta
 	}
 	removePlugins := len(tomlPluginsForScope(c.Plugins, RenderScopeProject)) == 0 && tomlBodyHasSection(body, "plugins")
-	removeSandboxBash := shouldRemoveIneffectiveProjectSandboxBash(body, c)
+	removeSandboxShell := shouldRemoveIneffectiveProjectSandboxShell(body, c)
 	_, hasLegacyDesktopAutoGuard := tomlSectionKeyValue(body, "desktop", "default_auto_recovery_checkpoint")
 	_, hasRetiredAgentAutoGuard := tomlSectionKeyValue(body, "agent", "auto_recovery_checkpoint")
 	removeRetiredAutoGuard := hasLegacyDesktopAutoGuard || hasRetiredAgentAutoGuard
 	writeProviderAccess := c.Desktop.ProviderAccess != nil
-	if strings.TrimSpace(delta) == "" && !removePlugins && !removeSandboxBash && !removeRetiredAutoGuard && !writeProviderAccess {
+	if strings.TrimSpace(delta) == "" && !removePlugins && !removeSandboxShell && !removeRetiredAutoGuard && !writeProviderAccess {
 		return nil // no changes to write
 	}
 
@@ -1618,8 +1618,8 @@ func (c *Config) saveProjectIncrementalResolved(logicalPath, resolvedPath string
 	if removePlugins {
 		body = removeTOMLSection(body, "plugins")
 	}
-	if removeSandboxBash {
-		body = removeTOMLSectionKey(body, "sandbox", "bash")
+	if removeSandboxShell {
+		body = removeTOMLSectionKey(body, "sandbox", "shell")
 	}
 	if removeRetiredAutoGuard {
 		body = removeTOMLSectionKey(body, "desktop", "default_auto_recovery_checkpoint")
@@ -1631,14 +1631,14 @@ func (c *Config) saveProjectIncrementalResolved(logicalPath, resolvedPath string
 	return writeConfigFileResolved(resolvedPath, body, configFilePerm(logicalPath))
 }
 
-func shouldRemoveIneffectiveProjectSandboxBash(body string, c *Config) bool {
+func shouldRemoveIneffectiveProjectSandboxShell(body string, c *Config) bool {
 	if c == nil || runtimeGOOS != "windows" {
 		return false
 	}
-	if c.BashMode() != "off" {
+	if c.ShellMode() != "off" {
 		return false
 	}
-	value, ok := tomlSectionKeyValue(body, "sandbox", "bash")
+	value, ok := tomlSectionKeyValue(body, "sandbox", "shell")
 	return ok && tomlStringLiteralEquals(value, "enforce")
 }
 

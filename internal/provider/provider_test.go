@@ -191,7 +191,7 @@ func TestNormalizeSessionMessagesPreservesStandaloneToolMessage(t *testing.T) {
 	in := []Message{
 		{Role: RoleSystem, Content: "sys"},
 		{Role: RoleUser, Content: "run it"},
-		{Role: RoleTool, ToolCallID: "c1", Name: "bash", Content: "large output"},
+		{Role: RoleTool, ToolCallID: "c1", Name: "shell", Content: "large output"},
 	}
 	out := NormalizeSessionMessages(in)
 	if len(out) != len(in) {
@@ -207,9 +207,9 @@ func TestNormalizeSessionMessagesPreservesStandaloneToolMessage(t *testing.T) {
 
 func TestNormalizeSessionMessagesPreservesExtraToolResult(t *testing.T) {
 	in := []Message{
-		{Role: RoleAssistant, ToolCalls: []ToolCall{{ID: "c1", Name: "bash"}}},
-		{Role: RoleTool, ToolCallID: "c1", Name: "bash", Content: "ok"},
-		{Role: RoleTool, ToolCallID: "ghost", Name: "bash", Content: "saved extra output"},
+		{Role: RoleAssistant, ToolCalls: []ToolCall{{ID: "c1", Name: "shell"}}},
+		{Role: RoleTool, ToolCallID: "c1", Name: "shell", Content: "ok"},
+		{Role: RoleTool, ToolCallID: "ghost", Name: "shell", Content: "saved extra output"},
 	}
 	out := NormalizeSessionMessages(in)
 	if len(out) != len(in) {
@@ -239,7 +239,7 @@ func TestSanitizeToolPairingClosesTruncatedArgs(t *testing.T) {
 	}
 	for _, c := range cases {
 		in := []Message{
-			{Role: RoleAssistant, ToolCalls: []ToolCall{{ID: "c1", Name: "bash", Arguments: c.in}}},
+			{Role: RoleAssistant, ToolCalls: []ToolCall{{ID: "c1", Name: "shell", Arguments: c.in}}},
 			{Role: RoleTool, ToolCallID: "c1", Content: "r"},
 		}
 		out := SanitizeToolPairing(in)
@@ -551,7 +551,7 @@ func TestChunkTypeConstants(t *testing.T) {
 
 func TestToolSchemaJSON(t *testing.T) {
 	ts := ToolSchema{
-		Name:        "bash",
+		Name:        "shell",
 		Description: "Run a shell command",
 		Parameters:  json.RawMessage(`{"type":"object"}`),
 	}
@@ -559,7 +559,7 @@ func TestToolSchemaJSON(t *testing.T) {
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
 	}
-	if !contains(string(b), "bash") {
+	if !contains(string(b), "shell") {
 		t.Errorf("JSON missing name: %s", b)
 	}
 }

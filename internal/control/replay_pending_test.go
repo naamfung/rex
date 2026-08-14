@@ -24,12 +24,12 @@ func TestReplayPendingPromptsReEmitsBlockedApproval(t *testing.T) {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		_, _, _ = gateApprover{c}.Approve(context.Background(), "bash", "go test ./...", json.RawMessage(`{"command":"go test ./..."}`))
+		_, _, _ = gateApprover{c}.Approve(context.Background(), "shell", "go test ./...", json.RawMessage(`{"command":"go test ./..."}`))
 	}()
 
 	first := <-reqs
-	if first.Tool != "bash" || first.Subject != "go test ./..." {
-		t.Fatalf("first request = %+v, want bash / go test ./...", first)
+	if first.Tool != "shell" || first.Subject != "go test ./..." {
+		t.Fatalf("first request = %+v, want shell / go test ./...", first)
 	}
 
 	c.ReplayPendingPrompts()

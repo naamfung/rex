@@ -14,7 +14,7 @@ import (
 )
 
 // TreeTracker records a process tree while a command is running. Windows Job
-// Objects should own normal children, but Git Bash/MSYS launch chains can briefly
+// Objects should own normal children, but Git Shell/MSYS launch chains can briefly
 // expose grandchildren before or outside taskkill's live tree walk. Recording
 // descendants gives cancellation a second chance to terminate those escapees.
 type TreeTracker struct {

@@ -195,7 +195,7 @@ func TestStatelessRequestSanitizesMissingToolOutput(t *testing.T) {
 	client := New(Config{Name: "test", BaseURL: "https://api.deepseek.com", Model: "deepseek-v4-flash"}).(*client)
 	body, _, _ := client.buildRequestBody(provider.Request{Messages: []provider.Message{
 		{Role: provider.RoleUser, Content: "run"},
-		{Role: provider.RoleAssistant, ReasoningContent: "call", ToolCalls: []provider.ToolCall{{ID: "call_1", Name: "bash", Arguments: `{"command":"pwd"}`}}},
+		{Role: provider.RoleAssistant, ReasoningContent: "call", ToolCalls: []provider.ToolCall{{ID: "call_1", Name: "shell", Arguments: `{"command":"pwd"}`}}},
 	}})
 	items := body["input"].([]map[string]any)
 	if got := items[len(items)-1]["type"]; got != "function_call_output" {
@@ -238,11 +238,11 @@ func TestStreamDoesNotDuplicateDoneText(t *testing.T) {
 func TestFunctionArgumentEventsUseOutputItemMappingAndCumulativeProgress(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		writeEvents(w,
-			`{"type":"response.output_item.added","item":{"id":"fc_1","type":"function_call","call_id":"call_1","name":"bash"}}`,
+			`{"type":"response.output_item.added","item":{"id":"fc_1","type":"function_call","call_id":"call_1","name":"shell"}}`,
 			`{"type":"response.function_call_arguments.delta","item_id":"fc_1","delta":"{\"command\":"}`,
 			`{"type":"response.function_call_arguments.delta","item_id":"fc_1","delta":"\"pwd\"}"}`,
 			`{"type":"response.function_call_arguments.done","item_id":"fc_1","arguments":"{\"command\":\"pwd\"}"}`,
-			`{"type":"response.output_item.done","item":{"id":"fc_1","type":"function_call","call_id":"call_1","name":"bash","arguments":"{\"command\":\"pwd\"}"}}`,
+			`{"type":"response.output_item.done","item":{"id":"fc_1","type":"function_call","call_id":"call_1","name":"shell","arguments":"{\"command\":\"pwd\"}"}}`,
 			`{"type":"response.completed","response":{"id":"resp_1","usage":{"input_tokens":2,"output_tokens":2,"total_tokens":4}}}`,
 		)
 	}))
@@ -255,7 +255,7 @@ func TestFunctionArgumentEventsUseOutputItemMappingAndCumulativeProgress(t *test
 		switch chunk.Type {
 		case provider.ChunkToolCallStart:
 			starts++
-			if chunk.ToolCall.ID != "call_1" || chunk.ToolCall.Name != "bash" {
+			if chunk.ToolCall.ID != "call_1" || chunk.ToolCall.Name != "shell" {
 				t.Errorf("start = %+v", chunk.ToolCall)
 			}
 		case provider.ChunkToolCallArgsDelta:
@@ -265,7 +265,7 @@ func TestFunctionArgumentEventsUseOutputItemMappingAndCumulativeProgress(t *test
 			}
 		case provider.ChunkToolCall:
 			completed++
-			if chunk.ToolCall.ID != "call_1" || chunk.ToolCall.Name != "bash" || chunk.ToolCall.Arguments != `{"command":"pwd"}` {
+			if chunk.ToolCall.ID != "call_1" || chunk.ToolCall.Name != "shell" || chunk.ToolCall.Arguments != `{"command":"pwd"}` {
 				t.Errorf("complete = %+v", chunk.ToolCall)
 			}
 		}

@@ -27,7 +27,7 @@ type Tool interface {
 	// ReadOnly reports whether the tool has no observable side effects on the
 	// host. The agent parallelises a batch of tool calls only when every call
 	// in the batch is ReadOnly; mixed batches stay sequential so write/read
-	// ordering is preserved. bash and plugin tools must return false because
+	// ordering is preserved. shell and plugin tools must return false because
 	// their effects can't be inferred statically from args.
 	ReadOnly() bool
 }
@@ -225,7 +225,7 @@ type SnipHint struct {
 
 // SnipHinter is an optional capability a Tool implements when its output has a
 // known shape that a generic head/tail split would garble — e.g. read_file
-// front-loads the most relevant lines, while bash output is equally meaningful
+// front-loads the most relevant lines, while shell output is equally meaningful
 // at both ends. Type-assert a Tool to discover support; tools that omit it take
 // the ReadOnly-tiered default in the maintainer.
 type SnipHinter interface {

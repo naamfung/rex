@@ -15,7 +15,7 @@ import (
 )
 
 // docState tracks what we last sent the server for a document, so ensureSynced
-// can detect an out-of-band disk edit (any tool, including bash) by stat alone.
+// can detect an out-of-band disk edit (any tool, including shell) by stat alone.
 type docState struct {
 	version int
 	size    int64

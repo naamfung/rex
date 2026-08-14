@@ -386,7 +386,7 @@ func pluginHookExecutionConfigForPlatform(h pluginpkg.Hook, root, goos string) H
 		mode = ExecutionShell
 	}
 	expansionRoot := root
-	if goos == "windows" && mode == ExecutionShell && strings.EqualFold(strings.TrimSpace(h.Shell), "bash") {
+	if goos == "windows" && mode == ExecutionShell && strings.EqualFold(strings.TrimSpace(h.Shell), "shell") {
 		expansionRoot = strings.ReplaceAll(root, `\`, "/")
 	}
 	command := expandPluginRoot(h.Command, expansionRoot)
@@ -552,7 +552,7 @@ var claudeToolNames = buildClaudeToolNames()
 
 func buildClaudeToolNames() map[string]string {
 	out := map[string]string{
-		"bash":            "Bash",
+		"shell":            "Shell",
 		"read_file":       "Read",
 		"write_file":      "Write",
 		"edit_file":       "Edit",
@@ -565,7 +565,7 @@ func buildClaudeToolNames() map[string]string {
 		"read_only_skill": "Skill",
 		"todo_write":      "TodoWrite",
 		"notebook_edit":   "NotebookEdit",
-		"bash_output":     "TaskOutput",
+		"shell_output":     "TaskOutput",
 		"wait":            "TaskOutput",
 		"kill_shell":      "TaskStop",
 	}
@@ -578,7 +578,7 @@ func buildClaudeToolNames() map[string]string {
 // claudeToolMatchAliases lists every tool name — current and legacy — an
 // imported hook's matcher may have been authored against for a Rex
 // tool, so a matcher written against an older Claude Code tool name keeps
-// firing after Claude renames the tool (Task became Agent; BashOutput/KillShell
+// firing after Claude renames the tool (Task became Agent; ShellOutput/KillShell
 // became TaskOutput/TaskStop). claudeFacingToolName (the emitted tool_name
 // payload) always reports the current name; only matcher evaluation considers
 // aliases.
@@ -589,8 +589,8 @@ func buildClaudeToolMatchAliases() map[string][]string {
 	for _, name := range claudeAgentSpawningTools {
 		out[name] = []string{"Agent", "Task"}
 	}
-	out["bash_output"] = []string{"TaskOutput", "BashOutput"}
-	out["wait"] = []string{"TaskOutput", "BashOutput"}
+	out["shell_output"] = []string{"TaskOutput", "ShellOutput"}
+	out["wait"] = []string{"TaskOutput", "ShellOutput"}
 	out["kill_shell"] = []string{"TaskStop", "KillShell"}
 	return out
 }
@@ -621,7 +621,7 @@ func claudeFacingToolName(name string) string {
 // name — Rex's file tools use "path", Claude's use "file_path" — so a
 // hook script reading e.g. ".tool_input.file_path" sees the value instead of
 // failing open on an empty field. Only tools whose Rex schema differs
-// from Claude's by a plain key rename are listed: Bash's "command",
+// from Claude's by a plain key rename are listed: Shell's "command",
 // Glob/Grep's "pattern"/"path", web_fetch's "url", ask's "questions",
 // todo_write's "todos", and task/read_only_task's "prompt"/"description"
 // already use Claude's field names. Agent description can still be absent and
@@ -638,7 +638,7 @@ var claudeToolInputKeyRenames = map[string]map[string]string{
 	"notebook_edit":   {"path": "notebook_path"},
 	"run_skill":       {"name": "skill", "arguments": "args"},
 	"read_only_skill": {"name": "skill", "arguments": "args"},
-	"bash_output":     {"job_id": "task_id"},
+	"shell_output":     {"job_id": "task_id"},
 	"kill_shell":      {"job_id": "task_id"},
 	// The dedicated subagent wrappers take their task text as "task";
 	// Claude's Agent tool calls the same thing "prompt".
@@ -699,7 +699,7 @@ func claudeFacingToolInput(toolName string, args json.RawMessage, cwd string) js
 			changed = true
 		}
 	}
-	if toolName == "bash_output" {
+	if toolName == "shell_output" {
 		obj["block"] = json.RawMessage("false")
 		obj["timeout"] = json.RawMessage("0")
 		changed = true
@@ -1073,16 +1073,16 @@ type SpawnInput struct {
 // RuntimeOptions carries resolved host dependencies into Hook execution.
 // It is runtime-only and never changes persisted Hook configuration.
 type RuntimeOptions struct {
-	BashPath string
+	ShellPath string
 }
 
-// RuntimeOptionsForShell carries an explicitly configured Bash path into Hook
+// RuntimeOptionsForShell carries an explicitly configured Shell path into Hook
 // execution while leaving other interpreter preferences independent.
 func RuntimeOptionsForShell(prefer, path string) RuntimeOptions {
-	if !strings.EqualFold(strings.TrimSpace(prefer), "bash") {
+	if !strings.EqualFold(strings.TrimSpace(prefer), "shell") {
 		return RuntimeOptions{}
 	}
-	return RuntimeOptions{BashPath: strings.TrimSpace(path)}
+	return RuntimeOptions{ShellPath: strings.TrimSpace(path)}
 }
 
 // RuntimeIssue identifies one plugin Hook whose host dependency is unavailable.
@@ -1222,15 +1222,15 @@ func marshalPayload(payload Payload, format string) string {
 }
 
 // claudeToolResponse adapts a Rex tool result to the tool_response a
-// Claude-authored PostToolUse hook reads. Claude's Bash response is an object
+// Claude-authored PostToolUse hook reads. Claude's Shell response is an object
 // — {stdout, stderr, interrupted}, the fields the official security-guidance
 // plugin's commit/push checks read (a non-object response is treated as empty
-// and the check silently passes) — while Rex's bash returns one combined
+// and the check silently passes) — while Rex's shell returns one combined
 // output string, so it is wrapped with the failure error as stderr. Other
 // tools' results pass through as before: raw JSON when the result is a JSON
 // document, else the plain string.
 func claudeToolResponse(p Payload) any {
-	if (p.Event == PostToolUse || p.Event == PostToolUseFailure) && claudeFacingToolName(p.ToolName) == "Bash" {
+	if (p.Event == PostToolUse || p.Event == PostToolUseFailure) && claudeFacingToolName(p.ToolName) == "Shell" {
 		return map[string]any{
 			"stdout":      p.ToolResult,
 			"stderr":      p.Error,
@@ -1372,7 +1372,7 @@ func spawnExecCommand(ctx context.Context, command string, args []string, option
 			return cmd, nil
 		}
 		if resolvedShell, resolvedArgs, matched, err := windowsPOSIXShellArgvInvocationWith(command, args, func() (string, error) {
-			return resolveWindowsHookBash(options.BashPath)
+			return resolveWindowsHookShell(options.ShellPath)
 		}); matched {
 			if err != nil {
 				return nil, err
@@ -1389,7 +1389,7 @@ func spawnExecCommand(ctx context.Context, command string, args []string, option
 //   - on Windows, a recognized node -e stdin-hook command: `cmd /c` mangles
 //     quoted JS (&, %, nested quotes), which is the breakage this repair
 //     exists for, and cmd performs no POSIX-style $ expansion to preserve.
-//   - on Windows, an explicit `sh -c` / `bash -c` command: Git Bash is often
+//   - on Windows, an explicit `sh -c` / `shell -c` command: Git Shell is often
 //     installed outside cmd.exe's PATH, and direct exec preserves its quoting.
 //
 // POSIX commands that were already well-formed keep their shell semantics
@@ -1410,7 +1410,7 @@ func spawnLegacyCommand(ctx context.Context, command string, args []string, opti
 			return cmd, nil
 		}
 		if shell, args, matched, err := windowsPOSIXShellInvocationWith(command, func() (string, error) {
-			return resolveWindowsHookBash(options.BashPath)
+			return resolveWindowsHookShell(options.ShellPath)
 		}); matched {
 			if err != nil {
 				return nil, err
@@ -1446,15 +1446,15 @@ func spawnShellCommand(ctx context.Context, command, preferred string, options R
 			return rawShellCommand(ctx, sh, command)
 		}
 		return exec.CommandContext(ctx, "sh", "-c", command), nil
-	case "bash":
+	case "shell":
 		if runtime.GOOS == "windows" {
-			path, err := resolveWindowsHookBash(options.BashPath)
+			path, err := resolveWindowsHookShell(options.ShellPath)
 			if err != nil {
 				return nil, err
 			}
 			return exec.CommandContext(ctx, path, "-c", command), nil
 		}
-		return exec.CommandContext(ctx, "bash", "-c", command), nil
+		return exec.CommandContext(ctx, "shell", "-c", command), nil
 	case "powershell", "pwsh":
 		sh := sandbox.ResolveShell(preferred, "", nil)
 		if sh.Kind != sandbox.ShellPowerShell {
@@ -1477,21 +1477,21 @@ func spawnShellCommand(ctx context.Context, command, preferred string, options R
 
 // CheckRuntime reports an unavailable host dependency without running a Hook.
 func CheckRuntime(config HookConfig, options RuntimeOptions) error {
-	return checkRuntimeForPlatform(config, options, runtime.GOOS, resolveWindowsHookBash)
+	return checkRuntimeForPlatform(config, options, runtime.GOOS, resolveWindowsHookShell)
 }
 
-func checkRuntimeForPlatform(config HookConfig, options RuntimeOptions, goos string, resolveBash func(string) (string, error)) error {
-	if goos != "windows" || !requiresWindowsBash(config) {
+func checkRuntimeForPlatform(config HookConfig, options RuntimeOptions, goos string, resolveShell func(string) (string, error)) error {
+	if goos != "windows" || !requiresWindowsShell(config) {
 		return nil
 	}
-	_, err := resolveBash(options.BashPath)
+	_, err := resolveShell(options.ShellPath)
 	return err
 }
 
-func requiresWindowsBash(config HookConfig) bool {
+func requiresWindowsShell(config HookConfig) bool {
 	switch config.ExecutionMode {
 	case ExecutionShell:
-		return strings.EqualFold(strings.TrimSpace(config.Shell), "bash")
+		return strings.EqualFold(strings.TrimSpace(config.Shell), "shell")
 	case ExecutionExec:
 		return isBarePOSIXShellWord(config.Command) && hasCommandStringFlag(config.Argv)
 	case ExecutionLegacy:

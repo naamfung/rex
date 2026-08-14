@@ -17,7 +17,7 @@ import (
 )
 
 // slowTool is a tool that takes a noticeable amount of time to execute,
-// simulating a long-running bash command or other blocking operation.
+// simulating a long-running shell command or other blocking operation.
 type slowTool struct{}
 
 func (slowTool) Name() string { return "slow_tool" }

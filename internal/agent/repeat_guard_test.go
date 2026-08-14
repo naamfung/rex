@@ -82,15 +82,15 @@ func (f stateAwareWriterTool) Preview(json.RawMessage) (diff.Change, error) {
 	return diff.Change{}, errors.New("old_string not found in prompt.txt")
 }
 
-func TestRepeatGuardBlocksRepeatedSuccessfulBashFileWrite(t *testing.T) {
+func TestRepeatGuardBlocksRepeatedSuccessfulShellFileWrite(t *testing.T) {
 	var calls int32
 	reg := tool.NewRegistry()
-	reg.Add(fakeTool{name: "bash", readOnly: false, calls: &calls})
+	reg.Add(fakeTool{name: "shell", readOnly: false, calls: &calls})
 	args := `{"command":"python -c \"with open('prompt.txt', 'w') as f: f.write('hello')\""}`
 	prov := &scriptedProvider{name: "p", turns: [][]provider.Chunk{
-		{toolCallChunk("c1", "bash", args), {Type: provider.ChunkDone}},
-		{toolCallChunk("c2", "bash", args), {Type: provider.ChunkDone}},
-		{toolCallChunk("c3", "bash", args), {Type: provider.ChunkDone}},
+		{toolCallChunk("c1", "shell", args), {Type: provider.ChunkDone}},
+		{toolCallChunk("c2", "shell", args), {Type: provider.ChunkDone}},
+		{toolCallChunk("c3", "shell", args), {Type: provider.ChunkDone}},
 		{{Type: provider.ChunkText, Text: "done"}, {Type: provider.ChunkDone}},
 	}}
 	a := New(prov, reg, NewSession(""), Options{}, event.Discard)
@@ -99,9 +99,9 @@ func TestRepeatGuardBlocksRepeatedSuccessfulBashFileWrite(t *testing.T) {
 		t.Fatalf("Run: %v", err)
 	}
 	if got := atomic.LoadInt32(&calls); got != 2 {
-		t.Fatalf("bash executed %d times, want 2 before the repeat guard blocks", got)
+		t.Fatalf("shell executed %d times, want 2 before the repeat guard blocks", got)
 	}
-	results := toolResults(a.session, "bash")
+	results := toolResults(a.session, "shell")
 	if len(results) != 3 {
 		t.Fatalf("tool results = %d, want 3", len(results))
 	}
@@ -111,15 +111,15 @@ func TestRepeatGuardBlocksRepeatedSuccessfulBashFileWrite(t *testing.T) {
 	}
 }
 
-func TestRepeatGuardAllowsRepeatedNonWritingBashCommand(t *testing.T) {
+func TestRepeatGuardAllowsRepeatedNonWritingShellCommand(t *testing.T) {
 	var calls int32
 	reg := tool.NewRegistry()
-	reg.Add(fakeTool{name: "bash", readOnly: false, calls: &calls})
+	reg.Add(fakeTool{name: "shell", readOnly: false, calls: &calls})
 	args := `{"command":"go test ./internal/agent"}`
 	prov := &scriptedProvider{name: "p", turns: [][]provider.Chunk{
-		{toolCallChunk("c1", "bash", args), {Type: provider.ChunkDone}},
-		{toolCallChunk("c2", "bash", args), {Type: provider.ChunkDone}},
-		{toolCallChunk("c3", "bash", args), {Type: provider.ChunkDone}},
+		{toolCallChunk("c1", "shell", args), {Type: provider.ChunkDone}},
+		{toolCallChunk("c2", "shell", args), {Type: provider.ChunkDone}},
+		{toolCallChunk("c3", "shell", args), {Type: provider.ChunkDone}},
 		{{Type: provider.ChunkText, Text: "done"}, {Type: provider.ChunkDone}},
 	}}
 	a := New(prov, reg, NewSession(""), Options{}, event.Discard)
@@ -128,14 +128,14 @@ func TestRepeatGuardAllowsRepeatedNonWritingBashCommand(t *testing.T) {
 		t.Fatalf("Run: %v", err)
 	}
 	if got := atomic.LoadInt32(&calls); got != 3 {
-		t.Fatalf("bash executed %d times, want 3 for non-writing commands", got)
+		t.Fatalf("shell executed %d times, want 3 for non-writing commands", got)
 	}
-	if last := lastToolResult(a.session, "bash"); strings.Contains(last, "[loop guard]") {
-		t.Fatalf("non-writing bash should not trip the repeat guard, got %q", last)
+	if last := lastToolResult(a.session, "shell"); strings.Contains(last, "[loop guard]") {
+		t.Fatalf("non-writing shell should not trip the repeat guard, got %q", last)
 	}
 }
 
-func TestRepeatGuardBashWriteRedirectDetectionUsesAST(t *testing.T) {
+func TestRepeatGuardShellWriteRedirectDetectionUsesAST(t *testing.T) {
 	tests := []struct {
 		name string
 		cmd  string
@@ -212,7 +212,7 @@ func TestRepeatGuardBashWriteRedirectDetectionUsesAST(t *testing.T) {
 	}
 }
 
-func TestRepeatGuardNormalizesStaticBashFields(t *testing.T) {
+func TestRepeatGuardNormalizesStaticShellFields(t *testing.T) {
 	singleQuoted := normalizeShellCommand(`printf '%s\n' 'hello world'`)
 	doubleQuoted := normalizeShellCommand(`printf "%s\n" "hello world"`)
 	if singleQuoted != doubleQuoted {

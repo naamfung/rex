@@ -241,7 +241,7 @@ func (o *MutationObserver) AfterMutation(path, tool string) {
 	})
 }
 
-// RecordGap attaches an explicit coverage gap (bash, hook, MCP, …).
+// RecordGap attaches an explicit coverage gap (shell, hook, MCP, …).
 func (o *MutationObserver) RecordGap(gap CoverageGap) {
 	if o == nil || o.store == nil {
 		return

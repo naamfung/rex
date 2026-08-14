@@ -100,13 +100,13 @@ func TestSubagentStopFiresForForegroundTask(t *testing.T) {
 // an unblocked call runs and fires PostToolUse.
 func TestPreToolUseHookBlocks(t *testing.T) {
 	reg := tool.NewRegistry()
-	reg.Add(fakeTool{name: "bash", readOnly: false})
+	reg.Add(fakeTool{name: "shell", readOnly: false})
 	reg.Add(fakeTool{name: "read_file", readOnly: true})
 
-	h := &stubHooks{blockPre: map[string]bool{"bash": true}}
+	h := &stubHooks{blockPre: map[string]bool{"shell": true}}
 	a := New(nil, reg, NewSession(""), Options{Hooks: h}, event.Discard)
 
-	blocked := a.executeOne(context.Background(), provider.ToolCall{Name: "bash", Arguments: `{"command":"x"}`})
+	blocked := a.executeOne(context.Background(), provider.ToolCall{Name: "shell", Arguments: `{"command":"x"}`})
 	if !blocked.blocked || !strings.HasPrefix(blocked.output, "blocked:") {
 		t.Errorf("PreToolUse block should yield a blocked result, got %+v", blocked)
 	}
@@ -119,7 +119,7 @@ func TestPreToolUseHookBlocks(t *testing.T) {
 		t.Errorf("unblocked call should run, got %+v", ok)
 	}
 
-	if got := strings.Join(h.preSeen, ","); got != "bash,read_file" {
+	if got := strings.Join(h.preSeen, ","); got != "shell,read_file" {
 		t.Errorf("PreToolUse should fire for both calls, saw %q", got)
 	}
 	// PostToolUse fires only for the call that actually ran.

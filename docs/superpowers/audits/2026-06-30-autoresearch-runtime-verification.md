@@ -54,7 +54,7 @@ TypeScript tests, and the running Wails app was smoke-tested through `./dev`.
 
 ## Commands Run
 
-```bash
+```shell
 GOCACHE=/private/tmp/rex-go-build-cache go test ./internal/autoresearch ./internal/control -count=1
 GOCACHE=/private/tmp/rex-go-build-cache go test . -run 'TestAutoResearch|TestMetaReportsGoalStatus' -count=1
 GOCACHE=/private/tmp/rex-go-build-cache go test . -count=1

@@ -24,8 +24,8 @@ name = "missing-command"
 command = "rex-command-that-does-not-exist"
 
 [permissions]
-allow = ["bash"]
-deny = ["bash"]
+allow = ["shell"]
+deny = ["shell"]
 `
 	if err := os.WriteFile(filepath.Join(home, "config.toml"), []byte(configText), 0o600); err != nil {
 		t.Fatal(err)

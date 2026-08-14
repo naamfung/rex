@@ -179,18 +179,18 @@ func TestMemoryApprovalIgnoresAutoApproveTools(t *testing.T) {
 
 func TestToolApprovalModeAutoKeepsAskRules(t *testing.T) {
 	c := New(Options{
-		Policy: permission.New("ask", nil, []string{"bash(git commit*)"}, []string{"bash(rm*)"}),
+		Policy: permission.New("ask", nil, []string{"shell(git commit*)"}, []string{"shell(rm*)"}),
 	})
 	c.SetToolApprovalMode(ToolApprovalAuto)
 
 	gate := c.newInteractiveGate()
-	if got := gate.Policy.Decide("bash", false, json.RawMessage(`{"command":"go test ./..."}`)); got != permission.Allow {
+	if got := gate.Policy.Decide("shell", false, json.RawMessage(`{"command":"go test ./..."}`)); got != permission.Allow {
 		t.Fatalf("auto mode fallback = %v, want allow", got)
 	}
-	if got := gate.Policy.Decide("bash", false, json.RawMessage(`{"command":"git commit -m x"}`)); got != permission.Ask {
+	if got := gate.Policy.Decide("shell", false, json.RawMessage(`{"command":"git commit -m x"}`)); got != permission.Ask {
 		t.Fatalf("explicit ask rule = %v, want ask", got)
 	}
-	if got := gate.Policy.Decide("bash", false, json.RawMessage(`{"command":"rm -rf build"}`)); got != permission.Deny {
+	if got := gate.Policy.Decide("shell", false, json.RawMessage(`{"command":"rm -rf build"}`)); got != permission.Deny {
 		t.Fatalf("deny rule = %v, want deny", got)
 	}
 	if c.AutoApproveTools() {
@@ -221,7 +221,7 @@ func TestToolApprovalModeYoloForcesMemoryAskRules(t *testing.T) {
 		}
 	}
 	// Verify that regular tools ARE auto-allowed in YOLO (sanity check).
-	if got := gate.Policy.Decide("bash", false, json.RawMessage(`{"command":"go test ./..."}`)); got != permission.Allow {
+	if got := gate.Policy.Decide("shell", false, json.RawMessage(`{"command":"go test ./..."}`)); got != permission.Allow {
 		t.Fatalf("regular tool under yolo mode = %v, want allow", got)
 	}
 }
@@ -229,8 +229,8 @@ func TestToolApprovalModeYoloForcesMemoryAskRules(t *testing.T) {
 func TestToolApprovalModeDontAskDeniesWithoutPrompt(t *testing.T) {
 	requests := 0
 	c := New(Options{
-		Policy: permission.New("ask", nil, []string{"bash(git commit*)"}, nil).
-			WithSessionAllow([]string{"bash(go test*)"}),
+		Policy: permission.New("ask", nil, []string{"shell(git commit*)"}, nil).
+			WithSessionAllow([]string{"shell(go test*)"}),
 		Sink: event.FuncSink(func(e event.Event) {
 			if e.Kind == event.ApprovalRequest {
 				requests++
@@ -240,11 +240,11 @@ func TestToolApprovalModeDontAskDeniesWithoutPrompt(t *testing.T) {
 	c.SetToolApprovalMode(ToolApprovalDontAsk)
 	gate := c.newInteractiveGate()
 
-	allow, _, err := gate.Check(context.Background(), "bash", json.RawMessage(`{"command":"go test ./..."}`), false)
+	allow, _, err := gate.Check(context.Background(), "shell", json.RawMessage(`{"command":"go test ./..."}`), false)
 	if err != nil || !allow {
 		t.Fatalf("session-allowed call = (%v, %v), want allow", allow, err)
 	}
-	allow, _, err = gate.Check(context.Background(), "bash", json.RawMessage(`{"command":"git commit -m x"}`), false)
+	allow, _, err = gate.Check(context.Background(), "shell", json.RawMessage(`{"command":"git commit -m x"}`), false)
 	if err != nil || allow {
 		t.Fatalf("explicit ask under dontAsk = (%v, %v), want deny", allow, err)
 	}
@@ -305,7 +305,7 @@ func TestToolApprovalModeAutoDrainsPendingFallbackApproval(t *testing.T) {
 func TestToolApprovalModeAutoDoesNotDrainPendingExplicitAsk(t *testing.T) {
 	approvalRequests := make(chan event.Approval, 1)
 	c := New(Options{
-		Policy: permission.New("ask", nil, []string{"bash(git commit*)"}, nil),
+		Policy: permission.New("ask", nil, []string{"shell(git commit*)"}, nil),
 		Sink: event.FuncSink(func(e event.Event) {
 			if e.Kind == event.ApprovalRequest {
 				approvalRequests <- e.Approval
@@ -316,7 +316,7 @@ func TestToolApprovalModeAutoDoesNotDrainPendingExplicitAsk(t *testing.T) {
 	done := make(chan bool, 1)
 	errs := make(chan error, 1)
 	go func() {
-		allow, _, err := c.requestApproval(context.Background(), "bash", "git commit -m x", nil)
+		allow, _, err := c.requestApproval(context.Background(), "shell", "git commit -m x", nil)
 		if err != nil {
 			errs <- err
 			return
@@ -361,7 +361,7 @@ func TestToolApprovalModeYoloBypassesApprovalPrompts(t *testing.T) {
 	if !c.AutoApproveTools() {
 		t.Fatal("YOLO mode should satisfy legacy AutoApproveTools")
 	}
-	allow, remember, err := c.requestApproval(context.Background(), "bash", "go test ./...", nil)
+	allow, remember, err := c.requestApproval(context.Background(), "shell", "go test ./...", nil)
 	if err != nil || !allow || remember {
 		t.Fatalf("requestApproval in YOLO = (%v,%v,%v), want allow without remember", allow, remember, err)
 	}
@@ -614,7 +614,7 @@ func TestSetAutoApproveToolsDoesNotDrainPendingPlanModeReadOnlyCommandTrust(t *t
 	select {
 	case approval = <-approvalRequests:
 	case <-time.After(30 * time.Second):
-		t.Fatal("plan-mode bash read-only command trust approval request was not emitted")
+		t.Fatal("plan-mode shell read-only command trust approval request was not emitted")
 	}
 	if approval.Tool != agent.PlanModeReadOnlyCommandApprovalTool {
 		t.Fatalf("approval tool = %q, want %q", approval.Tool, agent.PlanModeReadOnlyCommandApprovalTool)
@@ -624,21 +624,21 @@ func TestSetAutoApproveToolsDoesNotDrainPendingPlanModeReadOnlyCommandTrust(t *t
 
 	select {
 	case got := <-done:
-		t.Fatalf("SetAutoApproveTools must not auto-answer plan-mode bash read-only command trust; got %+v", got)
+		t.Fatalf("SetAutoApproveTools must not auto-answer plan-mode shell read-only command trust; got %+v", got)
 	case <-time.After(50 * time.Millisecond):
 	}
 	if !c.AutoApproveTools() {
-		t.Fatal("tool auto-approval should turn on while plan-mode bash read-only command trust stays pending")
+		t.Fatal("tool auto-approval should turn on while plan-mode shell read-only command trust stays pending")
 	}
 
 	c.Approve(approval.ID, true, false, false)
 	select {
 	case got := <-done:
 		if got.err != nil || !got.allow || got.reason != "" {
-			t.Fatalf("manual plan-mode bash read-only command trust approval = %+v, want allow", got)
+			t.Fatalf("manual plan-mode shell read-only command trust approval = %+v, want allow", got)
 		}
 	case <-time.After(30 * time.Second):
-		t.Fatal("plan-mode bash read-only command trust approval stayed blocked after Approve")
+		t.Fatal("plan-mode shell read-only command trust approval stayed blocked after Approve")
 	}
 }
 
@@ -1223,11 +1223,11 @@ func TestAskSerializesBehindPromptLockEvenWithBypass(t *testing.T) {
 // drain, and auto keeps approvals an allow policy would not cover.
 func TestApplyToolApprovalModeReportsDrainedIDs(t *testing.T) {
 	c := New(Options{
-		Policy: permission.New("ask", nil, []string{"bash(git commit*)"}, nil),
+		Policy: permission.New("ask", nil, []string{"shell(git commit*)"}, nil),
 	})
 
-	autoOKID, autoOKReply := c.approval.register("bash", "go test ./...", "")
-	askRuleID, askRuleReply := c.approval.register("bash", "git commit -m x", "")
+	autoOKID, autoOKReply := c.approval.register("shell", "go test ./...", "")
+	askRuleID, askRuleReply := c.approval.register("shell", "git commit -m x", "")
 	planID, planReply := c.approval.registerDecision(planApprovalTool, "", "", true, false)
 
 	drained := c.ApplyToolApprovalMode(ToolApprovalAuto)

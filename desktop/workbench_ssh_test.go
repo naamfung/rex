@@ -17,7 +17,7 @@ import (
 
 func TestGoSSHStreamSurfacesMissingRemoteCLI(t *testing.T) {
 	stderr := newBoundedRemoteSSHStderr(1024)
-	_, _ = stderr.Write([]byte("bash: rex: command not found\n"))
+	_, _ = stderr.Write([]byte("shell: rex: command not found\n"))
 	stream := &goSSHStream{
 		stdout: strings.NewReader(""), stderr: stderr, ctx: context.Background(),
 		waitCh: make(chan error, 1),

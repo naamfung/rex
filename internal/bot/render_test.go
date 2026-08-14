@@ -17,7 +17,7 @@ func TestApprovalCardCarriesChatType(t *testing.T) {
 	if got := renderApprovalText(event.Approval{
 		ID: "r1", Tool: "write_file", Subject: "a.go", Kind: "recovery",
 		Recovery: &event.RecoveryApproval{
-			FailedTool: "bash", FailedSummary: "exit 1", Diagnosis: "nil pointer",
+			FailedTool: "shell", FailedSummary: "exit 1", Diagnosis: "nil pointer",
 			NextTool: "write_file", NextAction: "edit a.go", ChangeRationale: "strategy change",
 			SourceAgent: "subagent",
 		},
@@ -61,7 +61,7 @@ func TestApprovalCardCarriesChatType(t *testing.T) {
 		t.Fatalf("plan-change card header = %q", planCard.Header)
 	}
 
-	card := approvalCard(event.Approval{ID: "approval-1", Tool: "bash", Subject: "ls"}, ChatDM, "allowed-user")
+	card := approvalCard(event.Approval{ID: "approval-1", Tool: "shell", Subject: "ls"}, ChatDM, "allowed-user")
 	if len(card.Elements) < 2 {
 		t.Fatalf("approval card elements = %d, want at least 2", len(card.Elements))
 	}
@@ -255,7 +255,7 @@ func TestRenderSinkLimitsProgressMessages(t *testing.T) {
 
 	for i := 0; i < renderMaxProgressMessages+2; i++ {
 		sink.lastProgress = time.Now().Add(-renderProgressMinInterval)
-		sink.Emit(event.Event{Kind: event.ToolDispatch, Tool: event.Tool{ID: "tool", Name: "bash"}})
+		sink.Emit(event.Event{Kind: event.ToolDispatch, Tool: event.Tool{ID: "tool", Name: "shell"}})
 	}
 
 	sent := adapter.sentMessages()

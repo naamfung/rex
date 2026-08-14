@@ -124,7 +124,7 @@ func TestSetActiveSessionPath_AcceptsTrustedDotDotPath(t *testing.T) {
 		t.Fatalf("trusted dotdot path unexpectedly emitted a warning: %v", sink.texts())
 	}
 
-	j := m.StartForSession("session-a", "bash", "trusted relative path", func(_ context.Context, _ io.Writer) (string, error) {
+	j := m.StartForSession("session-a", "shell", "trusted relative path", func(_ context.Context, _ io.Writer) (string, error) {
 		return "ok", nil
 	})
 	<-j.done
@@ -220,7 +220,7 @@ func TestSetActiveSessionPath_AcceptsValidInput(t *testing.T) {
 	// next to the transcript, demonstrating the cache path is intact.
 	ran := false
 	done := make(chan struct{})
-	j := m.StartForSession("session-a", "bash", "round trip", func(_ context.Context, _ io.Writer) (string, error) {
+	j := m.StartForSession("session-a", "shell", "round trip", func(_ context.Context, _ io.Writer) (string, error) {
 		ran = true
 		close(done)
 		return "ok", nil

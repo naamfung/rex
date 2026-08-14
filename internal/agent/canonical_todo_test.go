@@ -10,10 +10,10 @@ import (
 )
 
 func TestFinalReadinessFallsBackToCanonicalTodos(t *testing.T) {
-	ran := evidence.Receipt{ToolName: "bash", Success: true, Command: "git push"}
+	ran := evidence.Receipt{ToolName: "shell", Success: true, Command: "git push"}
 	open := []evidence.TodoItem{{Content: "push", Status: "completed"}, {Content: "rebase", Status: "pending"}}
 
-	// Turn did work (a successful bash) but issued no todo_write this turn, so the
+	// Turn did work (a successful shell) but issued no todo_write this turn, so the
 	// per-turn ledger has no list — the canonical state must still gate.
 	a := &Agent{evidence: readinessLedger(ran), todoState: open}
 	if got := a.finalReadinessFailure(); !strings.Contains(got, "incomplete") {

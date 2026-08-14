@@ -2014,7 +2014,7 @@ export type JobListResultRaw = {
   "hasMore": boolean;
   "jobs": Array<{
     "id": string;
-    "kind": "bash" | "task";
+    "kind": "shell" | "task";
     "label": string;
     "startedAt": number;
     "status": "running";
@@ -2025,7 +2025,7 @@ export type JobListResultHydrated = {
   "hasMore": boolean;
   "jobs": Array<{
     "id": string;
-    "kind": "bash" | "task";
+    "kind": "shell" | "task";
     "label": string;
     "startedAt": number;
     "status": "running";
@@ -4196,7 +4196,7 @@ export type SessionSubscribeResultRaw = {
     "hostEpoch": string;
     "jobs": Array<{
       "id": string;
-      "kind": "bash" | "task";
+      "kind": "shell" | "task";
       "label": string;
       "startedAt": number;
       "status": "running";
@@ -4619,7 +4619,7 @@ export type SessionSubscribeResultHydrated = {
     "hostEpoch": string;
     "jobs": Array<{
       "id": string;
-      "kind": "bash" | "task";
+      "kind": "shell" | "task";
       "label": string;
       "startedAt": number;
       "status": "running";

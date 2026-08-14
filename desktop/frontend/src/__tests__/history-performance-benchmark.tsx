@@ -48,7 +48,7 @@ function syntheticHistory(c: BenchCase): HistoryMessage[] {
       const id = `call_${turn}_${tool}`;
       toolCalls.push({
         id,
-        name: "bash",
+        name: "shell",
         arguments: c.archived ? "" : `{"command":"synthetic ${turn} ${tool}"}`,
         argumentsArchived: c.archived || undefined,
         subject: c.archived ? `synthetic ${turn} ${tool}` : undefined,
@@ -61,7 +61,7 @@ function syntheticHistory(c: BenchCase): HistoryMessage[] {
       messages.push({
         role: "tool",
         toolCallId: id,
-        toolName: "bash",
+        toolName: "shell",
         content: c.archived ? "" : output,
         toolResultArchived: c.archived || undefined,
       });

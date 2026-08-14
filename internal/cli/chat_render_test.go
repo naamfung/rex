@@ -228,7 +228,7 @@ func TestFlushableMarkdownPrefixKeepsOpenFence(t *testing.T) {
 // summary when the result lands.
 func TestToolProgressStreamsThenCollapses(t *testing.T) {
 	m := newTestChatTUI()
-	m.ingestEvent(event.Event{Kind: event.ToolDispatch, Tool: event.Tool{ID: "b1", Name: "bash", Args: `{"command":"go test ./..."}`}})
+	m.ingestEvent(event.Event{Kind: event.ToolDispatch, Tool: event.Tool{ID: "b1", Name: "shell", Args: `{"command":"go test ./..."}`}})
 	m.ingestEvent(event.Event{Kind: event.ToolProgress, Tool: event.Tool{ID: "b1", Output: "ok pkg/a\n"}})
 	m.ingestEvent(event.Event{Kind: event.ToolProgress, Tool: event.Tool{ID: "b1", Output: "ok pkg/b\n"}})
 
@@ -240,7 +240,7 @@ func TestToolProgressStreamsThenCollapses(t *testing.T) {
 		t.Fatalf("live output should use the ⎿ connector:\n%s", joined)
 	}
 
-	m.ingestEvent(event.Event{Kind: event.ToolResult, Tool: event.Tool{ID: "b1", Name: "bash", Output: "ok pkg/a\nok pkg/b\n"}})
+	m.ingestEvent(event.Event{Kind: event.ToolResult, Tool: event.Tool{ID: "b1", Name: "shell", Output: "ok pkg/a\nok pkg/b\n"}})
 	joined = strings.Join(m.transcript, "\n")
 	if strings.Contains(joined, "ok pkg/a") {
 		t.Fatalf("output should collapse after completion:\n%s", joined)
@@ -278,7 +278,7 @@ func TestToolWorkingLineThenClears(t *testing.T) {
 }
 
 // TestConsecutiveToolCallsKeepMarkersUnderOwnCard is a regression test for
-// back-to-back Bash tool calls. Before the fix, the late ToolProgress for
+// back-to-back Shell tool calls. Before the fix, the late ToolProgress for
 // the first tool (already superseded in the controller by a second
 // ToolDispatch) appended a fresh live block at the end of the transcript
 // under the *second* tool's card. Both "⎿" markers then stacked at the
@@ -288,25 +288,25 @@ func TestToolWorkingLineThenClears(t *testing.T) {
 // arrival order.
 func TestConsecutiveToolCallsKeepMarkersUnderOwnCard(t *testing.T) {
 	m := newTestChatTUI()
-	// First bash: dispatched and gets one progress chunk before the second
-	// bash is dispatched, mirroring the model's parallel-tool-call pattern.
+	// First shell: dispatched and gets one progress chunk before the second
+	// shell is dispatched, mirroring the model's parallel-tool-call pattern.
 	// The "shell-" prefix ensures streamToolOutput accumulates into
 	// shellOutputs, which collapseShellSlot uses to recover the line count
 	// after the live state has been reset by the second beginToolRunning.
-	m.ingestEvent(event.Event{Kind: event.ToolDispatch, Tool: event.Tool{ID: "shell-1", Name: "bash", Args: `{"command":"git status"}`}})
+	m.ingestEvent(event.Event{Kind: event.ToolDispatch, Tool: event.Tool{ID: "shell-1", Name: "shell", Args: `{"command":"git status"}`}})
 	m.ingestEvent(event.Event{Kind: event.ToolProgress, Tool: event.Tool{ID: "shell-1", Output: "On branch main-v2\n"}})
-	// Second bash dispatched before the first finishes; this switches
+	// Second shell dispatched before the first finishes; this switches
 	// m.toolStreamID to "shell-2" and resets the live streaming state.
-	m.ingestEvent(event.Event{Kind: event.ToolDispatch, Tool: event.Tool{ID: "shell-2", Name: "bash", Args: `{"command":"git branch -a"}`}})
-	// The second bash also streams one chunk of output so its collapse
+	m.ingestEvent(event.Event{Kind: event.ToolDispatch, Tool: event.Tool{ID: "shell-2", Name: "shell", Args: `{"command":"git branch -a"}`}})
+	// The second shell also streams one chunk of output so its collapse
 	// produces a real ⎿ marker (not the zero-output blank fallback).
 	m.ingestEvent(event.Event{Kind: event.ToolProgress, Tool: event.Tool{ID: "shell-2", Output: "* main-v2\n"}})
-	// Late progress for the FIRST bash — the path that previously stacked
+	// Late progress for the FIRST shell — the path that previously stacked
 	// its marker under the second card.
 	m.ingestEvent(event.Event{Kind: event.ToolProgress, Tool: event.Tool{ID: "shell-1", Output: "nothing to commit\n"}})
 	// Now finish both; each should collapse in place under its own card.
-	m.ingestEvent(event.Event{Kind: event.ToolResult, Tool: event.Tool{ID: "shell-1", Name: "bash", Output: "On branch main-v2\nnothing to commit\n"}})
-	m.ingestEvent(event.Event{Kind: event.ToolResult, Tool: event.Tool{ID: "shell-2", Name: "bash", Output: "* main-v2\n"}})
+	m.ingestEvent(event.Event{Kind: event.ToolResult, Tool: event.Tool{ID: "shell-1", Name: "shell", Output: "On branch main-v2\nnothing to commit\n"}})
+	m.ingestEvent(event.Event{Kind: event.ToolResult, Tool: event.Tool{ID: "shell-2", Name: "shell", Output: "* main-v2\n"}})
 
 	// Locate each tool's card. With the fix the transcript is exactly
 	// [card1, marker1, "", card2, marker2] — 5 lines, one marker per
@@ -324,7 +324,7 @@ func TestConsecutiveToolCallsKeepMarkersUnderOwnCard(t *testing.T) {
 		}
 	}
 	if idx1 < 0 || idx2 < 0 || idx2 <= idx1 {
-		t.Fatalf("expected two bash cards in dispatch order, got idx1=%d idx2=%d\n%s", idx1, idx2, strings.Join(transcript, "\n"))
+		t.Fatalf("expected two shell cards in dispatch order, got idx1=%d idx2=%d\n%s", idx1, idx2, strings.Join(transcript, "\n"))
 	}
 
 	// Each card must be followed by its own ⎿-prefixed marker slot —
@@ -364,9 +364,9 @@ func TestRepeatedShellCommandDoesNotAccumulateOutput(t *testing.T) {
 	const out = "/home/user/project\n"
 
 	for range 3 {
-		m.ingestEvent(event.Event{Kind: event.ToolDispatch, Tool: event.Tool{ID: id, Name: "bash", Args: `{"command":"pwd"}`}})
+		m.ingestEvent(event.Event{Kind: event.ToolDispatch, Tool: event.Tool{ID: id, Name: "shell", Args: `{"command":"pwd"}`}})
 		m.ingestEvent(event.Event{Kind: event.ToolProgress, Tool: event.Tool{ID: id, Output: out}})
-		m.ingestEvent(event.Event{Kind: event.ToolResult, Tool: event.Tool{ID: id, Name: "bash", Output: out}})
+		m.ingestEvent(event.Event{Kind: event.ToolResult, Tool: event.Tool{ID: id, Name: "shell", Output: out}})
 	}
 
 	if got := m.shellOutputs[id]; got != out {
@@ -457,7 +457,7 @@ func TestTodoPanelKeepsLastSuccessfulTodoWrite(t *testing.T) {
 // toolStreamTailLines lines so a chatty build doesn't flood scrollback.
 func TestToolProgressTailCap(t *testing.T) {
 	m := newTestChatTUI()
-	m.ingestEvent(event.Event{Kind: event.ToolDispatch, Tool: event.Tool{ID: "b1", Name: "bash", Args: `{"command":"x"}`}})
+	m.ingestEvent(event.Event{Kind: event.ToolDispatch, Tool: event.Tool{ID: "b1", Name: "shell", Args: `{"command":"x"}`}})
 	for i := 0; i < toolStreamTailLines+5; i++ {
 		m.ingestEvent(event.Event{Kind: event.ToolProgress, Tool: event.Tool{ID: "b1", Output: "line" + string(rune('A'+i)) + "\n"}})
 	}

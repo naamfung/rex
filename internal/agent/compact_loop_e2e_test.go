@@ -14,7 +14,7 @@ import (
 	"rex/internal/tool"
 )
 
-// fatTool returns a fixed-size blob, standing in for a real read_file / bash
+// fatTool returns a fixed-size blob, standing in for a real read_file / shell
 // whose output dominates the recent (verbatim-kept) tail of the session.
 type fatTool struct{ blob string }
 

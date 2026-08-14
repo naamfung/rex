@@ -37,7 +37,7 @@ agent. It is the Rex analog of Claude Code's CLAUDE.md.
 
 Run these **before every commit** to catch the fastest CI failures locally:
 
-```bash
+```shell
 gofmt -w .                          # catches gofmt (saves ~13s CI)
 go vet ./...                        # catches vet warnings (saves ~52s CI/lint)
 go test ./internal/tool/builtin/ ./internal/boot/  # catches tool/boot test breaks

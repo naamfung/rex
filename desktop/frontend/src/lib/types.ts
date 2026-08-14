@@ -1554,7 +1554,7 @@ export interface UsageStatsRange {
 // JobView is one running background job (desktop/app.go Jobs) for the status bar.
 export interface JobView {
   id: string;
-  kind: string; // "bash" | "task"
+  kind: string; // "shell" | "task"
   label: string;
   status: string; // "running"
   startedAt: number; // unix milliseconds
@@ -1598,14 +1598,14 @@ export interface PermissionsView {
 }
 
 export interface SandboxView {
-  bash: string; // "enforce" | "off"
+  shell: string; // "enforce" | "off"
   network: boolean;
   workspaceRoot: string;
   allowWrite: string[];
   effectiveWorkspaceRoot: string;
   effectiveWriteRoots: string[];
-  shell: string; // "auto" | "bash" | "powershell" | "pwsh"
-  effectiveShell?: string; // "bash" | "git-bash" | "powershell" | "pwsh"
+  shell: string; // "auto" | "shell" | "powershell" | "pwsh"
+  effectiveShell?: string; // "shell" | "git-shell" | "powershell" | "pwsh"
 }
 
 export interface NetworkProxyView {

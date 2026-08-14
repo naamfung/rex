@@ -176,7 +176,7 @@ func (a *Agent) observeRecoveryResult(ctx context.Context, toolName string, args
 	if a == nil || a.recoveryGate == nil {
 		return
 	}
-	verification := toolName == "bash" && evidence.IsDeliveryVerificationCommand(bashCommandFromArgs(args))
+	verification := toolName == "shell" && evidence.IsDeliveryVerificationCommand(shellCommandFromArgs(args))
 	success := err == nil && !blocked
 	emptySearch := false
 	if success && readOnly {
@@ -241,7 +241,7 @@ func (a *Agent) recoveryEpisodeControl() RecoveryEpisodeControl {
 	return ctrl
 }
 
-func bashCommandFromArgs(args json.RawMessage) string {
+func shellCommandFromArgs(args json.RawMessage) string {
 	if len(args) == 0 {
 		return ""
 	}
@@ -262,8 +262,8 @@ func bashCommandFromArgs(args json.RawMessage) string {
 
 func recoverySubject(toolName string, args json.RawMessage) string {
 	// Prefer command/path fields for readable cards.
-	if toolName == "bash" {
-		if cmd := bashCommandFromArgs(args); cmd != "" {
+	if toolName == "shell" {
+		if cmd := shellCommandFromArgs(args); cmd != "" {
 			return cmd
 		}
 	}

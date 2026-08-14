@@ -26,7 +26,7 @@ func (t builtinTestTool) ReadOnly() bool { return t.readOnly }
 
 // TestBuiltinReviewSkillsDeclareReadOnly pins the tool-boundary contract behind
 // the review/security-review "Read-only" promise: runners select the read-only
-// subagent registry from this flag, so losing it silently re-opens writer bash.
+// subagent registry from this flag, so losing it silently re-opens writer shell.
 func TestBuiltinReviewSkillsDeclareReadOnly(t *testing.T) {
 	want := map[string]bool{
 		"explore":         false,

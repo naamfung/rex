@@ -123,13 +123,13 @@ type PermissionsView struct {
 }
 
 type SandboxView struct {
-	Bash                   string   `json:"bash"`
+	Shell                   string   `json:"shell"`
 	Network                bool     `json:"network"`
 	WorkspaceRoot          string   `json:"workspaceRoot"`
 	AllowWrite             []string `json:"allowWrite"`
 	EffectiveWorkspaceRoot string   `json:"effectiveWorkspaceRoot"`
 	EffectiveWriteRoots    []string `json:"effectiveWriteRoots"`
-	Shell                  string   `json:"shell"` // [tools.shell] prefer: auto|bash|powershell|pwsh
+	Shell                  string   `json:"shell"` // [tools.shell] prefer: auto|shell|powershell|pwsh
 	EffectiveShell         string   `json:"effectiveShell,omitempty"`
 }
 
@@ -985,7 +985,7 @@ func (a *App) Settings() SettingsView {
 				Ask:   []string{},
 				Deny:  []string{},
 			},
-			Sandbox: SandboxView{Bash: config.Default().BashMode(), AllowWrite: []string{}, EffectiveWriteRoots: []string{}, Shell: "auto", EffectiveShell: sandboxEffectiveShellView(sandbox.ResolveShell("", "", nil))},
+			Sandbox: SandboxView{Shell: config.Default().ShellMode(), AllowWrite: []string{}, EffectiveWriteRoots: []string{}, Shell: "auto", EffectiveShell: sandboxEffectiveShellView(sandbox.ResolveShell("", "", nil))},
 			Agent: AgentView{
 				PlannerMaxSteps:        0,
 				MaxSubagentDepth:       agent.DefaultMaxSubagentDepth,
@@ -1016,7 +1016,7 @@ func (a *App) Settings() SettingsView {
 		}
 	}
 	ctrl := a.activeCtrl()
-	bash := cfg.BashMode()
+	shell := cfg.ShellMode()
 	shell := cfg.Tools.Shell.Prefer
 	if shell == "" {
 		shell = "auto"
@@ -1044,7 +1044,7 @@ func (a *App) Settings() SettingsView {
 			Deny:  nonNil(cfg.Permissions.Deny),
 		},
 		Sandbox: SandboxView{
-			Bash: bash, Network: cfg.Sandbox.Network,
+			Shell: shell, Network: cfg.Sandbox.Network,
 			WorkspaceRoot: cfg.Sandbox.WorkspaceRoot, AllowWrite: nonNil(cfg.Sandbox.AllowWrite),
 			EffectiveWorkspaceRoot: effectiveWorkspaceRoot, EffectiveWriteRoots: nonNil(writeRoots),
 			Shell: shell, EffectiveShell: sandboxEffectiveShellView(effectiveShell),
@@ -1125,10 +1125,10 @@ func sandboxEffectiveShellView(sh sandbox.Shell) string {
 		return "powershell"
 	}
 	path := strings.ToLower(strings.ReplaceAll(sh.Path, "\\", "/"))
-	if strings.Contains(path, "/git/") && strings.HasSuffix(path, "bash.exe") {
-		return "git-bash"
+	if strings.Contains(path, "/git/") && strings.HasSuffix(path, "shell.exe") {
+		return "git-shell"
 	}
-	return "bash"
+	return "shell"
 }
 
 func botSettingsView(b config.BotConfig) BotSettingsView {
@@ -3181,10 +3181,10 @@ func (a *App) ReloadSettings() error {
 	return nil
 }
 
-// SetSandbox updates the bash sandbox mode, network egress, and write roots.
-func (a *App) SetSandbox(bash string, network bool, workspaceRoot string, allowWrite []string, shell string) error {
+// SetSandbox updates the shell sandbox mode, network egress, and write roots.
+func (a *App) SetSandbox(shell string, network bool, workspaceRoot string, allowWrite []string, shell string) error {
 	return a.applyConfigChange(func(c *config.Config) error {
-		c.Sandbox.Bash = bash
+		c.Sandbox.Shell = shell
 		c.Sandbox.Network = network
 		c.Sandbox.WorkspaceRoot = strings.TrimSpace(workspaceRoot)
 		c.Sandbox.AllowWrite = trimList(allowWrite)

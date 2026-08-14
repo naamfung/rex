@@ -74,7 +74,7 @@ func TestToolKindFor(t *testing.T) {
 		"move_file":             "edit",
 		"multiedit":             "edit",
 		"write_file":            "edit",
-		"bash":                  "execute",
+		"shell":                  "execute",
 		"webfetch":              "other",
 		"task":                  "other",
 		"mcp__server__do_thing": "other",

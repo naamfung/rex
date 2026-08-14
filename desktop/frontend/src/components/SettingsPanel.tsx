@@ -620,7 +620,7 @@ function settingsTabMeta(id: SettingsTab, s: SettingsView, t: ReturnType<typeof 
     case "permissions":
       return permissionModeLabel(s.permissions.mode, t);
     case "sandbox":
-      return sandboxModeLabel(s.sandbox.bash, t);
+      return sandboxModeLabel(s.sandbox.shell, t);
     case "appearance":
       return t("settings.appearanceMeta");
     case "updates":
@@ -1370,7 +1370,7 @@ function normalizeProviderPresetView(p: ProviderPresetView): ProviderPresetView 
 function normalizeSettingsView(view: SettingsView | null | undefined): SettingsView | null {
   if (!view) return null;
   const permissions = view.permissions ?? { mode: "ask", allow: [], ask: [], deny: [] };
-  const sandbox = view.sandbox ?? { bash: "enforce", network: false, workspaceRoot: "", allowWrite: [], effectiveWorkspaceRoot: "", effectiveWriteRoots: [], shell: "auto", effectiveShell: "" };
+  const sandbox = view.sandbox ?? { shell: "enforce", network: false, workspaceRoot: "", allowWrite: [], effectiveWorkspaceRoot: "", effectiveWriteRoots: [], shell: "auto", effectiveShell: "" };
   const network = view.network ?? {
     proxyMode: "auto",
     proxyUrl: "",
@@ -1521,7 +1521,7 @@ function permissionModeLabel(mode: string, t: ReturnType<typeof useT>): string {
 }
 
 function sandboxModeLabel(mode: string, t: ReturnType<typeof useT>): string {
-  return mode === "off" ? t("settings.bashOffShort") : t("settings.bashEnforceShort");
+  return mode === "off" ? t("settings.shellOffShort") : t("settings.shellEnforceShort");
 }
 
 function providerKindLabel(kind: string, t: ReturnType<typeof useT>): string {
@@ -6906,10 +6906,10 @@ function normalizeHookConfig(h: HookConfigView): HookConfigView {
 
 function effectiveShellLabel(value: string, t: ReturnType<typeof useT>): string {
   switch (value) {
-    case "git-bash": return t("settings.effectiveShellGitBash");
+    case "git-shell": return t("settings.effectiveShellGitShell");
     case "pwsh": return t("settings.effectiveShellPwsh");
     case "powershell": return t("settings.effectiveShellPowershell");
-    case "bash": return t("settings.effectiveShellBash");
+    case "shell": return t("settings.effectiveShellShell");
     case "auto": return t("common.auto");
     default: return value.trim() || t("common.none");
   }
@@ -6922,7 +6922,7 @@ function SandboxSection({ s, busy, apply, windows }: SectionProps & { windows: b
   const effectiveWriteRoots = asArray(sb.effectiveWriteRoots).filter((path) => String(path).trim());
   const effectiveShell = effectiveShellLabel(String(sb.effectiveShell || sb.shell || ""), t);
   const set = (next: Partial<typeof sb>) =>
-    apply(() => app.SetSandbox(next.bash ?? sb.bash, next.network ?? sb.network, next.workspaceRoot ?? sb.workspaceRoot, next.allowWrite ?? sb.allowWrite, next.shell ?? sb.shell));
+    apply(() => app.SetSandbox(next.shell ?? sb.shell, next.network ?? sb.network, next.workspaceRoot ?? sb.workspaceRoot, next.allowWrite ?? sb.allowWrite, next.shell ?? sb.shell));
   const reload = () => apply(() => app.ReloadSettings());
 
   return (
@@ -6941,7 +6941,7 @@ function SandboxSection({ s, busy, apply, windows }: SectionProps & { windows: b
       <SettingsField label={t("settings.shellInterpreter")}>
         <select className="mem-select set-grow" value={sb.shell || "auto"} disabled={busy} onChange={(e) => void set({ shell: e.target.value })}>
           <option value="auto">{windows ? t("settings.shellAutoWindows") : t("settings.shellAuto")}</option>
-          <option value="bash">{t("settings.shellBash")}</option>
+          <option value="shell">{t("settings.shellShell")}</option>
           <option value="powershell">{t("settings.shellPowershell")}</option>
           <option value="pwsh">{t("settings.shellPwsh")}</option>
         </select>
@@ -6949,13 +6949,13 @@ function SandboxSection({ s, busy, apply, windows }: SectionProps & { windows: b
       <SettingsField label={t("settings.effectiveShell")}>
         <div className="settings-readonly-field">{effectiveShell}</div>
       </SettingsField>
-      <SettingsField label={t("settings.bashSandbox")} hint={windows ? t("settings.bashUnavailableWindows") : undefined}>
-        {/* Windows has no OS-level Bash backend and config.BashModeForGOOS fixes
+      <SettingsField label={t("settings.shellSandbox")} hint={windows ? t("settings.shellUnavailableWindows") : undefined}>
+        {/* Windows has no OS-level Shell backend and config.ShellModeForGOOS fixes
             the effective value to off. Keep the control visibly immutable and
             omit enforce so the UI cannot imply a dormant capability. */}
-        <select className="mem-select set-grow" value={windows ? "off" : sb.bash} disabled={busy || windows} onChange={(e) => void set({ bash: e.target.value })}>
-          {!windows && <option value="enforce">{t("settings.bashEnforce")}</option>}
-          <option value="off">{t("settings.bashOff")}</option>
+        <select className="mem-select set-grow" value={windows ? "off" : sb.shell} disabled={busy || windows} onChange={(e) => void set({ shell: e.target.value })}>
+          {!windows && <option value="enforce">{t("settings.shellEnforce")}</option>}
+          <option value="off">{t("settings.shellOff")}</option>
         </select>
       </SettingsField>
       <SettingsField label={t("settings.allowNetwork")}>

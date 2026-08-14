@@ -1,6 +1,6 @@
 // Package jobs is the session-scoped background-job registry behind the agent's
-// background tools (bash run_in_background, task run_in_background) and the
-// bash_output / kill_shell / wait tools. A Manager owns a context whose lifetime
+// background tools (shell run_in_background, task run_in_background) and the
+// shell_output / kill_shell / wait tools. A Manager owns a context whose lifetime
 // is the session, NOT a single turn — so a job started in one turn keeps running
 // across turns and is cancelled only when the controller closes (or kill_shell is
 // called). Tools reach the Manager through the call context (WithManager /
@@ -118,7 +118,7 @@ func (h SessionTeardown) DoneChannels() []<-chan struct{} {
 // take the same lock.
 type Job struct {
 	ID        string
-	Kind      string // "bash" | "task"
+	Kind      string // "shell" | "task"
 	Label     string
 	SessionID string
 
@@ -312,7 +312,7 @@ func (w jobWriter) Write(p []byte) (int, error) {
 
 // Start launches run on a goroutine under the manager's session context and
 // returns the job immediately. run streams output to the writer and returns the
-// terminal result text (a task's final answer; a bash job streams everything to
+// terminal result text (a task's final answer; a shell job streams everything to
 // the buffer and returns ""). The job is marked killed when its context was
 // cancelled, failed on any other error, else done.
 func (m *Manager) Start(kind, label string, run func(ctx context.Context, out io.Writer) (string, error)) *Job {
@@ -792,7 +792,7 @@ func (m *Manager) recordStalled(parentSession, id, kind, label string) {
 		m.mu.Unlock()
 		return
 	}
-	text := fmt.Sprintf("%s may be stalled — still running after %s with no visible output. Inspect it with wait or bash_output, or stop it with kill_shell.", tag, m.stalledWarning.Round(time.Second))
+	text := fmt.Sprintf("%s may be stalled — still running after %s with no visible output. Inspect it with wait or shell_output, or stop it with kill_shell.", tag, m.stalledWarning.Round(time.Second))
 	m.completed = append(m.completed, completion{sessionID: parentSession, text: text})
 	active := m.active
 	shouldEmit := active == "" || parentSession == "" || active == parentSession
@@ -801,7 +801,7 @@ func (m *Manager) recordStalled(parentSession, id, kind, label string) {
 		m.sink.Emit(event.Event{
 			Kind:  event.Notice,
 			Level: event.LevelWarn,
-			Text:  fmt.Sprintf("background %s may be stalled: %s — still running after %s with no visible output; inspect with wait/bash_output or stop with kill_shell", kind, id, m.stalledWarning.Round(time.Second)),
+			Text:  fmt.Sprintf("background %s may be stalled: %s — still running after %s with no visible output; inspect with wait/shell_output or stop with kill_shell", kind, id, m.stalledWarning.Round(time.Second)),
 		})
 	}
 }
@@ -853,7 +853,7 @@ func (m *Manager) OutputForSession(parentSession, id string) (text string, statu
 	}
 	// A task job streams nothing to the buffer — its answer lands in result. Once
 	// it is terminal with no buffered output, surface that result once so a task's
-	// answer is visible here too (bash_output's description promises task support).
+	// answer is visible here too (shell_output's description promises task support).
 	if text == "" && j.status != Running && j.result != "" && !j.resultRead {
 		text = j.result
 		j.resultRead = true
@@ -1174,7 +1174,7 @@ func (m *Manager) DrainCompletedNoteForSession(parentSession string) string {
 		return ""
 	}
 	return "Background job updates since your last message: " + strings.Join(c, "; ") +
-		". Read their output with bash_output or wait if you still need it."
+		". Read their output with shell_output or wait if you still need it."
 }
 
 // SetActiveSession controls which session receives lifecycle notices for jobs
@@ -1908,7 +1908,7 @@ func SessionFromContext(ctx context.Context) string {
 
 // PublishEvidence attaches a background agent's host-observed receipts to its
 // job. The receipts stay independent of the parent turn ledger until the
-// parent collects the terminal result with wait or bash_output.
+// parent collects the terminal result with wait or shell_output.
 func PublishEvidence(ctx context.Context, summary evidence.ChildEvidenceSummary) {
 	j, _ := ctx.Value(jobCtxKey{}).(*Job)
 	if j == nil || len(summary.Receipts) == 0 {
@@ -1939,7 +1939,7 @@ func (m *Manager) LeaseEvidenceForSession(parentSession, id string) evidence.Chi
 // one with no mutations) from "not ready to lease yet": unknown job, still
 // running, or killed but its run goroutine has not yet flushed PublishEvidence
 // and closed done. KillForSession flips status to Killed synchronously, well
-// before the goroutine actually returns, so a bash_output poll that lands in
+// before the goroutine actually returns, so a shell_output poll that lands in
 // that window must not treat the empty read as final. Callers that record a
 // lease (collectBackgroundEvidence) must gate on ready so they never note a
 // lease before the evidence exists — noting it early would let a later commit
@@ -1973,7 +1973,7 @@ func (m *Manager) tryLeaseEvidenceForSession(parentSession, id string) (evidence
 // never delivered (the turn failed or was cancelled, and the next turn's Reset
 // wiped it from the per-turn ledger), or the process restarted before any turn
 // collected it at all. The agent re-leases these at the start of every turn so
-// a turn that never calls wait/bash_output still surfaces the pending mutation
+// a turn that never calls wait/shell_output still surfaces the pending mutation
 // to its final-readiness checks instead of silently shipping it unreviewed.
 func (m *Manager) PendingEvidenceJobIDsForSession(parentSession string) []string {
 	m.mu.Lock()

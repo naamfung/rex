@@ -223,15 +223,15 @@ func TestRenderTOMLRoundTrips(t *testing.T) {
 	orig.Agent.MaxSubagentDepth = 3
 	orig.Agent.Keep = []string{"errors", "user_marked"}
 	orig.Agent.RecentKeep = 4
-	orig.Tools.BashTimeoutSeconds = intPtr(900)
+	orig.Tools.ShellTimeoutSeconds = intPtr(900)
 	orig.Tools.BackgroundJobs.StalledWarningSeconds = intPtr(30)
-	orig.Tools.Shell.Prefer = "bash"
+	orig.Tools.Shell.Prefer = "shell"
 	orig.Tools.Shell.Path = "/usr/local/bin/bash"
 	orig.Permissions = PermissionsConfig{
 		Mode:             "deny",
-		Deny:             []string{"Bash(rm -rf*)"},
-		Allow:            []string{"Bash(go test:*)", "read_file"},
-		AllowDynamicBash: true,
+		Deny:             []string{"Shell(rm -rf*)"},
+		Allow:            []string{"Shell(go test:*)", "read_file"},
+		AllowDynamicShell: true,
 	}
 	orig.Network = NetworkConfig{
 		ProxyMode: "custom",
@@ -469,14 +469,14 @@ func TestRenderTOMLRoundTrips(t *testing.T) {
 	if got.Agent.MaxSubagentDepth != 3 {
 		t.Errorf("max_subagent_depth = %d, want 3", got.Agent.MaxSubagentDepth)
 	}
-	if got.Tools.BashTimeoutSeconds == nil || *got.Tools.BashTimeoutSeconds != 900 {
-		t.Errorf("tools.bash_timeout_seconds = %v, want 900", got.Tools.BashTimeoutSeconds)
+	if got.Tools.ShellTimeoutSeconds == nil || *got.Tools.ShellTimeoutSeconds != 900 {
+		t.Errorf("tools.shell_timeout_seconds = %v, want 900", got.Tools.ShellTimeoutSeconds)
 	}
 	if got.Tools.BackgroundJobs.StalledWarningSeconds == nil || *got.Tools.BackgroundJobs.StalledWarningSeconds != 30 {
 		t.Errorf("tools.background_jobs.stalled_warning_seconds = %v, want 30", got.Tools.BackgroundJobs.StalledWarningSeconds)
 	}
-	if got.Tools.Shell.Prefer != "bash" {
-		t.Errorf("tools.shell.prefer = %q, want bash", got.Tools.Shell.Prefer)
+	if got.Tools.Shell.Prefer != "shell" {
+		t.Errorf("tools.shell.prefer = %q, want shell", got.Tools.Shell.Prefer)
 	}
 	if got.Tools.Shell.Path != "/usr/local/bin/bash" {
 		t.Errorf("tools.shell.path = %q, want /usr/local/bin/bash", got.Tools.Shell.Path)
@@ -496,8 +496,8 @@ func TestRenderTOMLRoundTrips(t *testing.T) {
 	if got.Permissions.Mode != "deny" {
 		t.Errorf("permissions.mode = %q, want deny", got.Permissions.Mode)
 	}
-	if len(got.Permissions.Deny) != 1 || got.Permissions.Deny[0] != "Bash(rm -rf*)" {
-		t.Errorf("permissions.deny = %v, want [Bash(rm -rf*)]", got.Permissions.Deny)
+	if len(got.Permissions.Deny) != 1 || got.Permissions.Deny[0] != "Shell(rm -rf*)" {
+		t.Errorf("permissions.deny = %v, want [Shell(rm -rf*)]", got.Permissions.Deny)
 	}
 	if len(got.Permissions.Allow) != 2 {
 		t.Errorf("permissions.allow = %v, want 2 entries", got.Permissions.Allow)
@@ -553,7 +553,7 @@ func TestRenderTOMLDocumentsPlanModeReadOnlyCommands(t *testing.T) {
 	if !strings.Contains(rendered, `plan_mode_read_only_commands = ["gh issue view"]`) {
 		t.Fatalf("rendered config should preserve plan_mode_read_only_commands:\n%s", rendered)
 	}
-	if !strings.Contains(rendered, "legacy compatibility only") || !strings.Contains(rendered, "Plan bash uses Permissions") {
+	if !strings.Contains(rendered, "legacy compatibility only") || !strings.Contains(rendered, "Plan shell uses Permissions") {
 		t.Fatalf("rendered config should document legacy plan_mode_read_only_commands semantics:\n%s", rendered)
 	}
 	if !reflect.DeepEqual(got.Agent.PlanModeReadOnlyCommands, cfg.Agent.PlanModeReadOnlyCommands) {
@@ -882,11 +882,11 @@ func TestProjectDeltaRendersRecoveryReviewerOverride(t *testing.T) {
 
 func TestProjectDeltaRendersToolsShellOverrides(t *testing.T) {
 	c := Default()
-	c.Tools.Shell.Prefer = "bash"
+	c.Tools.Shell.Prefer = "shell"
 	c.Tools.Shell.Path = "/usr/local/bin/bash"
 
 	delta := RenderTOMLProjectDelta(c)
-	for _, want := range []string{"[tools.shell]", `prefer = "bash"`, `path = "/usr/local/bin/bash"`} {
+	for _, want := range []string{"[tools.shell]", `prefer = "shell"`, `path = "/usr/local/bin/bash"`} {
 		if !strings.Contains(delta, want) {
 			t.Fatalf("project delta missing %q:\n%s", want, delta)
 		}
@@ -899,8 +899,8 @@ func TestProjectDeltaRendersToolsShellOverrides(t *testing.T) {
 	if _, err := toml.Decode(delta, got); err != nil {
 		t.Fatalf("decode project delta: %v\n%s", err, delta)
 	}
-	if got.Tools.Shell.Prefer != "bash" || got.Tools.Shell.Path != "/usr/local/bin/bash" {
-		t.Fatalf("tools.shell = %+v, want bash with path", got.Tools.Shell)
+	if got.Tools.Shell.Prefer != "shell" || got.Tools.Shell.Path != "/usr/local/bin/bash" {
+		t.Fatalf("tools.shell = %+v, want shell with path", got.Tools.Shell)
 	}
 }
 
@@ -1263,14 +1263,14 @@ func TestRenderTOMLWindowsSandboxDefaultAndExplicitEnforceDisabled(t *testing.T)
 	setRuntimeGOOS(t, "windows")
 
 	defaultRendered := RenderTOMLForScope(Default(), RenderScopeUser)
-	if !strings.Contains(defaultRendered, `bash    = "off"`) {
-		t.Fatalf("Windows default user config should render bash off:\n%s", defaultRendered)
+	if !strings.Contains(defaultRendered, `shell    = "off"`) {
+		t.Fatalf("Windows default user config should render shell off:\n%s", defaultRendered)
 	}
 
 	cfg := Default()
-	cfg.Sandbox.Bash = "enforce"
+	cfg.Sandbox.Shell = "enforce"
 	delta := RenderTOMLProjectDelta(cfg)
-	if strings.Contains(delta, `[sandbox]`) || strings.Contains(delta, `bash = `) {
+	if strings.Contains(delta, `[sandbox]`) || strings.Contains(delta, `shell = `) {
 		t.Fatalf("Windows explicit enforce should not render as an effective project delta:\n%s", delta)
 	}
 }

@@ -60,8 +60,8 @@ func TestRunShell_EmitsEvents(t *testing.T) {
 	if (*events)[0].Kind != event.ToolDispatch {
 		t.Errorf("first event: want ToolDispatch, got %v", (*events)[0].Kind)
 	}
-	if (*events)[0].Tool.Name != "bash" {
-		t.Errorf("tool name: want bash, got %s", (*events)[0].Tool.Name)
+	if (*events)[0].Tool.Name != "shell" {
+		t.Errorf("tool name: want shell, got %s", (*events)[0].Tool.Name)
 	}
 
 	// Last event: TurnDone
@@ -190,7 +190,7 @@ func TestRunShell_CancelStopsCommand(t *testing.T) {
 }
 
 func TestRunShell_HeredocCancelReleasesTurn(t *testing.T) {
-	sh := requireRunShellHereDocBash(t)
+	sh := requireRunShellHereDocShell(t)
 	sink, done, events := collectSink()
 	root := t.TempDir()
 	target := filepath.Join(root, "test_redact.go")
@@ -252,20 +252,20 @@ func TestRunShell_HeredocCancelReleasesTurn(t *testing.T) {
 	}
 }
 
-func requireRunShellHereDocBash(t *testing.T) sandbox.Shell {
+func requireRunShellHereDocShell(t *testing.T) sandbox.Shell {
 	t.Helper()
-	sh := sandbox.ResolveShell("bash", "", nil)
-	if sh.Kind != sandbox.ShellBash {
-		t.Skipf("bash heredoc regression requires bash, got %s", sh.Kind.String())
+	sh := sandbox.ResolveShell("shell", "", nil)
+	if sh.Kind != sandbox.ShellShell {
+		t.Skipf("shell heredoc regression requires shell, got %s", sh.Kind.String())
 	}
 	path := sh.Path
 	if path == "" {
-		path = "bash"
+		path = "shell"
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 	if err := exec.CommandContext(ctx, path, "-c", "true").Run(); err != nil {
-		t.Skipf("bash heredoc regression requires a runnable bash: %v", err)
+		t.Skipf("shell heredoc regression requires a runnable shell: %v", err)
 	}
 	sh.Path = path
 	return sh

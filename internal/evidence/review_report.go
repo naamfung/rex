@@ -225,7 +225,7 @@ func (l *Ledger) HasSuccessfulReviewReportOfKind(kind ReviewKind) bool {
 // HasReadEvidenceForPath reports whether the host observed the CONTENT of
 // path: a successful read receipt whose extracted paths equal the claimed
 // path after normalization (or contain it as a slash-suffix of a fuller
-// observed path), or a content-revealing bash command (diff/cmp/cat/head/
+// observed path), or a content-revealing shell command (diff/cmp/cat/head/
 // tail, git diff/show) that names the path in its parsed argv AND produced
 // non-empty host-observed output. Deliberately rejected: write receipts
 // (writing is not reviewing), arbitrary path-mentioning commands like git
@@ -254,7 +254,7 @@ func (l *Ledger) HasReadEvidenceForPath(path string) bool {
 				}
 			}
 		}
-		if r.ToolName == "bash" && r.OutputBytes > 0 && commandShowsContentForPath(r.Command, needle) {
+		if r.ToolName == "shell" && r.OutputBytes > 0 && commandShowsContentForPath(r.Command, needle) {
 			return true
 		}
 	}

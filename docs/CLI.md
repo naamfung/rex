@@ -278,9 +278,9 @@ transcript concurrently.
 rex --permission-mode plan
 rex --permission-mode acceptEdits
 rex run -y "apply the requested changes"
-rex -p "run the focused tests" --allowed-tools "Bash(go test ./...)"
-rex --allowed-tools "Bash(git *) Edit"
-rex --allowed-tools "Bash(go test ./...)" --allowed-tools read_file
+rex -p "run the focused tests" --allowed-tools "Shell(go test ./...)"
+rex --allowed-tools "Shell(git *) Edit"
+rex --allowed-tools "Shell(go test ./...)" --allowed-tools read_file
 ```
 
 | Mode | Behavior |
@@ -296,9 +296,9 @@ For unattended execution with ordinary writer fallback enabled, use
 `rex run --auto ...` (or `-y`). The alias cannot be combined with an
 explicit `--permission-mode` value.
 
-`[permissions] allow_dynamic_bash = true` is an advanced opt-in that lets an
+`[permissions] allow_dynamic_shell = true` is an advanced opt-in that lets an
 Allow fallback, including Auto, cover command/process substitution, dynamic
-command names, shell `-c`, and other nested/indirect Bash forms. The default is
+command names, shell `-c`, and other nested/indirect Shell forms. The default is
 `false`; explicit `ask` and `deny` rules still take precedence.
 
 `--allowed-tools` is a session permission override, not a provider tool-schema
@@ -330,7 +330,7 @@ rex -p "update both projects" \
 
 Relative paths resolve from the workspace root and must already exist as
 directories. Rex resolves symlinks, removes duplicates, and extends the
-file-writer and sandboxed Bash write boundaries for the session. These additions
+file-writer and sandboxed Shell write boundaries for the session. These additions
 are runtime-only and are not written to configuration.
 
 ## Interactive controls

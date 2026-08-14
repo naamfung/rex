@@ -17,7 +17,7 @@ Rex 的 Goal 模式（`/goal`）在 v1.9+ 中增加了来自 Oh-My-OpenAgent 的
 
 ### 默认模式
 
-```bash
+```shell
 /goal 实现一个 CLI 计算器
 ```
 
@@ -32,7 +32,7 @@ Rex 的 Goal 模式（`/goal`）在 v1.9+ 中增加了来自 Oh-My-OpenAgent 的
 
 ### Strict 模式
 
-```bash
+```shell
 /goal --strict 实现支付流程
 ```
 
@@ -51,7 +51,7 @@ Pause policy。Goal 模式会把这些段落当作执行边界：满足请求、
 
 ### 并行子任务
 
-```bash
+```shell
 /goal 研究 Go 的三个标准库并写示例
 ```
 

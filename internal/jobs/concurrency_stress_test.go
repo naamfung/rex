@@ -25,7 +25,7 @@ func TestManagerConcurrentAccess(t *testing.T) {
 			for i := 0; i < 200; i++ {
 				switch (w + i) % 6 {
 				case 0:
-					j := m.Start("bash", "x", func(ctx context.Context, out io.Writer) (string, error) {
+					j := m.Start("shell", "x", func(ctx context.Context, out io.Writer) (string, error) {
 						_, _ = out.Write([]byte("tick"))
 						return "done", nil
 					})
@@ -37,9 +37,9 @@ func TestManagerConcurrentAccess(t *testing.T) {
 				case 3:
 					_ = m.Wait(context.Background(), nil, 0) // non-blocking-ish: returns running snapshot
 				case 4:
-					m.Kill("bash-1")
+					m.Kill("shell-1")
 				case 5:
-					_, _, _ = m.Output("bash-2")
+					_, _, _ = m.Output("shell-2")
 				}
 			}
 		}(w)

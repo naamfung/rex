@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/usr/bin/env shell
 # Resolve and authorize the immutable source commit for a Desktop publication.
 # The workflow control plane must run from protected main-v2. Stable/RC builds
 # use an existing tag on main-v2 history; Preview builds use the exact main-v2

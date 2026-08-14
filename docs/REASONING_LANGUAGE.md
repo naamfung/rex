@@ -40,7 +40,7 @@ it with `./rex.toml`.
 
 For shell scripts or one-off configuration:
 
-```bash
+```shell
 rex config reasoning-language auto
 rex config reasoning-language zh
 rex config reasoning-language en
@@ -48,7 +48,7 @@ rex config reasoning-language en
 
 By default this writes the user config. To write a project-local override:
 
-```bash
+```shell
 rex config reasoning-language --local zh
 ```
 
@@ -66,7 +66,7 @@ controller for subsequent turns. It does not rewrite the current project's
 
 Headless runs also use the same setting:
 
-```bash
+```shell
 rex run "explain this module"
 ```
 

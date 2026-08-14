@@ -205,7 +205,7 @@ func TestSwitchModelRestoresSessionAuthorizations(t *testing.T) {
 		Sink:       bc,
 	})
 	old.RestoreSessionAuthorizations(control.SessionAuthorizations{
-		Grants:                   []string{"bash|go test ./..."},
+		Grants:                   []string{"shell|go test ./..."},
 		PlanModeReadOnlyCommands: []string{"go test ./..."},
 	})
 
@@ -228,8 +228,8 @@ func TestSwitchModelRestoresSessionAuthorizations(t *testing.T) {
 		t.Fatalf("s.ctl() = %T, want *control.Controller", s.ctl())
 	}
 	got := newCtrl.SessionAuthorizations()
-	if len(got.Grants) != 1 || got.Grants[0] != "bash|go test ./..." {
-		t.Fatalf("restored grants = %+v, want [\"bash|go test ./...\"]", got.Grants)
+	if len(got.Grants) != 1 || got.Grants[0] != "shell|go test ./..." {
+		t.Fatalf("restored grants = %+v, want [\"shell|go test ./...\"]", got.Grants)
 	}
 	if len(got.PlanModeReadOnlyCommands) != 1 || got.PlanModeReadOnlyCommands[0] != "go test ./..." {
 		t.Fatalf("restored plan-mode read-only commands = %+v, want [\"go test ./...\"]", got.PlanModeReadOnlyCommands)

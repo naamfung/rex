@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/usr/bin/env shell
 # Validate one canonical Preview release tag and emit the shared release event
 # identity used by CLI, Desktop, npm, and the exact changelog entry.
 set -euo pipefail
@@ -20,8 +20,8 @@ if [[ ! "$release_tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-pr
 	exit 1
 fi
 
-base_version="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.${BASH_REMATCH[3]}"
-preview_number="${BASH_REMATCH[4]}"
+base_version="${SHELL_REMATCH[1]}.${SHELL_REMATCH[2]}.${SHELL_REMATCH[3]}"
+preview_number="${SHELL_REMATCH[4]}"
 checkout_sha="$(git rev-parse HEAD^{commit})"
 main_sha="$(git ls-remote "$release_remote" refs/heads/main-v2 | awk 'NR == 1 { print $1 }')"
 tag_sha="$(

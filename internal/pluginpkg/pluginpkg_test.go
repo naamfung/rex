@@ -20,7 +20,7 @@ func TestParseCodexSuperpowersManifest(t *testing.T) {
 	  "skills": "./skills/"
 	}`)
 	writeTestFile(t, filepath.Join(root, "skills", "plan", "SKILL.md"), "---\ndescription: Plan work\n---\nbody")
-	writeTestFile(t, filepath.Join(root, "hooks", "session-start-codex"), "#!/usr/bin/env bash\n")
+	writeTestFile(t, filepath.Join(root, "hooks", "session-start-codex"), "#!/usr/bin/env shell\n")
 
 	pkg, warnings, err := ParseDir(root)
 	if err != nil {
@@ -79,7 +79,7 @@ func TestParseCodexClaudeCompatibility(t *testing.T) {
 	  "hooks": {
 	    "PostToolUse": [
 	      {
-	        "matcher": "bash|write_file",
+	        "matcher": "shell|write_file",
 	        "hooks": [
 	          {
 	            "type": "command",
@@ -112,7 +112,7 @@ func TestParseCodexClaudeCompatibility(t *testing.T) {
 	if got := pkg.Manifest.Hooks["SessionStart"]; len(got) != 1 || got[0].ContextFile != "CLAUDE.md" {
 		t.Fatalf("SessionStart hooks = %+v, want CLAUDE.md context hook", got)
 	}
-	if got := pkg.Manifest.Hooks["PostToolUse"]; len(got) != 1 || got[0].Match != "bash|write_file" || got[0].Command != "node hooks/post-tool.js" || got[0].Timeout != 3000 || got[0].Env["MODE"] != "check" {
+	if got := pkg.Manifest.Hooks["PostToolUse"]; len(got) != 1 || got[0].Match != "shell|write_file" || got[0].Command != "node hooks/post-tool.js" || got[0].Timeout != 3000 || got[0].Env["MODE"] != "check" {
 		t.Fatalf("PostToolUse hooks = %+v", got)
 	}
 	if got := pkg.Manifest.Hooks["UserPromptSubmit"]; len(got) != 1 || got[0].Command != "node hooks/prompt.js" {
@@ -210,7 +210,7 @@ func TestInstalledTextDescribesUsageInventory(t *testing.T) {
 	  "skills": "skills"
 	}`)
 	writeTestFile(t, filepath.Join(root, "skills", "plan", "SKILL.md"), "---\ndescription: Plan work\nrunAs: subagent\n---\nbody")
-	writeTestFile(t, filepath.Join(root, "hooks", "session-start-codex"), "#!/usr/bin/env bash\n")
+	writeTestFile(t, filepath.Join(root, "hooks", "session-start-codex"), "#!/usr/bin/env shell\n")
 	if err := Upsert(home, InstalledPlugin{Name: "superpowers", Root: "plugins/superpowers", Version: "6.1.0", Description: "Planning workflows", ManifestKind: "codex", Enabled: true}); err != nil {
 		t.Fatal(err)
 	}
@@ -326,11 +326,11 @@ func TestParseClaudeHooksKeepsDistinctEnvTimeoutAsyncCwd(t *testing.T) {
 	// another.
 	writeTestFile(t, filepath.Join(root, "hooks", "hooks.json"), `{
   "hooks": {"PreToolUse": [
-    {"matcher": "bash", "hooks": [{"type":"command","command":"bin/guard","env":{"MODE":"a"}}]},
-    {"matcher": "bash", "hooks": [{"type":"command","command":"bin/guard","env":{"MODE":"b"}}]},
-    {"matcher": "bash", "hooks": [{"type":"command","command":"bin/guard","env":{"MODE":"b"},"timeout":5}]},
-    {"matcher": "bash", "hooks": [{"type":"command","command":"bin/guard","env":{"MODE":"b"},"timeout":5,"async":true}]},
-    {"matcher": "bash", "hooks": [{"type":"command","command":"bin/guard","env":{"MODE":"b"},"timeout":5,"async":true}]}
+    {"matcher": "shell", "hooks": [{"type":"command","command":"bin/guard","env":{"MODE":"a"}}]},
+    {"matcher": "shell", "hooks": [{"type":"command","command":"bin/guard","env":{"MODE":"b"}}]},
+    {"matcher": "shell", "hooks": [{"type":"command","command":"bin/guard","env":{"MODE":"b"},"timeout":5}]},
+    {"matcher": "shell", "hooks": [{"type":"command","command":"bin/guard","env":{"MODE":"b"},"timeout":5,"async":true}]},
+    {"matcher": "shell", "hooks": [{"type":"command","command":"bin/guard","env":{"MODE":"b"},"timeout":5,"async":true}]}
   ]}
 }`)
 
@@ -400,7 +400,7 @@ func TestParseClaudeHooksWarnOnUnsupportedSemantics(t *testing.T) {
 	}{
 		{
 			name:      "conditional-if-runs-unconditionally",
-			hooksJSON: `{"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"bin/guard","if":"Bash(git *)"}]}]}}`,
+			hooksJSON: `{"hooks":{"PreToolUse":[{"matcher":"Shell","hooks":[{"type":"command","command":"bin/guard","if":"Shell(git *)"}]}]}}`,
 			wantSub:   `does not evaluate`,
 		},
 		{
@@ -435,7 +435,7 @@ func TestParseClaudeHooksWarnOnUnsupportedSemantics(t *testing.T) {
 		},
 		{
 			name:      "mixed-matcher-includes-webfetch",
-			hooksJSON: `{"hooks":{"PostToolUse":[{"matcher":"Bash|WebFetch","hooks":[{"type":"command","command":"bin/guard"}]}]}}`,
+			hooksJSON: `{"hooks":{"PostToolUse":[{"matcher":"Shell|WebFetch","hooks":[{"type":"command","command":"bin/guard"}]}]}}`,
 			wantSub:   `required "prompt"`,
 		},
 		{
@@ -464,8 +464,8 @@ func TestParseClaudeHooksWarnOnUnsupportedSemantics(t *testing.T) {
 			wantSub:   `multiple or all background jobs`,
 		},
 		{
-			name:      "legacy-bash-output-may-cover-multiple-jobs",
-			hooksJSON: `{"hooks":{"PostToolUse":[{"matcher":"BashOutput","hooks":[{"type":"command","command":"bin/watch"}]}]}}`,
+			name:      "legacy-shell-output-may-cover-multiple-jobs",
+			hooksJSON: `{"hooks":{"PostToolUse":[{"matcher":"ShellOutput","hooks":[{"type":"command","command":"bin/watch"}]}]}}`,
 			wantSub:   `multiple or all background jobs`,
 		},
 	}
@@ -571,13 +571,13 @@ func TestParseClaudeHooksDoesNotWarnOnMatchersThatCanFire(t *testing.T) {
 	}{
 		{
 			name:      "supported-tool-name",
-			hooksJSON: `{"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"bin/guard"}]}]}}`,
+			hooksJSON: `{"hooks":{"PreToolUse":[{"matcher":"Shell","hooks":[{"type":"command","command":"bin/guard"}]}]}}`,
 		},
 		{
-			// A partly-unsupported alternation can still fire for Bash calls,
+			// A partly-unsupported alternation can still fire for Shell calls,
 			// so it must not be flagged as dead.
 			name:      "mixed-alternation-still-fires",
-			hooksJSON: `{"hooks":{"PreToolUse":[{"matcher":"Bash|WebSearch","hooks":[{"type":"command","command":"bin/guard"}]}]}}`,
+			hooksJSON: `{"hooks":{"PreToolUse":[{"matcher":"Shell|WebSearch","hooks":[{"type":"command","command":"bin/guard"}]}]}}`,
 		},
 		{
 			// A regex beyond a plain "|" alternation isn't evaluated, to

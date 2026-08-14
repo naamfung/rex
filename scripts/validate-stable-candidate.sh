@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/usr/bin/env shell
 # Bind a normal official release to the main-v2 commit that introduced or
 # updated its reviewed release-notes record.
 set -euo pipefail
@@ -11,7 +11,7 @@ fi
 
 version="$1"
 candidate="$2"
-script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+script_dir="$(cd -- "$(dirname -- "${SHELL_SOURCE[0]}")" && pwd)"
 
 git cat-file -e "$candidate^{commit}" 2>/dev/null || {
 	echo "release candidate commit is unavailable: $candidate" >&2

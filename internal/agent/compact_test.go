@@ -315,8 +315,8 @@ func TestCompactKeepsErrorMessages(t *testing.T) {
 	sess := &Session{Messages: []provider.Message{
 		{Role: provider.RoleSystem, Content: "sys"},
 		{Role: provider.RoleUser, Content: "task"},
-		{Role: provider.RoleAssistant, ToolCalls: []provider.ToolCall{{ID: "1", Name: "bash", Arguments: `{"cmd":"bad"}`}}},
-		{Role: provider.RoleTool, ToolCallID: "1", Name: "bash", Content: "error: command failed"},
+		{Role: provider.RoleAssistant, ToolCalls: []provider.ToolCall{{ID: "1", Name: "shell", Arguments: `{"cmd":"bad"}`}}},
+		{Role: provider.RoleTool, ToolCallID: "1", Name: "shell", Content: "error: command failed"},
 		{Role: provider.RoleUser, Content: "continue"},
 		{Role: provider.RoleAssistant, Content: "continued"},
 		{Role: provider.RoleUser, Content: "next"},
@@ -344,10 +344,10 @@ func TestCompactKeepsErrorMessages(t *testing.T) {
 func TestKeepIndexesKeepsSiblingToolResultsForKeptError(t *testing.T) {
 	region := []provider.Message{
 		{Role: provider.RoleAssistant, ToolCalls: []provider.ToolCall{
-			{ID: "err", Name: "bash", Arguments: `{"cmd":"bad"}`},
+			{ID: "err", Name: "shell", Arguments: `{"cmd":"bad"}`},
 			{ID: "ok", Name: "read_file", Arguments: `{"path":"main.go"}`},
 		}},
-		{Role: provider.RoleTool, ToolCallID: "err", Name: "bash", Content: "error: command failed"},
+		{Role: provider.RoleTool, ToolCallID: "err", Name: "shell", Content: "error: command failed"},
 		{Role: provider.RoleTool, ToolCallID: "ok", Name: "read_file", Content: "package main"},
 	}
 
@@ -362,11 +362,11 @@ func TestKeepIndexesKeepsSiblingToolResultsForKeptError(t *testing.T) {
 func TestKeepIndexesScopesPolicyAfterLatestSummary(t *testing.T) {
 	priorSummary := provider.Message{Role: provider.RoleUser, Content: summaryTagOpen + "\nprior digest\n" + summaryTagClose}
 	region := []provider.Message{
-		{Role: provider.RoleAssistant, ToolCalls: []provider.ToolCall{{ID: "old", Name: "bash", Arguments: `{}`}}},
-		{Role: provider.RoleTool, ToolCallID: "old", Name: "bash", Content: "error: old failure"},
+		{Role: provider.RoleAssistant, ToolCalls: []provider.ToolCall{{ID: "old", Name: "shell", Arguments: `{}`}}},
+		{Role: provider.RoleTool, ToolCallID: "old", Name: "shell", Content: "error: old failure"},
 		priorSummary,
-		{Role: provider.RoleAssistant, ToolCalls: []provider.ToolCall{{ID: "new", Name: "bash", Arguments: `{}`}}},
-		{Role: provider.RoleTool, ToolCallID: "new", Name: "bash", Content: "error: new failure"},
+		{Role: provider.RoleAssistant, ToolCalls: []provider.ToolCall{{ID: "new", Name: "shell", Arguments: `{}`}}},
+		{Role: provider.RoleTool, ToolCallID: "new", Name: "shell", Content: "error: new failure"},
 	}
 
 	keep := keepIndexes(region, KeepErrors)
@@ -839,7 +839,7 @@ func TestSummarizeFromPreservesLocalOnlyOutsideModelAndArchive(t *testing.T) {
 	local := provider.Message{
 		Role: provider.RoleTool, ToolCallID: provider.LocalOnlyToolID, Name: provider.LocalOnlyToolName,
 		LocalOnly: true, Content: "visible interrupted output", ReasoningContent: "private interrupted reasoning",
-		InterruptedTurn: &provider.InterruptedTurnRecovery{Pending: true, InterruptedTools: []string{"bash"}},
+		InterruptedTurn: &provider.InterruptedTurnRecovery{Pending: true, InterruptedTools: []string{"shell"}},
 	}
 	prov := &fakeProvider{reply: "later summary"}
 	sess := &Session{Messages: []provider.Message{

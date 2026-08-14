@@ -238,7 +238,7 @@ type blockingApprovalController struct {
 }
 
 func (c *blockingApprovalController) RunTurn(ctx context.Context, input string) error {
-	c.emit(event.Event{Kind: event.ApprovalRequest, Approval: event.Approval{ID: "appr-1", Tool: "bash", Subject: "sample command"}})
+	c.emit(event.Event{Kind: event.ApprovalRequest, Approval: event.Approval{ID: "appr-1", Tool: "shell", Subject: "sample command"}})
 	close(c.emitted)
 	select {
 	case <-c.approved:

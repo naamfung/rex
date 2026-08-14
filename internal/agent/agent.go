@@ -205,7 +205,7 @@ type ExplicitDenyGate interface {
 
 const PlanModeReadOnlyCommandApprovalTool = "plan_mode_read_only_command"
 
-// PlanModeReadOnlyTrustRequest describes a bash command that is safe enough to
+// PlanModeReadOnlyTrustRequest describes a shell command that is safe enough to
 // ask the user to accept as read-only during planning. Command is the concrete
 // attempted command and Prefix is the reusable prefix to trust.
 type PlanModeReadOnlyTrustRequest struct {
@@ -215,9 +215,9 @@ type PlanModeReadOnlyTrustRequest struct {
 	Args     json.RawMessage
 }
 
-// PlanModeReadOnlyTrustGate is the legacy Plan bash trust bridge. It remains in
+// PlanModeReadOnlyTrustGate is the legacy Plan shell trust bridge. It remains in
 // the internal API for controller compatibility, but ordinary Plan execution no
-// longer invokes it; bash calls use the normal permission gate.
+// longer invokes it; shell calls use the normal permission gate.
 type PlanModeReadOnlyTrustGate interface {
 	CheckPlanModeReadOnlyTrust(ctx context.Context, req PlanModeReadOnlyTrustRequest) (allow bool, reason string, err error)
 }
@@ -338,7 +338,7 @@ type Agent struct {
 
 	// plannerMCPExecution relaxes the strict read-only MCP boundary for the
 	// two-model Planner only: authorized, non-destructive MCP targets may run
-	// through use_capability even without readOnlyHint. Ordinary writers, bash,
+	// through use_capability even without readOnlyHint. Ordinary writers, shell,
 	// and destructive MCP stay blocked. Strict read-only sub-agents leave this
 	// false and still require readOnlyHint.
 	plannerMCPExecution bool
@@ -387,7 +387,7 @@ type Agent struct {
 	// onPreEdit, when non-nil, is called with a writer tool's previewed change
 	// just before it runs — the seam the checkpoint store uses to snapshot a
 	// file's pre-edit content. Only fires for non-ReadOnly tools that implement
-	// tool.Previewer (so bash, whose targets are unknowable, is never tracked).
+	// tool.Previewer (so shell, whose targets are unknowable, is never tracked).
 	// Set via SetPreEditHook. Prefer mutationObserver when both are set.
 	onPreEdit func(diff.Change)
 
@@ -398,8 +398,8 @@ type Agent struct {
 	mutationObserver *checkpoint.MutationObserver
 
 	// jobs, when non-nil, is the session's background-job manager. executeOne
-	// stamps it onto each tool call's context so the background tools (bash
-	// run_in_background, task run_in_background, bash_output/kill_shell/wait) can
+	// stamps it onto each tool call's context so the background tools (shell
+	// run_in_background, task run_in_background, shell_output/kill_shell/wait) can
 	// reach it. nil leaves those tools to degrade gracefully.
 	jobs *jobs.Manager
 
@@ -449,7 +449,7 @@ type Agent struct {
 	hostAdvanceSeq atomic.Int64
 
 	// projectChecks are structured project instructions that complete_step can
-	// verify against same-turn bash receipts after a write-backed completion.
+	// verify against same-turn shell receipts after a write-backed completion.
 	projectChecks []instruction.VerifyCheck
 
 	// deliveryProfile enables the runtime-enforced delivery contract. The stable
@@ -679,7 +679,7 @@ func (a *Agent) SetPlanModeReadOnlyTrustGate(g PlanModeReadOnlyTrustGate) {
 }
 
 // SetSandboxEscapeApprover installs the optional one-shot approval path used by
-// the bash tool when an enforced OS sandbox fails to start.
+// the shell tool when an enforced OS sandbox fails to start.
 func (a *Agent) SetSandboxEscapeApprover(g sandbox.EscapeApprover) {
 	if nilutil.IsNil(g) {
 		g = nil
@@ -1099,7 +1099,7 @@ type Options struct {
 	ResponseLanguage string
 
 	// PlanModeReadOnlyCommands is retained for old config/controller data. Main
-	// Plan execution classifies bash through Permissions instead.
+	// Plan execution classifies shell through Permissions instead.
 	PlanModeReadOnlyCommands []string
 
 	// RecoveryGate is the optional Auto Guard boundary. It checks deterministic
@@ -1313,7 +1313,7 @@ func (a *Agent) Run(ctx context.Context, input string) (runErr error) {
 	a.steerMu.Unlock()
 
 	// Commit background-job evidence leases only after this turn delivers.
-	// wait/bash_output merge a finished background writer's receipts into the
+	// wait/shell_output merge a finished background writer's receipts into the
 	// ledger provisionally; if the turn reaches a final answer (runErr == nil)
 	// the delivery gates have verified and reviewed those mutations, so the
 	// job's evidence can be permanently drained. A failed or cancelled turn
@@ -2062,7 +2062,7 @@ func deliveryCommandStartsAt(tokens []string, index int) bool {
 			return true
 		}
 	case "git", "npm", "npx", "pnpm", "yarn", "bun", "deno", "cargo", "rustc", "python", "python3",
-		"bash", "sh", "zsh", "fish", "powershell", "pwsh", "docker", "docker-compose", "kubectl", "helm", "terraform",
+		"shell", "sh", "zsh", "fish", "powershell", "pwsh", "docker", "docker-compose", "kubectl", "helm", "terraform",
 		"gradle", "gradlew", "mvn", "dotnet", "xcodebuild", "gcc", "g++", "clang", "clang++":
 		return deliveryCommandHasExplicitCue(previous) || deliveryCommandHasSubcommand(next)
 	case "node":
@@ -2508,7 +2508,7 @@ func finalReadinessCheckSource(check instruction.VerifyCheck) string {
 }
 
 func finalReadinessRetryMessage(reason string) string {
-	return "Host final-answer readiness check failed. Before giving a final answer, address the missing host-observable receipts: " + reason + ". Run only the required tool calls, then answer when readiness is satisfied. Prefer signing off completed work with complete_step and updating todo_write from existing receipts; do not run exploratory bash commands just to satisfy readiness. If every todo is already completed and fresh review or verification makes the prior sign-off stale, renew the sign-off by calling complete_step with the final existing todo's exact text or 1-based step_index; do not invent a new step or rewrite the completed list. If a permission, plan-mode, hook, or loop-guard block prevents the required receipt, do not keep retrying the blocked command with different wording. If the blocked item needs user input, a user-owned choice, or manual review, call the ask tool with concrete options and wait for its tool result; do not ask in prose, and do not claim the user answered unless an actual ask tool result or a new user message says so."
+	return "Host final-answer readiness check failed. Before giving a final answer, address the missing host-observable receipts: " + reason + ". Run only the required tool calls, then answer when readiness is satisfied. Prefer signing off completed work with complete_step and updating todo_write from existing receipts; do not run exploratory shell commands just to satisfy readiness. If every todo is already completed and fresh review or verification makes the prior sign-off stale, renew the sign-off by calling complete_step with the final existing todo's exact text or 1-based step_index; do not invent a new step or rewrite the completed list. If a permission, plan-mode, hook, or loop-guard block prevents the required receipt, do not keep retrying the blocked command with different wording. If the blocked item needs user input, a user-owned choice, or manual review, call the ask tool with concrete options and wait for its tool result; do not ask in prose, and do not claim the user answered unless an actual ask tool result or a new user message says so."
 }
 
 func finalReadinessRetryMessageFor(check finalReadinessCheck) string {
@@ -2633,7 +2633,7 @@ var executorHandoffTextOnlyTaskTerms = []string{
 }
 
 var executorHandoffLocalActionTerms = []string{
-	"write_file", "read_file", "apply_patch", "bash",
+	"write_file", "read_file", "apply_patch", "shell",
 	"workspace", "repo", "repository", "codebase", "file", "path",
 	"write ", "edit ", "modify ", "create ", "delete ", "remove ", "update ", "add ", "patch ", "refactor ", "implement ",
 	"run ", "command", "test", "build",
@@ -3330,7 +3330,7 @@ type toolCallBatch struct {
 // read-only tools run together. Unknown and writer tools are single-call serial
 // batches so they cannot reorder around reads or produce surprising errors.
 // complete_step and todo_write read the turn's evidence ledger. wait and
-// bash_output can merge a background task's receipts into that ledger. These
+// shell_output can merge a background task's receipts into that ledger. These
 // evidence-sensitive tools never join a parallel run, so provider order stays
 // receipt order. use_capability is always serial because its provider-visible
 // read-only surface can resolve to a real MCP writer only inside executeOne;
@@ -3355,7 +3355,7 @@ func partitionToolCalls(r *tool.Registry, calls []provider.ToolCall) []toolCallB
 
 func parallelisable(r *tool.Registry, name string) bool {
 	switch name {
-	case "complete_step", "todo_write", "wait", "bash_output", "use_capability":
+	case "complete_step", "todo_write", "wait", "shell_output", "use_capability":
 		return false
 	}
 	t, _, ambiguous := r.ResolveCall(name)
@@ -3906,7 +3906,7 @@ func repeatSuccessSignature(call provider.ToolCall, t tool.Tool) (string, bool) 
 	switch call.Name {
 	case "write_file", "edit_file", "multi_edit", "move_file", "notebook_edit":
 		return call.Name + "\x00" + canonicalToolArgs(call.Arguments), true
-	case "bash":
+	case "shell":
 		var p struct {
 			Command         string `json:"command"`
 			RunInBackground bool   `json:"run_in_background"`
@@ -3917,7 +3917,7 @@ func repeatSuccessSignature(call provider.ToolCall, t tool.Tool) (string, bool) 
 		if p.RunInBackground || !isShellFileWriteCommand(p.Command) {
 			return "", false
 		}
-		return "bash\x00" + normalizeShellCommand(p.Command), true
+		return "shell\x00" + normalizeShellCommand(p.Command), true
 	default:
 		return "", false
 	}
@@ -3978,7 +3978,7 @@ func shellPythonOpenWrites(lower string) bool {
 }
 
 func hasShellWriteRedirect(command string) bool {
-	file, err := shellparse.ParseBash(command)
+	file, err := shellparse.ParseShell(command)
 	if err == nil {
 		hasWrite := false
 		syntax.Walk(file, func(node syntax.Node) bool {
@@ -3986,7 +3986,7 @@ func hasShellWriteRedirect(command string) bool {
 			if !ok {
 				return true
 			}
-			if bashRedirectWritesFile(command, redir) {
+			if shellRedirectWritesFile(command, redir) {
 				hasWrite = true
 				return false
 			}
@@ -3997,7 +3997,7 @@ func hasShellWriteRedirect(command string) bool {
 	return hasShellWriteRedirectFallback(command)
 }
 
-func bashRedirectWritesFile(source string, redir *syntax.Redirect) bool {
+func shellRedirectWritesFile(source string, redir *syntax.Redirect) bool {
 	if redir == nil {
 		return false
 	}

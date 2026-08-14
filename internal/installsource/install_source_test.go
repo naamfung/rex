@@ -152,7 +152,7 @@ func TestApplyLocalCodexPluginPackage(t *testing.T) {
   "skills": "./skills/"
 }`)
 	writeFile(t, filepath.Join(src, "skills", "using-superpowers", "SKILL.md"), "---\nname: using-superpowers\ndescription: Use skills\n---\nUse skills.")
-	writeFile(t, filepath.Join(src, "hooks", "session-start-codex"), "#!/usr/bin/env bash\necho ok\n")
+	writeFile(t, filepath.Join(src, "hooks", "session-start-codex"), "#!/usr/bin/env shell\necho ok\n")
 
 	tl := NewTool(Options{ProjectRoot: project, HomeDir: home})
 	planned := execInstall(t, tl, map[string]any{

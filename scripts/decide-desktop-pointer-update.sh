@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/usr/bin/env shell
 set -euo pipefail
 
 # Select the validated manifest that should align one Desktop channel's public
@@ -11,7 +11,7 @@ if [ "$#" -lt 3 ]; then
 	exit 2
 fi
 
-script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+script_dir="$(cd -- "$(dirname -- "${SHELL_SOURCE[0]}")" && pwd)"
 compare="$script_dir/compare-desktop-release-versions.sh"
 channel="$1"
 candidate_file="$2"
@@ -30,7 +30,7 @@ if [ ! -f "$candidate_file" ]; then
 fi
 
 candidate_version="$(jq -er '.version | strings' "$candidate_file")"
-bash "$compare" "$channel" "$candidate_version" "" >/dev/null
+shell "$compare" "$channel" "$candidate_version" "" >/dev/null
 selected_file="$candidate_file"
 selected_version="$candidate_version"
 selected_is_candidate=1
@@ -45,7 +45,7 @@ for current_file in "$@"; do
 	fi
 
 	current_version="$(jq -er '.version | strings' "$current_file")"
-	if [ "$(bash "$compare" "$channel" "$current_version" "$selected_version")" = "update" ]; then
+	if [ "$(shell "$compare" "$channel" "$current_version" "$selected_version")" = "update" ]; then
 		selected_file="$current_file"
 		selected_version="$current_version"
 		selected_is_candidate=0

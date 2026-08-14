@@ -103,7 +103,7 @@ func TestExecutionRiskDoesNotPromptBeforeAnyFailure(t *testing.T) {
 		return "pre-1", nil
 	}
 	dec, err := g.BeforeMutation(context.Background(), Proposal{
-		Tool: "bash", Subject: "git push origin feature", Mutates: true,
+		Tool: "shell", Subject: "git push origin feature", Mutates: true,
 		Args: json.RawMessage(`{"command":"git push origin feature"}`),
 	})
 	if err != nil || !dec.Allow || prompted.Load() {
@@ -117,77 +117,77 @@ func TestHighRiskClassifierKeepsOrdinaryAndMCPPermissionPathsSeparate(t *testing
 		p    Proposal
 		want bool
 	}{
-		{name: "git push", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"git push origin feature"}`)}, want: true},
-		{name: "git branch delete", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"git branch -D abandoned-work"}`)}, want: true},
-		{name: "git stash clear", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"git stash clear"}`)}, want: true},
-		{name: "git force checkout", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"git checkout -f main"}`)}, want: true},
-		{name: "git path checkout", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"git checkout -- internal/a.go"}`)}, want: true},
-		{name: "git dot checkout", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"git checkout ."}`)}, want: true},
-		{name: "git worktree restore", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"git restore internal/a.go"}`)}, want: true},
-		{name: "git index restore", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"git restore --staged internal/a.go"}`)}},
-		{name: "git hooks config", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"git config core.hooksPath /tmp/hooks"}`)}, want: true},
-		{name: "git config read", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"git config --get core.hooksPath"}`)}},
-		{name: "git config unset", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"git config --get core.hooksPath --unset core.hooksPath"}`)}, want: true},
+		{name: "git push", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"git push origin feature"}`)}, want: true},
+		{name: "git branch delete", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"git branch -D abandoned-work"}`)}, want: true},
+		{name: "git stash clear", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"git stash clear"}`)}, want: true},
+		{name: "git force checkout", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"git checkout -f main"}`)}, want: true},
+		{name: "git path checkout", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"git checkout -- internal/a.go"}`)}, want: true},
+		{name: "git dot checkout", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"git checkout ."}`)}, want: true},
+		{name: "git worktree restore", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"git restore internal/a.go"}`)}, want: true},
+		{name: "git index restore", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"git restore --staged internal/a.go"}`)}},
+		{name: "git hooks config", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"git config core.hooksPath /tmp/hooks"}`)}, want: true},
+		{name: "git config read", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"git config --get core.hooksPath"}`)}},
+		{name: "git config unset", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"git config --get core.hooksPath --unset core.hooksPath"}`)}, want: true},
 		{name: "dependency config edit", p: Proposal{Tool: "edit_file", Mutates: true, Args: json.RawMessage(`{"path":"go.mod"}`)}},
 		{name: "dependency config delete", p: Proposal{Tool: "delete_range", Mutates: true, Args: json.RawMessage(`{"path":"go.mod"}`)}},
 		{name: "dependency config move source", p: Proposal{Tool: "move_file", Mutates: true, Args: json.RawMessage(`{"source_path":"package.json","destination_path":"package.old.json"}`)}},
 		{name: "dependency config move destination", p: Proposal{Tool: "move_file", Mutates: true, Args: json.RawMessage(`{"source_path":"package.old.json","destination_path":"package.json"}`)}},
-		{name: "project npm install", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"npm install react"}`)}},
-		{name: "global npm install", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"npm install -g typescript"}`)}, want: true},
-		{name: "global yarn install", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"yarn global add typescript"}`)}, want: true},
-		{name: "pnpm shell setup", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"pnpm setup"}`)}, want: true},
-		{name: "project composer require", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"composer require vendor/pkg"}`)}},
-		{name: "global composer require", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"composer global require vendor/pkg"}`)}, want: true},
-		{name: "project go get", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"go get example.com/module"}`)}},
-		{name: "project go mod tidy", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"go mod tidy"}`)}},
-		{name: "go install", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"go install golang.org/x/tools/gopls@latest"}`)}, want: true},
-		{name: "go env write", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"go env -w GOPROXY=direct"}`)}, want: true},
-		{name: "go env write with global flag", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"go -C child env -w GOPROXY=direct"}`)}, want: true},
-		{name: "cargo publish", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"cargo publish"}`)}, want: true},
-		{name: "sudo package removal", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"sudo apt remove curl"}`)}, want: true},
-		{name: "env wrapped package removal", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"env DEBIAN_FRONTEND=noninteractive apt remove curl"}`)}, want: true},
-		{name: "command wrapped publish", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"command git push origin feature"}`)}, want: true},
-		{name: "env wrapped verification", p: Proposal{Tool: "bash", Verification: true, Args: json.RawMessage(`{"command":"env CI=1 go test ./..."}`)}},
-		{name: "command lookup", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"command -v git"}`)}},
-		{name: "curl get", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"curl https://example.com/status"}`)}},
-		{name: "curl proxy get", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"curl -x http://proxy.example https://example.com/status"}`)}},
-		{name: "curl delete", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"curl -X DELETE https://example.com/resource/1"}`)}, want: true},
-		{name: "env wrapped curl delete", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"env MODE=test curl -X DELETE https://example.com/resource/1"}`)}, want: true},
-		{name: "curl attached delete", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"curl -XDELETE https://example.com/resource/1"}`)}, want: true},
-		{name: "curl long attached delete", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"curl --request=DELETE https://example.com/resource/1"}`)}, want: true},
-		{name: "curl form", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"curl -F file=@artifact.zip https://example.com/upload"}`)}, want: true},
-		{name: "curl fail get", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"curl -f https://example.com/status"}`)}},
-		{name: "wget post", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"wget --post-data=x=1 https://example.com/resource"}`)}, want: true},
-		{name: "http get", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"http GET https://example.com/status"}`)}},
-		{name: "http query get", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"http https://example.com/issues page==2"}`)}},
-		{name: "http delete", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"http DELETE https://example.com/resource/1"}`)}, want: true},
-		{name: "http implicit post", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"http https://example.com/resource title=bug"}`)}, want: true},
-		{name: "gh pr view", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"gh pr view 6732"}`)}},
-		{name: "gh pr merge", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"gh --repo owner/repo pr merge 6732"}`)}, want: true},
-		{name: "gh api get", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"gh api repos/owner/repo"}`)}},
-		{name: "gh api explicit get fields", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"gh api -X GET -f page=2 repos/owner/repo/issues"}`)}},
-		{name: "gh api delete", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"gh api -X DELETE repos/owner/repo/issues/1"}`)}, want: true},
-		{name: "command wrapped gh api delete", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"command gh api -X DELETE repos/owner/repo/issues/1"}`)}, want: true},
-		{name: "gh api implicit post", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"gh api repos/owner/repo/issues -f title=bug"}`)}, want: true},
-		{name: "gh api attached delete", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"gh api -XDELETE repos/owner/repo/issues/1"}`)}, want: true},
-		{name: "gh api attached implicit post", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"gh api repos/owner/repo/issues -Ftitle=bug"}`)}, want: true},
-		{name: "find delete", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"find . -name '*.tmp' -delete"}`)}, want: true},
-		{name: "powershell remove item", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"Remove-Item -Recurse -Force .\\dist"}`)}, want: true},
-		{name: "unknown mutator fails closed", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"bash deploy.sh"}`)}, want: true},
-		{name: "known formatter write", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"gofmt -w internal/a.go"}`)}},
-		{name: "external cloud cli", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"aws s3 rm s3://bucket/object"}`)}, want: true},
-		{name: "remote shell", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"ssh prod.example sudo systemctl restart app"}`)}, want: true},
-		{name: "bash manifest edit", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"sed -i.bak 's/old/new/' package.json"}`)}},
-		{name: "bash workflow edit", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"sed -i.bak 's/old/new/' .github/workflows/release.yml"}`)}},
-		{name: "copy onto manifest", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"cp package.next.json package.json"}`)}},
-		{name: "backup manifest copy", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"cp package.json package.backup.json"}`)}},
+		{name: "project npm install", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"npm install react"}`)}},
+		{name: "global npm install", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"npm install -g typescript"}`)}, want: true},
+		{name: "global yarn install", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"yarn global add typescript"}`)}, want: true},
+		{name: "pnpm shell setup", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"pnpm setup"}`)}, want: true},
+		{name: "project composer require", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"composer require vendor/pkg"}`)}},
+		{name: "global composer require", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"composer global require vendor/pkg"}`)}, want: true},
+		{name: "project go get", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"go get example.com/module"}`)}},
+		{name: "project go mod tidy", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"go mod tidy"}`)}},
+		{name: "go install", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"go install golang.org/x/tools/gopls@latest"}`)}, want: true},
+		{name: "go env write", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"go env -w GOPROXY=direct"}`)}, want: true},
+		{name: "go env write with global flag", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"go -C child env -w GOPROXY=direct"}`)}, want: true},
+		{name: "cargo publish", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"cargo publish"}`)}, want: true},
+		{name: "sudo package removal", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"sudo apt remove curl"}`)}, want: true},
+		{name: "env wrapped package removal", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"env DEBIAN_FRONTEND=noninteractive apt remove curl"}`)}, want: true},
+		{name: "command wrapped publish", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"command git push origin feature"}`)}, want: true},
+		{name: "env wrapped verification", p: Proposal{Tool: "shell", Verification: true, Args: json.RawMessage(`{"command":"env CI=1 go test ./..."}`)}},
+		{name: "command lookup", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"command -v git"}`)}},
+		{name: "curl get", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"curl https://example.com/status"}`)}},
+		{name: "curl proxy get", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"curl -x http://proxy.example https://example.com/status"}`)}},
+		{name: "curl delete", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"curl -X DELETE https://example.com/resource/1"}`)}, want: true},
+		{name: "env wrapped curl delete", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"env MODE=test curl -X DELETE https://example.com/resource/1"}`)}, want: true},
+		{name: "curl attached delete", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"curl -XDELETE https://example.com/resource/1"}`)}, want: true},
+		{name: "curl long attached delete", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"curl --request=DELETE https://example.com/resource/1"}`)}, want: true},
+		{name: "curl form", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"curl -F file=@artifact.zip https://example.com/upload"}`)}, want: true},
+		{name: "curl fail get", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"curl -f https://example.com/status"}`)}},
+		{name: "wget post", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"wget --post-data=x=1 https://example.com/resource"}`)}, want: true},
+		{name: "http get", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"http GET https://example.com/status"}`)}},
+		{name: "http query get", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"http https://example.com/issues page==2"}`)}},
+		{name: "http delete", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"http DELETE https://example.com/resource/1"}`)}, want: true},
+		{name: "http implicit post", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"http https://example.com/resource title=bug"}`)}, want: true},
+		{name: "gh pr view", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"gh pr view 6732"}`)}},
+		{name: "gh pr merge", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"gh --repo owner/repo pr merge 6732"}`)}, want: true},
+		{name: "gh api get", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"gh api repos/owner/repo"}`)}},
+		{name: "gh api explicit get fields", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"gh api -X GET -f page=2 repos/owner/repo/issues"}`)}},
+		{name: "gh api delete", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"gh api -X DELETE repos/owner/repo/issues/1"}`)}, want: true},
+		{name: "command wrapped gh api delete", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"command gh api -X DELETE repos/owner/repo/issues/1"}`)}, want: true},
+		{name: "gh api implicit post", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"gh api repos/owner/repo/issues -f title=bug"}`)}, want: true},
+		{name: "gh api attached delete", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"gh api -XDELETE repos/owner/repo/issues/1"}`)}, want: true},
+		{name: "gh api attached implicit post", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"gh api repos/owner/repo/issues -Ftitle=bug"}`)}, want: true},
+		{name: "find delete", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"find . -name '*.tmp' -delete"}`)}, want: true},
+		{name: "powershell remove item", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"Remove-Item -Recurse -Force .\\dist"}`)}, want: true},
+		{name: "unknown mutator fails closed", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"shell deploy.sh"}`)}, want: true},
+		{name: "known formatter write", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"gofmt -w internal/a.go"}`)}},
+		{name: "external cloud cli", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"aws s3 rm s3://bucket/object"}`)}, want: true},
+		{name: "remote shell", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"ssh prod.example sudo systemctl restart app"}`)}, want: true},
+		{name: "shell manifest edit", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"sed -i.bak 's/old/new/' package.json"}`)}},
+		{name: "shell workflow edit", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"sed -i.bak 's/old/new/' .github/workflows/release.yml"}`)}},
+		{name: "copy onto manifest", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"cp package.next.json package.json"}`)}},
+		{name: "backup manifest copy", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"cp package.json package.backup.json"}`)}},
 		{name: "typescript config edit", p: Proposal{Tool: "edit_file", Mutates: true, Args: json.RawMessage(`{"path":"tsconfig.json"}`)}},
 		{name: "workflow config edit", p: Proposal{Tool: "edit_file", Mutates: true, Args: json.RawMessage(`{"path":".github/workflows/release.yml"}`)}},
-		{name: "ordinary source sed", p: Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(`{"command":"sed -i.bak 's/old/new/' internal/a.go"}`)}},
+		{name: "ordinary source sed", p: Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(`{"command":"sed -i.bak 's/old/new/' internal/a.go"}`)}},
 		{name: "ordinary source edit", p: Proposal{Tool: "edit_file", Mutates: true, Args: json.RawMessage(`{"path":"internal/a.go"}`)}},
 		{name: "targeted source delete", p: Proposal{Tool: "delete_symbol", Mutates: true, Args: json.RawMessage(`{"path":"internal/a.go"}`)}},
-		{name: "npm test verification", p: Proposal{Tool: "bash", Verification: true, Args: json.RawMessage(`{"command":"npm test"}`)}},
-		{name: "cargo check verification", p: Proposal{Tool: "bash", Verification: true, Args: json.RawMessage(`{"command":"cargo check"}`)}},
+		{name: "npm test verification", p: Proposal{Tool: "shell", Verification: true, Args: json.RawMessage(`{"command":"npm test"}`)}},
+		{name: "cargo check verification", p: Proposal{Tool: "shell", Verification: true, Args: json.RawMessage(`{"command":"cargo check"}`)}},
 		{name: "MCP owns its approval", p: Proposal{Tool: "mcp__github__create_issue", Mutates: true}},
 	}
 	for _, tt := range tests {
@@ -216,7 +216,7 @@ func TestExecutionRiskDoesNotCreateAutoGuardPromptOrGrantState(t *testing.T) {
 		"npm publish",
 	} {
 		dec, err := g.BeforeMutation(context.Background(), Proposal{
-			TaskID: "root", TaskScopeID: "goal:ship-feature", TaskSummary: "ship feature", Tool: "bash", Subject: command, Mutates: true,
+			TaskID: "root", TaskScopeID: "goal:ship-feature", TaskSummary: "ship feature", Tool: "shell", Subject: command, Mutates: true,
 			Args: json.RawMessage(fmt.Sprintf(`{"command":%q}`, command)),
 		})
 		if err != nil || !dec.Allow {
@@ -237,7 +237,7 @@ func TestExecutionRiskDoesNotCreateAutoGuardPromptOrGrantState(t *testing.T) {
 
 func TestTaskGrantKeyRejectsRiskExpansionAndScopesExternalTarget(t *testing.T) {
 	proposal := func(command string) Proposal {
-		return Proposal{Tool: "bash", Mutates: true, Args: json.RawMessage(fmt.Sprintf(`{"command":%q}`, command))}
+		return Proposal{Tool: "shell", Mutates: true, Args: json.RawMessage(fmt.Sprintf(`{"command":%q}`, command))}
 	}
 	for _, command := range []string{
 		"git push --force origin feature",
@@ -291,7 +291,7 @@ func TestWorkspaceConfigEditDoesNotPromptBeforeAnyFailure(t *testing.T) {
 func TestQualifyingFailureArmsDiagnosingAndAllowsReadOnly(t *testing.T) {
 	g := NewGate(Options{Mode: func() string { return "auto" }})
 	g.ObserveResult(context.Background(), Observation{
-		Tool: "bash", Subject: "go test ./...", Verification: true,
+		Tool: "shell", Subject: "go test ./...", Verification: true,
 		Args:       json.RawMessage(`{"command":"go test ./..."}`),
 		ErrSummary: "exit status 1", Output: "FAIL",
 	})
@@ -313,7 +313,7 @@ func TestQualifyingFailureReturnsGuidanceAndPersistsArmedState(t *testing.T) {
 		Persist: func(_ string, s Snapshot) { persisted <- s },
 	})
 	guidance := g.ObserveResult(context.Background(), Observation{
-		Tool: "bash", Subject: "go test ./...", Verification: true,
+		Tool: "shell", Subject: "go test ./...", Verification: true,
 		Args:       json.RawMessage(`{"command":"go test ./..."}`),
 		ErrSummary: "exit status 1", Output: "FAIL",
 	})
@@ -345,7 +345,7 @@ func TestAsyncPersistenceCapturesKeyWhenScheduled(t *testing.T) {
 		},
 	})
 	g.ObserveResult(context.Background(), Observation{
-		Tool: "bash", Verification: true,
+		Tool: "shell", Verification: true,
 		Args: json.RawMessage(`{"command":"go test ./..."}`), ErrSummary: "fail",
 	})
 	key = "new-session"
@@ -362,7 +362,7 @@ func TestAsyncPersistenceCapturesKeyWhenScheduled(t *testing.T) {
 func TestSnapshotDeepCopiesMutableFailureFields(t *testing.T) {
 	g := NewGate(Options{})
 	g.ObserveResult(context.Background(), Observation{
-		Tool: "bash", Verification: true,
+		Tool: "shell", Verification: true,
 		Args:       json.RawMessage(`{"command":"go test ./..."}`),
 		ErrSummary: "exit status 1",
 	})
@@ -396,12 +396,12 @@ func TestSafeVerificationRetryOnce(t *testing.T) {
 	g := NewGate(Options{})
 	args := json.RawMessage(`{"command":"go test ./..."}`)
 	g.ObserveResult(context.Background(), Observation{
-		Tool: "bash", Subject: "go test ./...", Verification: true, Args: args,
+		Tool: "shell", Subject: "go test ./...", Verification: true, Args: args,
 		ErrSummary: "exit 1",
 	})
 	// First same-command retry continues.
 	dec, err := g.BeforeMutation(context.Background(), Proposal{
-		Tool: "bash", Subject: "go test ./...", Verification: true, Args: args,
+		Tool: "shell", Subject: "go test ./...", Verification: true, Args: args,
 	})
 	if err != nil || !dec.Allow {
 		t.Fatalf("first retry = %+v %v", dec, err)
@@ -418,11 +418,11 @@ func TestSafeVerificationRetryOnce(t *testing.T) {
 	}
 	// Re-arm failure after first retry consumed without success.
 	g.ObserveResult(context.Background(), Observation{
-		Tool: "bash", Subject: "go test ./...", Verification: true, Args: args,
+		Tool: "shell", Subject: "go test ./...", Verification: true, Args: args,
 		ErrSummary: "exit 1",
 	})
 	dec, err = g.BeforeMutation(context.Background(), Proposal{
-		Tool: "bash", Subject: "go test ./...", Verification: true, Args: args, Mutates: false,
+		Tool: "shell", Subject: "go test ./...", Verification: true, Args: args, Mutates: false,
 	})
 	// After re-arm, SafeRetryLeft resets to 1, so this may still auto-continue.
 	// Force high-risk path for the second mutation style instead:
@@ -458,11 +458,11 @@ func TestRepeatedFailureStopsOnlyTheSameOperation(t *testing.T) {
 	}}})
 	failedArgs := json.RawMessage(`{"command":"mvn test"}`)
 	failed := Observation{
-		TaskScopeID: "turn:1", Tool: "bash", Subject: "mvn test",
+		TaskScopeID: "turn:1", Tool: "shell", Subject: "mvn test",
 		Verification: true, Args: failedArgs, ErrSummary: "exit 1",
 	}
 	retry := Proposal{
-		TaskScopeID: "turn:1", Tool: "bash", Subject: "mvn test",
+		TaskScopeID: "turn:1", Tool: "shell", Subject: "mvn test",
 		// Agent.executeOne always supplies a display/approval preview. Recovery
 		// operation accounting must still match the observation, which has none.
 		Preview: "mvn test", Verification: true, Args: failedArgs,
@@ -494,12 +494,12 @@ func TestDifferentFailureStartsFreshRecoveryEpisode(t *testing.T) {
 	g := NewGate(Options{})
 	for i := 0; i < 2; i++ {
 		g.ObserveResult(context.Background(), Observation{
-			TaskScopeID: "turn:1", Tool: "bash", Subject: "go test ./...", Verification: true,
+			TaskScopeID: "turn:1", Tool: "shell", Subject: "go test ./...", Verification: true,
 			Args: json.RawMessage(`{"command":"go test ./..."}`), ErrSummary: "go failed",
 		})
 	}
 	g.ObserveResult(context.Background(), Observation{
-		TaskScopeID: "turn:1", Tool: "bash", Subject: "npm test", Verification: true,
+		TaskScopeID: "turn:1", Tool: "shell", Subject: "npm test", Verification: true,
 		Args: json.RawMessage(`{"command":"npm test"}`), ErrSummary: "npm failed",
 	})
 	st := g.Snapshot().Tasks["root"]
@@ -513,14 +513,14 @@ func TestNewOrdinaryTurnRetiresTechnicalFailureLatch(t *testing.T) {
 	args := json.RawMessage(`{"command":"go test ./..."}`)
 	for i := 0; i < 3; i++ {
 		g.ObserveResult(context.Background(), Observation{
-			TaskScopeID: "turn:1", Tool: "bash", Subject: "go test ./...",
+			TaskScopeID: "turn:1", Tool: "shell", Subject: "go test ./...",
 			Verification: true, Args: args, ErrSummary: "fail",
 		})
 	}
 	// Host rotates Episode on each real user message.
 	g.BeginEpisode()
 	dec, err := g.BeforeMutation(context.Background(), Proposal{
-		TaskScopeID: "turn:2", Tool: "bash", Subject: "go test ./...",
+		TaskScopeID: "turn:2", Tool: "shell", Subject: "go test ./...",
 		Verification: true, Args: args,
 	})
 	if err != nil || !dec.Allow || dec.Blocked {
@@ -537,7 +537,7 @@ func TestLeavingAutoRetiresTechnicalFailureLatch(t *testing.T) {
 	args := json.RawMessage(`{"command":"go test ./..."}`)
 	for i := 0; i < 3; i++ {
 		g.ObserveResult(context.Background(), Observation{
-			TaskScopeID: "goal:ship", Tool: "bash", Subject: "go test ./...",
+			TaskScopeID: "goal:ship", Tool: "shell", Subject: "go test ./...",
 			Verification: true, Args: args, ErrSummary: "fail",
 		})
 	}
@@ -567,7 +567,7 @@ func TestReviseClosesFailureEpisodeBeforeAlternative(t *testing.T) {
 		Outcome: ReviewConfirm, ChangeKind: ChangeStrategy, Rationale: "choose another implementation",
 	}}})
 	g.ObserveResult(context.Background(), Observation{
-		TaskScopeID: "turn:1", Tool: "bash", Subject: "go test ./...", Verification: true,
+		TaskScopeID: "turn:1", Tool: "shell", Subject: "go test ./...", Verification: true,
 		Args: json.RawMessage(`{"command":"go test ./..."}`), ErrSummary: "fail",
 	})
 	g.opts.EmitPrompt = func(_ context.Context, taskID string, _ PendingProposal, _ *FailureEvent) (string, error) {
@@ -660,7 +660,7 @@ func TestExecutionRiskDoesNotForceAutoConfirmation(t *testing.T) {
 		Outcome: ReviewContinue, ChangeKind: ChangeSameStrategy,
 	}}})
 	g.ObserveResult(context.Background(), Observation{
-		Tool: "bash", Subject: "go test ./...", Verification: true,
+		Tool: "shell", Subject: "go test ./...", Verification: true,
 		Args: json.RawMessage(`{"command":"go test ./..."}`), ErrSummary: "fail",
 	})
 	var prompted atomic.Bool
@@ -669,7 +669,7 @@ func TestExecutionRiskDoesNotForceAutoConfirmation(t *testing.T) {
 		return "unexpected", nil
 	}
 	dec, err := g.BeforeMutation(context.Background(), Proposal{
-		Tool: "bash", Subject: "rm -rf ./dist", Mutates: true,
+		Tool: "shell", Subject: "rm -rf ./dist", Mutates: true,
 		Args: json.RawMessage(`{"command":"rm -rf ./dist"}`),
 	})
 	if err != nil {
@@ -871,17 +871,17 @@ func TestReviewerReceivesBoundedTaskLocalDiagnosticEvidence(t *testing.T) {
 		Args: editArgs, ErrSummary: "fail",
 	})
 	g.ObserveResult(context.Background(), Observation{
-		TaskID: "root", Tool: "bash", Verification: true,
+		TaskID: "root", Tool: "shell", Verification: true,
 		Args: json.RawMessage(`{"command":"go test ./root"}`), ErrSummary: "fail",
 	})
 	g.ObserveResult(context.Background(), Observation{
 		TaskID: "subagent:child", Tool: "read_file", Subject: "child.go",
 		ReadOnly: true, Success: true, Output: "line 42 calls the stale helper",
 	})
-	// Bash is writer-capable at the registry level, but this concrete command is
+	// Shell is writer-capable at the registry level, but this concrete command is
 	// host-proven read-only and must still become reviewer evidence.
 	g.ObserveResult(context.Background(), Observation{
-		TaskID: "subagent:child", Tool: "bash", Subject: "rg stale child.go",
+		TaskID: "subagent:child", Tool: "shell", Subject: "rg stale child.go",
 		Args:    json.RawMessage(`{"command":"rg stale child.go"}`),
 		Success: true, Output: "child.go:42: stale()", Mutates: false,
 	})
@@ -931,7 +931,7 @@ func TestReviewerReceivesBoundedTaskLocalDiagnosticEvidence(t *testing.T) {
 }
 
 func TestStrategyChangedRequiresSemanticSignal(t *testing.T) {
-	failure := &FailureEvent{Tool: "bash", Verification: true}
+	failure := &FailureEvent{Tool: "shell", Verification: true}
 	proposal := Proposal{Tool: "edit_file", Mutates: true}
 	if StrategyChanged(failure, proposal) {
 		t.Fatal("tool transition alone must not be treated as a strategy change")
@@ -975,7 +975,7 @@ func TestAskYoloModesInactive(t *testing.T) {
 	for _, mode := range []string{"ask", "yolo"} {
 		g := NewGate(Options{Mode: func() string { return mode }})
 		g.ObserveResult(context.Background(), Observation{
-			Tool: "bash", Verification: true, ErrSummary: "fail",
+			Tool: "shell", Verification: true, ErrSummary: "fail",
 			Args: json.RawMessage(`{"command":"go test"}`),
 		})
 		// Mode inactive: ObserveResult ignored, no failure.
@@ -1008,7 +1008,7 @@ func TestHeadlessBlocksWithoutWait(t *testing.T) {
 func TestSuccessfulMutationClearsFailure(t *testing.T) {
 	g := NewGate(Options{})
 	g.ObserveResult(context.Background(), Observation{
-		Tool: "bash", Verification: true, ErrSummary: "fail",
+		Tool: "shell", Verification: true, ErrSummary: "fail",
 		Args: json.RawMessage(`{"command":"go test"}`),
 	})
 	g.ObserveResult(context.Background(), Observation{
@@ -1045,7 +1045,7 @@ func TestRestoreDropsStalePendingAuthorization(t *testing.T) {
 	g.Restore(Snapshot{Tasks: map[string]*TaskState{
 		"root": {
 			Phase:   PhaseAwaitingDecision,
-			Failure: &FailureEvent{Tool: "bash", ErrSummary: "tests failed"},
+			Failure: &FailureEvent{Tool: "shell", ErrSummary: "tests failed"},
 			Pending: &PendingProposal{Tool: "write_file", Fingerprint: "fingerprint"},
 		},
 	}})
@@ -1124,7 +1124,7 @@ func TestUserRejectAndBlockedDoNotArm(t *testing.T) {
 func TestTimeoutFailureUsesConciseLowFrictionGuidance(t *testing.T) {
 	g := NewGate(Options{})
 	guidance := g.ObserveResult(context.Background(), Observation{
-		Tool:       "bash",
+		Tool:       "shell",
 		Subject:    "long-running-analysis",
 		Mutates:    true,
 		Args:       json.RawMessage(`{"command":"run-analysis"}`),
@@ -1197,7 +1197,7 @@ func TestEpisodeTotalFailuresHardStopAcrossFingerprints(t *testing.T) {
 	for i := 0; i < MaxEpisodeFailures; i++ {
 		cmd := fmt.Sprintf("go test ./pkg%d", i)
 		g.ObserveResult(context.Background(), Observation{
-			Tool: "bash", Subject: cmd, Verification: true,
+			Tool: "shell", Subject: cmd, Verification: true,
 			Args: json.RawMessage(fmt.Sprintf(`{"command":%q}`, cmd)), ErrSummary: "fail",
 		})
 	}
@@ -1226,19 +1226,19 @@ func TestEpisodeBudgetIsSharedAcrossSubagentTaskIDs(t *testing.T) {
 	// Split the Episode failure budget across root and two sub-agents.
 	for i := 0; i < 2; i++ {
 		g.ObserveResult(context.Background(), Observation{
-			TaskID: "root", Tool: "bash", Subject: fmt.Sprintf("root-%d", i), Verification: true,
+			TaskID: "root", Tool: "shell", Subject: fmt.Sprintf("root-%d", i), Verification: true,
 			Args: json.RawMessage(fmt.Sprintf(`{"command":"root %d"}`, i)), ErrSummary: "fail",
 		})
 	}
 	for i := 0; i < 2; i++ {
 		g.ObserveResult(context.Background(), Observation{
-			TaskID: "subagent:a", Tool: "bash", Subject: fmt.Sprintf("a-%d", i), Verification: true,
+			TaskID: "subagent:a", Tool: "shell", Subject: fmt.Sprintf("a-%d", i), Verification: true,
 			Args: json.RawMessage(fmt.Sprintf(`{"command":"a %d"}`, i)), ErrSummary: "fail",
 		})
 	}
 	for i := 0; i < 2; i++ {
 		g.ObserveResult(context.Background(), Observation{
-			TaskID: "subagent:b", Tool: "bash", Subject: fmt.Sprintf("b-%d", i), Verification: true,
+			TaskID: "subagent:b", Tool: "shell", Subject: fmt.Sprintf("b-%d", i), Verification: true,
 			Args: json.RawMessage(fmt.Sprintf(`{"command":"b %d"}`, i)), ErrSummary: "fail",
 		})
 	}
@@ -1302,10 +1302,10 @@ func TestStoppedOperationRetriesEscalateToEpisodeStop(t *testing.T) {
 	args := json.RawMessage(`{"command":"mvn test"}`)
 	for i := 0; i < MaxOperationFailures; i++ {
 		g.ObserveResult(context.Background(), Observation{
-			Tool: "bash", Subject: "mvn test", Verification: true, Args: args, ErrSummary: "fail",
+			Tool: "shell", Subject: "mvn test", Verification: true, Args: args, ErrSummary: "fail",
 		})
 	}
-	retry := Proposal{Tool: "bash", Subject: "mvn test", Verification: true, Args: args}
+	retry := Proposal{Tool: "shell", Subject: "mvn test", Verification: true, Args: args}
 	// Re-proposing an already-stopped op burns the stopped-op retry budget.
 	for i := 1; i < MaxStoppedOperationRetries; i++ {
 		dec, err := g.BeforeMutation(context.Background(), retry)
@@ -1325,7 +1325,7 @@ func TestSuccessfulMutationResetsEpisodeBudgets(t *testing.T) {
 	}}})
 	for i := 0; i < 4; i++ {
 		g.ObserveResult(context.Background(), Observation{
-			Tool: "bash", Subject: "go test", Verification: true,
+			Tool: "shell", Subject: "go test", Verification: true,
 			Args: json.RawMessage(`{"command":"go test"}`), ErrSummary: "fail",
 		})
 	}
@@ -1349,7 +1349,7 @@ func TestDiagnosticReadDoesNotResetBudgets(t *testing.T) {
 	g := NewGate(Options{})
 	args := json.RawMessage(`{"command":"go test"}`)
 	g.ObserveResult(context.Background(), Observation{
-		Tool: "bash", Subject: "go test", Verification: true, Args: args, ErrSummary: "fail",
+		Tool: "shell", Subject: "go test", Verification: true, Args: args, ErrSummary: "fail",
 	})
 	g.ObserveResult(context.Background(), Observation{
 		Tool: "read_file", Subject: "a.go", ReadOnly: true, Success: true,
@@ -1364,7 +1364,7 @@ func TestDiagnosticReadDoesNotResetBudgets(t *testing.T) {
 func TestSameValueModeReplayDoesNotRotateEpisode(t *testing.T) {
 	g := NewGate(Options{Mode: func() string { return "auto" }})
 	g.ObserveResult(context.Background(), Observation{
-		Tool: "bash", Subject: "go test", Verification: true,
+		Tool: "shell", Subject: "go test", Verification: true,
 		Args: json.RawMessage(`{"command":"go test"}`), ErrSummary: "fail",
 	})
 	before := g.EpisodeID()
@@ -1385,7 +1385,7 @@ func TestModeChangeClearsBudgetsAndGeneration(t *testing.T) {
 	g := NewGate(Options{Mode: func() string { return mode }})
 	g.OnModeChange("auto") // pin baseline without rotating
 	g.ObserveResult(context.Background(), Observation{
-		Tool: "bash", Subject: "go test", Verification: true,
+		Tool: "shell", Subject: "go test", Verification: true,
 		Args: json.RawMessage(`{"command":"go test"}`), ErrSummary: "fail",
 	})
 	beforeGen := g.Generation()
@@ -1411,7 +1411,7 @@ func TestStaleObservationGenerationIsIgnored(t *testing.T) {
 	g.BeginEpisode() // bump generation so gen is stale
 	g.ObserveResult(context.Background(), Observation{
 		Generation: gen, // stale
-		Tool:       "bash", Subject: "go test", Verification: true,
+		Tool:       "shell", Subject: "go test", Verification: true,
 		Args: json.RawMessage(`{"command":"go test"}`), ErrSummary: "fail",
 	})
 	if st := g.Snapshot().Tasks["root"]; st != nil && st.Failure != nil {

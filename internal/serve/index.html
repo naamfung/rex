@@ -1150,26 +1150,26 @@ function approvalPersistentLabel(a) {
   return __('persist_tool')+' '+approvalPersistentRule(a);
 }
 function approvalSessionRule(a) {
-  if (a.tool === 'bash' && a.subject) return 'Bash('+String(a.subject).trim()+')';
+  if (a.tool === 'shell' && a.subject) return 'Shell('+String(a.subject).trim()+')';
   if (['write_file','edit_file','multi_edit','move_file','notebook_edit','delete_range','delete_symbol'].includes(a.tool)) return 'Edit';
   return a.tool;
 }
 function approvalPersistentRule(a) {
-  if (a.tool === 'bash' && a.subject) return 'Bash('+String(a.subject).trim()+')';
+  if (a.tool === 'shell' && a.subject) return 'Shell('+String(a.subject).trim()+')';
   if (['write_file','edit_file','multi_edit','move_file','notebook_edit','delete_range','delete_symbol'].includes(a.tool)) return a.subject ? 'Edit('+String(a.subject).trim()+')' : 'Edit';
   return a.tool;
 }
-function bashCommandPrefix(subject) {
+function shellCommandPrefix(subject) {
   const command = String(subject || '').trim();
   if (!command || command.includes('`') || command.includes('$(') || /[;|&<>\n]/.test(command)) return '';
   const fields = command.split(/\s+/).filter(Boolean);
   if (fields.length < 2) return '';
-  if (dangerousBashCommand(command)) return '';
+  if (dangerousShellCommand(command)) return '';
   const base = fields[0].toLowerCase();
   if (['npm','pnpm','yarn','bun'].includes(base) && fields[1] && fields[1].toLowerCase() === 'run') return fields.length >= 3 ? fields[0]+' '+fields[1]+' '+fields[2]+':*' : '';
   return fields[0]+' '+fields[1]+':*';
 }
-function dangerousBashCommand(command) {
+function dangerousShellCommand(command) {
   return /^rm\s+-[^\s]*[rf][^\s]*\b/.test(command)
     || /^git\s+push\b.*\s--force\b/.test(command)
     || /^git\s+push\b.*\s-f\b/.test(command)
@@ -1190,9 +1190,9 @@ let pendingPrompts=[];
 function clearPendingPrompts(){pendingPrompts.splice(0).forEach(fn=>fn());}
 function showApproval(a) {
   const d=el('div','approval');
-  const prefix = a.tool === 'bash' ? bashCommandPrefix(a.subject) : '';
+  const prefix = a.tool === 'shell' ? shellCommandPrefix(a.subject) : '';
   const hasPrefix = prefix !== '';
-  const prefixRule = hasPrefix ? 'Bash('+prefix+')' : '';
+  const prefixRule = hasPrefix ? 'Shell('+prefix+')' : '';
   const actions = [
     '<button class="approval__btn approval__btn--allow" data-allow="true" data-session="false"><span class="approval__key">Y</span> '+__('allow')+'</button>',
   ];

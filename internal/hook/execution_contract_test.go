@@ -78,7 +78,7 @@ func TestSpawnCommandExecutionContractMatrix(t *testing.T) {
 		t.Fatal(err)
 	}
 	literalArgs := []string{"", "$VALUE", "a && b", `nested"quote`}
-	cmd, err := spawnCommand(context.Background(), executable, ExecutionExec, "bash", literalArgs, RuntimeOptions{})
+	cmd, err := spawnCommand(context.Background(), executable, ExecutionExec, "shell", literalArgs, RuntimeOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,7 +114,7 @@ func TestShellSelectionBuildsExactInterpreterArgv(t *testing.T) {
 	}{
 		{name: "default", preferred: "", wantPath: "sh"},
 		{name: "auto", preferred: "auto", wantPath: "sh"},
-		{name: "bash", preferred: "bash", wantPath: "bash"},
+		{name: "shell", preferred: "shell", wantPath: "shell"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -141,12 +141,12 @@ func TestRawShellCommandPreservesScriptForResolvedShells(t *testing.T) {
 		t.Skip("uses POSIX executable paths for deterministic argv inspection")
 	}
 	script := `printf '%s' '"nested" && literal'`
-	bashCmd, err := rawShellCommand(context.Background(), sandbox.Shell{Kind: sandbox.ShellBash, Path: "/bin/sh"}, script)
+	shellCmd, err := rawShellCommand(context.Background(), sandbox.Shell{Kind: sandbox.ShellShell, Path: "/bin/sh"}, script)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := bashCmd.Args, []string{"/bin/sh", "-c", script}; !reflect.DeepEqual(got, want) {
-		t.Fatalf("raw Bash argv = %#v, want %#v", got, want)
+	if got, want := shellCmd.Args, []string{"/bin/sh", "-c", script}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("raw Shell argv = %#v, want %#v", got, want)
 	}
 
 	powerShellScript := `$value = "a && 'b'"; Write-Output $value`
@@ -170,16 +170,16 @@ func TestResolvedHookShellPathAcceptsExecutableAndRejectsMissing(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("uses POSIX executable paths")
 	}
-	got, err := resolvedHookShellPath(sandbox.Shell{Kind: sandbox.ShellBash, Path: "/bin/sh"})
+	got, err := resolvedHookShellPath(sandbox.Shell{Kind: sandbox.ShellShell, Path: "/bin/sh"})
 	if err != nil || got != "/bin/sh" {
 		t.Fatalf("resolved /bin/sh = %q, %v", got, err)
 	}
-	if _, err := resolvedHookShellPath(sandbox.Shell{Kind: sandbox.ShellBash, Path: "/definitely/missing/rex-hook-shell"}); err == nil {
+	if _, err := resolvedHookShellPath(sandbox.Shell{Kind: sandbox.ShellShell, Path: "/definitely/missing/rex-hook-shell"}); err == nil {
 		t.Fatal("missing absolute shell unexpectedly resolved")
 	}
 }
 
-func TestBashShellFormComplexCommandMatrix(t *testing.T) {
+func TestShellShellFormComplexCommandMatrix(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("Windows shell-form coverage lives in windows_batch_test.go")
 	}
@@ -228,7 +228,7 @@ func TestBashShellFormComplexCommandMatrix(t *testing.T) {
 			result := DefaultSpawner(context.Background(), SpawnInput{
 				Command: tt.command,
 				Mode:    ExecutionShell,
-				Shell:   "bash",
+				Shell:   "shell",
 				Env:     tt.env,
 				Stdin:   tt.stdin,
 				Timeout: realSpawnTimeout,
@@ -242,12 +242,12 @@ func TestBashShellFormComplexCommandMatrix(t *testing.T) {
 
 func TestShellFormHonorsExitStderrAndTimeout(t *testing.T) {
 	if runtime.GOOS == "windows" {
-		t.Skip("uses Bash")
+		t.Skip("uses Shell")
 	}
 	failed := DefaultSpawner(context.Background(), SpawnInput{
 		Command: `printf 'problem' >&2; exit 7`,
 		Mode:    ExecutionShell,
-		Shell:   "bash",
+		Shell:   "shell",
 		Timeout: realSpawnTimeout,
 	})
 	if failed.ExitCode != 7 || failed.Stderr != "problem" || failed.SpawnErr != nil {
@@ -257,7 +257,7 @@ func TestShellFormHonorsExitStderrAndTimeout(t *testing.T) {
 	timedOut := DefaultSpawner(context.Background(), SpawnInput{
 		Command: "sleep 5",
 		Mode:    ExecutionShell,
-		Shell:   "bash",
+		Shell:   "shell",
 		Timeout: 50 * time.Millisecond,
 	})
 	if !timedOut.TimedOut || timedOut.ExitCode != -1 {

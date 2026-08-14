@@ -865,8 +865,8 @@ func TestTurnOrchestratorCancelClassifiesCancelledToolResultAsInterrupted(t *tes
 	runner := &cancelStrippingRunner{
 		session: sess,
 		add: []provider.Message{
-			{Role: provider.RoleAssistant, ToolCalls: []provider.ToolCall{{ID: "c1", Name: "bash", Arguments: `{"command":"go test ./..."}`}}},
-			{Role: provider.RoleTool, ToolCallID: "c1", Name: "bash", Content: "error: context canceled"},
+			{Role: provider.RoleAssistant, ToolCalls: []provider.ToolCall{{ID: "c1", Name: "shell", Arguments: `{"command":"go test ./..."}`}}},
+			{Role: provider.RoleTool, ToolCallID: "c1", Name: "shell", Content: "error: context canceled"},
 		},
 		err: context.Canceled,
 	}
@@ -881,7 +881,7 @@ func TestTurnOrchestratorCancelClassifiesCancelledToolResultAsInterrupted(t *tes
 	}
 	msgs := sess.Snapshot()
 	recovery := msgs[len(msgs)-1].InterruptedTurn
-	if recovery == nil || len(recovery.CompletedTools) != 0 || len(recovery.InterruptedTools) != 1 || recovery.InterruptedTools[0] != "bash" {
+	if recovery == nil || len(recovery.CompletedTools) != 0 || len(recovery.InterruptedTools) != 1 || recovery.InterruptedTools[0] != "shell" {
 		t.Fatalf("cancelled tool result was misclassified: %+v", recovery)
 	}
 	if msgs[len(msgs)-3].Role != provider.RoleAssistant || msgs[len(msgs)-2].Role != provider.RoleTool {

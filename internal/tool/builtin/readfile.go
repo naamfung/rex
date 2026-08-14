@@ -177,7 +177,7 @@ func (r readFile) Execute(ctx context.Context, args json.RawMessage) (string, er
 		if rp.External {
 			return "", fmt.Errorf("binary file %s (NUL byte detected); not shown by read_file", displayPath)
 		}
-		return "", fmt.Errorf("binary file %s (NUL byte detected); use `bash hexdump` or another tool", displayPath)
+		return "", fmt.Errorf("binary file %s (NUL byte detected); use `shell hexdump` or another tool", displayPath)
 	}
 
 	// Read up to a bounded sample for encoding detection, then stream the rest —

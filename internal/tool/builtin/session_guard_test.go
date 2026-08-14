@@ -315,26 +315,26 @@ func TestSessionDataGuardCommandHintRelativeFromStateRoot(t *testing.T) {
 	}
 }
 
-func TestBashAppendsSessionDataHint(t *testing.T) {
+func TestShellAppendsSessionDataHint(t *testing.T) {
 	root, cliSession, _ := stateRootFor(t)
 	guard := NewSessionDataGuard(root, nil)
-	b := ConfineBash(sandbox.Spec{Mode: "off"}, guard)
+	b := ConfineShell(sandbox.Spec{Mode: "off"}, guard)
 
 	args, _ := json.Marshal(map[string]string{"command": "echo " + cliSession})
 	out, err := b.Execute(context.Background(), args)
 	if err != nil {
-		t.Fatalf("bash: %v", err)
+		t.Fatalf("shell: %v", err)
 	}
 	if !strings.Contains(out, "WARNING: this command referenced Rex's own session/state data") {
-		t.Fatalf("bash output missing session-data warning:\n%s", out)
+		t.Fatalf("shell output missing session-data warning:\n%s", out)
 	}
 	// An ordinary command stays clean.
 	args, _ = json.Marshal(map[string]string{"command": "echo hello"})
 	out, err = b.Execute(context.Background(), args)
 	if err != nil {
-		t.Fatalf("bash: %v", err)
+		t.Fatalf("shell: %v", err)
 	}
 	if strings.Contains(out, "WARNING") {
-		t.Fatalf("bash output has spurious warning:\n%s", out)
+		t.Fatalf("shell output has spurious warning:\n%s", out)
 	}
 }

@@ -61,7 +61,7 @@ func (webFetch) SnipHint() tool.SnipHint {
 // ssrfGuardedTransport refuses to connect to private, link-local, or unspecified
 // addresses — the SSRF surface a prompt-injected fetch would aim at (cloud
 // metadata at 169.254.169.254, RFC1918 internal services). Loopback is allowed:
-// the agent can already reach localhost via bash, so a local dev server stays
+// the agent can already reach localhost via shell, so a local dev server stays
 // fetchable. The check runs at dial time on the resolved IP, so a public host
 // that redirects or DNS-rebinds to an internal address is caught too.
 func ssrfGuardedTransport(proxyURL string) *http.Transport {

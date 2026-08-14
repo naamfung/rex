@@ -958,11 +958,11 @@ func TestPermissionMutators(t *testing.T) {
 		t.Error("expected error for bad mode")
 	}
 
-	if err := c.AddPermissionRule("deny", "Bash(rm -rf*)"); err != nil {
+	if err := c.AddPermissionRule("deny", "Shell(rm -rf*)"); err != nil {
 		t.Fatalf("add deny: %v", err)
 	}
 	// Duplicate is a no-op, not an error or a second entry.
-	if err := c.AddPermissionRule("deny", "Bash(rm -rf*)"); err != nil {
+	if err := c.AddPermissionRule("deny", "Shell(rm -rf*)"); err != nil {
 		t.Fatalf("dup add: %v", err)
 	}
 	if len(c.Permissions.Deny) != 1 {
@@ -976,7 +976,7 @@ func TestPermissionMutators(t *testing.T) {
 		t.Error("expected error for unknown list")
 	}
 
-	removed, err := c.RemovePermissionRule("deny", "Bash(rm -rf*)")
+	removed, err := c.RemovePermissionRule("deny", "Shell(rm -rf*)")
 	if err != nil || !removed {
 		t.Errorf("remove: removed=%v err=%v", removed, err)
 	}
@@ -1207,7 +1207,7 @@ func TestSaveToRoundTrips(t *testing.T) {
 	if err := c.SetPermissionMode("deny"); err != nil {
 		t.Fatal(err)
 	}
-	if err := c.AddPermissionRule("allow", "Bash(go test:*)"); err != nil {
+	if err := c.AddPermissionRule("allow", "Shell(go test:*)"); err != nil {
 		t.Fatal(err)
 	}
 	if err := c.SetNetwork(NetworkConfig{
@@ -1246,7 +1246,7 @@ func TestSaveToRoundTrips(t *testing.T) {
 	if got.Permissions.Mode != "deny" {
 		t.Errorf("mode = %q", got.Permissions.Mode)
 	}
-	if len(got.Permissions.Allow) != 1 || got.Permissions.Allow[0] != "Bash(go test:*)" {
+	if len(got.Permissions.Allow) != 1 || got.Permissions.Allow[0] != "Shell(go test:*)" {
 		t.Errorf("allow list = %v", got.Permissions.Allow)
 	}
 	if got.Network.ProxyMode != "custom" || got.Network.Proxy.Server != "127.0.0.1" || got.Network.Proxy.Port != 7890 {
@@ -1974,7 +1974,7 @@ api_key_env = "PROJECT_KEY"
 
 func TestSaveToExistingProjectPersistsTopLevelDelta(t *testing.T) {
 	projectPath := filepath.Join(t.TempDir(), "rex.toml")
-	if err := os.WriteFile(projectPath, []byte("[permissions]\nallow = [\"Bash(go test:*)\"]\n"), 0o644); err != nil {
+	if err := os.WriteFile(projectPath, []byte("[permissions]\nallow = [\"Shell(go test:*)\"]\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	cfg := Default()
@@ -2009,7 +2009,7 @@ func TestSaveToExistingProjectPersistsTopLevelDelta(t *testing.T) {
 
 func TestSaveToExistingProjectPersistsProviderAccessWithoutReplacingDesktopSection(t *testing.T) {
 	projectPath := filepath.Join(t.TempDir(), "rex.toml")
-	if err := os.WriteFile(projectPath, []byte("[desktop]\nlegacy_preference = \"keep\"\n\n[permissions]\nallow = [\"Bash(go test:*)\"]\n"), 0o644); err != nil {
+	if err := os.WriteFile(projectPath, []byte("[desktop]\nlegacy_preference = \"keep\"\n\n[permissions]\nallow = [\"Shell(go test:*)\"]\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	cfg := LoadForEditWithoutCredentials(projectPath)
@@ -2047,10 +2047,10 @@ func TestWritePermissionsAllowUpdatesOnlyAllow(t *testing.T) {
 mode = "deny"
 allow = [
   # Keep the list rationale.
-  "Bash(existing)", # Keep the existing rule rationale.
+  "Shell(existing)", # Keep the existing rule rationale.
 ] # Keep the allow rationale.
 ask = ["Edit(*.env)"]
-deny = ["Bash(rm:*)"]
+deny = ["Shell(rm:*)"]
 future_policy = "keep"
 
 [desktop]
@@ -2059,7 +2059,7 @@ legacy_preference = "keep"
 	if err := os.WriteFile(path, []byte(original), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := WritePermissionsAllow(path, []string{"Bash(existing)", "Edit(src/app.go)"}); err != nil {
+	if err := WritePermissionsAllow(path, []string{"Shell(existing)", "Edit(src/app.go)"}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -2067,10 +2067,10 @@ legacy_preference = "keep"
 	if err != nil {
 		t.Fatalf("updated config does not parse: %v", err)
 	}
-	if !reflect.DeepEqual(got.Permissions.Allow, []string{"Bash(existing)", "Edit(src/app.go)"}) {
+	if !reflect.DeepEqual(got.Permissions.Allow, []string{"Shell(existing)", "Edit(src/app.go)"}) {
 		t.Fatalf("permissions.allow = %v", got.Permissions.Allow)
 	}
-	if got.Permissions.Mode != "deny" || !reflect.DeepEqual(got.Permissions.Ask, []string{"Edit(*.env)"}) || !reflect.DeepEqual(got.Permissions.Deny, []string{"Bash(rm:*)"}) {
+	if got.Permissions.Mode != "deny" || !reflect.DeepEqual(got.Permissions.Ask, []string{"Edit(*.env)"}) || !reflect.DeepEqual(got.Permissions.Deny, []string{"Shell(rm:*)"}) {
 		t.Fatalf("permission policy changed: %+v", got.Permissions)
 	}
 	raw, err := os.ReadFile(path)
@@ -2104,13 +2104,13 @@ system_prompt = """
 Example only:
 A "quoted" explanation and an escaped \" marker.
 [permissions]
-allow = ["Bash(example)"]
+allow = ["Shell(example)"]
 Ends with two quotes."""""
 
 [permissions]
 mode = "ask"
-allow = ["Bash(existing)"]
-deny = ["Bash(rm:*)"]
+allow = ["Shell(existing)"]
+deny = ["Shell(rm:*)"]
 `,
 		},
 		{
@@ -2120,7 +2120,7 @@ system_prompt = '''
 Example only:
 A 'quoted' explanation.
 [permissions]
-allow = ["Bash(example)"]
+allow = ["Shell(example)"]
 Ends with one quote.''''
 `,
 		},
@@ -2133,8 +2133,8 @@ Ends with one quote.''''
 				t.Fatal(err)
 			}
 
-			wantAllow := []string{"Bash(existing)", "Edit(src/app.go)"}
-			if !strings.Contains(tt.body, `Bash(existing)`) {
+			wantAllow := []string{"Shell(existing)", "Edit(src/app.go)"}
+			if !strings.Contains(tt.body, `Shell(existing)`) {
 				wantAllow = []string{"Edit(src/app.go)"}
 			}
 			if err := WritePermissionsAllow(path, wantAllow); err != nil {
@@ -2148,14 +2148,14 @@ Ends with one quote.''''
 			if !reflect.DeepEqual(got.Permissions.Allow, wantAllow) {
 				t.Fatalf("permissions.allow = %v, want %v", got.Permissions.Allow, wantAllow)
 			}
-			if !strings.Contains(got.Agent.SystemPrompt, "[permissions]\nallow = [\"Bash(example)\"]") {
+			if !strings.Contains(got.Agent.SystemPrompt, "[permissions]\nallow = [\"Shell(example)\"]") {
 				t.Fatalf("system prompt example changed: %q", got.Agent.SystemPrompt)
 			}
 			raw, err := os.ReadFile(path)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !strings.Contains(string(raw), "[permissions]\nallow = [\"Bash(example)\"]") {
+			if !strings.Contains(string(raw), "[permissions]\nallow = [\"Shell(example)\"]") {
 				t.Fatalf("multiline string content changed:\n%s", raw)
 			}
 		})
@@ -2166,12 +2166,12 @@ func TestWritePermissionsAllowReplacesArrayContainingMultilineString(t *testing.
 	path := filepath.Join(t.TempDir(), "rex.toml")
 	original := `[permissions]
 allow = [
-  """Bash(example]
+  """Shell(example]
 [desktop]
 )""",
-  "Bash(existing)",
+  "Shell(existing)",
 ]
-deny = ["Bash(rm:*)"]
+deny = ["Shell(rm:*)"]
 
 [desktop]
 legacy_preference = "keep"
@@ -2180,7 +2180,7 @@ legacy_preference = "keep"
 		t.Fatal(err)
 	}
 
-	wantAllow := []string{"Bash(existing)", "Edit(src/app.go)"}
+	wantAllow := []string{"Shell(existing)", "Edit(src/app.go)"}
 	if err := WritePermissionsAllow(path, wantAllow); err != nil {
 		t.Fatal(err)
 	}
@@ -2191,7 +2191,7 @@ legacy_preference = "keep"
 	if !reflect.DeepEqual(got.Permissions.Allow, wantAllow) {
 		t.Fatalf("permissions.allow = %v, want %v", got.Permissions.Allow, wantAllow)
 	}
-	if !reflect.DeepEqual(got.Permissions.Deny, []string{"Bash(rm:*)"}) {
+	if !reflect.DeepEqual(got.Permissions.Deny, []string{"Shell(rm:*)"}) {
 		t.Fatalf("permissions.deny = %v", got.Permissions.Deny)
 	}
 	raw, err := os.ReadFile(path)
@@ -2357,15 +2357,15 @@ func TestSaveToExistingProjectRemovesPluginDeltaWithOnlyForeignSources(t *testin
 	}
 }
 
-func TestSaveToExistingProjectRemovesIneffectiveWindowsBashEnforce(t *testing.T) {
+func TestSaveToExistingProjectRemovesIneffectiveWindowsShellEnforce(t *testing.T) {
 	setRuntimeGOOS(t, "windows")
 	projectPath := filepath.Join(t.TempDir(), "rex.toml")
-	if err := os.WriteFile(projectPath, []byte("[sandbox]\nbash = \"enforce\"\n"), 0o644); err != nil {
+	if err := os.WriteFile(projectPath, []byte("[sandbox]\nshell = \"enforce\"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
 	cfg := Default()
-	cfg.Sandbox.Bash = "enforce"
+	cfg.Sandbox.Shell = "enforce"
 	if err := cfg.SaveTo(projectPath); err != nil {
 		t.Fatalf("SaveTo: %v", err)
 	}
@@ -2373,23 +2373,23 @@ func TestSaveToExistingProjectRemovesIneffectiveWindowsBashEnforce(t *testing.T)
 	if err != nil {
 		t.Fatalf("read project config: %v", err)
 	}
-	if strings.Contains(string(body), `[sandbox]`) || strings.Contains(string(body), `bash = "enforce"`) {
-		t.Fatalf("ineffective Windows project bash enforce should be removed:\n%s", body)
+	if strings.Contains(string(body), `[sandbox]`) || strings.Contains(string(body), `shell = "enforce"`) {
+		t.Fatalf("ineffective Windows project shell enforce should be removed:\n%s", body)
 	}
 	if _, err := toml.Decode(string(body), &Config{}); err != nil {
 		t.Fatalf("saved project config does not parse: %v", err)
 	}
 }
 
-func TestSaveToExistingProjectRemovesIneffectiveWindowsBashEnforceWhenTargetIsOff(t *testing.T) {
+func TestSaveToExistingProjectRemovesIneffectiveWindowsShellEnforceWhenTargetIsOff(t *testing.T) {
 	setRuntimeGOOS(t, "windows")
 	projectPath := filepath.Join(t.TempDir(), "rex.toml")
-	if err := os.WriteFile(projectPath, []byte("[sandbox]\nbash = \"enforce\"\n"), 0o644); err != nil {
+	if err := os.WriteFile(projectPath, []byte("[sandbox]\nshell = \"enforce\"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
 	cfg := Default()
-	cfg.Sandbox.Bash = "off"
+	cfg.Sandbox.Shell = "off"
 	if err := cfg.SaveTo(projectPath); err != nil {
 		t.Fatalf("SaveTo: %v", err)
 	}
@@ -2397,23 +2397,23 @@ func TestSaveToExistingProjectRemovesIneffectiveWindowsBashEnforceWhenTargetIsOf
 	if err != nil {
 		t.Fatalf("read project config: %v", err)
 	}
-	if strings.Contains(string(body), `[sandbox]`) || strings.Contains(string(body), `bash = "enforce"`) {
-		t.Fatalf("ineffective Windows project bash enforce should be removed even when the target mode is raw off:\n%s", body)
+	if strings.Contains(string(body), `[sandbox]`) || strings.Contains(string(body), `shell = "enforce"`) {
+		t.Fatalf("ineffective Windows project shell enforce should be removed even when the target mode is raw off:\n%s", body)
 	}
 	if _, err := toml.Decode(string(body), &Config{}); err != nil {
 		t.Fatalf("saved project config does not parse: %v", err)
 	}
 }
 
-func TestSaveToExistingProjectRemovesOnlyIneffectiveWindowsBashEnforce(t *testing.T) {
+func TestSaveToExistingProjectRemovesOnlyIneffectiveWindowsShellEnforce(t *testing.T) {
 	setRuntimeGOOS(t, "windows")
 	projectPath := filepath.Join(t.TempDir(), "rex.toml")
-	if err := os.WriteFile(projectPath, []byte("[sandbox]\nbash = \"enforce\"\nnetwork = true\n"), 0o644); err != nil {
+	if err := os.WriteFile(projectPath, []byte("[sandbox]\nshell = \"enforce\"\nnetwork = true\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
 	cfg := Default()
-	cfg.Sandbox.Bash = "enforce"
+	cfg.Sandbox.Shell = "enforce"
 	if err := cfg.SaveTo(projectPath); err != nil {
 		t.Fatalf("SaveTo: %v", err)
 	}
@@ -2421,8 +2421,8 @@ func TestSaveToExistingProjectRemovesOnlyIneffectiveWindowsBashEnforce(t *testin
 	if err != nil {
 		t.Fatalf("read project config: %v", err)
 	}
-	if strings.Contains(string(body), `bash = "enforce"`) {
-		t.Fatalf("ineffective Windows project bash enforce should be removed:\n%s", body)
+	if strings.Contains(string(body), `shell = "enforce"`) {
+		t.Fatalf("ineffective Windows project shell enforce should be removed:\n%s", body)
 	}
 	if !strings.Contains(string(body), `[sandbox]`) || !strings.Contains(string(body), `network = true`) {
 		t.Fatalf("other sandbox fields should be preserved:\n%s", body)
@@ -2447,7 +2447,7 @@ func TestSaveForRootDoesNotWriteUserAgentSettingsIntoProjectConfig(t *testing.T)
 		t.Fatal(err)
 	}
 	projectPath := filepath.Join(root, "rex.toml")
-	if err := os.WriteFile(projectPath, []byte("[permissions]\nallow = [\"Bash(go test:*)\"]\n"), 0o644); err != nil {
+	if err := os.WriteFile(projectPath, []byte("[permissions]\nallow = [\"Shell(go test:*)\"]\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	cfg, err := LoadForRoot(root)

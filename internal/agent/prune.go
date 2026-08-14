@@ -177,7 +177,7 @@ type snipStrategy struct {
 
 // Defaults for tools that do not implement tool.SnipHinter, tiered by side
 // effect. A read-only tool's output is front-loaded (the first lines are the
-// answer), so it keeps a long head and short tail. A side-effecting tool — bash
+// answer), so it keeps a long head and short tail. A side-effecting tool — shell
 // and any plugin — can carry a failure at either end (a build error at the tail,
 // the command at the head), so it keeps both ends evenly. These are deliberately
 // the only two defaults: a registered tool that fits neither must implement

@@ -151,11 +151,11 @@ func TestCancelJobCannotCrossSessionBoundary(t *testing.T) {
 	controllerA.sessionPath = pathA
 	controllerB.sessionPath = pathB
 
-	jobA := manager.StartForSession(agent.BranchID(pathA), "bash", "a", func(ctx context.Context, _ io.Writer) (string, error) {
+	jobA := manager.StartForSession(agent.BranchID(pathA), "shell", "a", func(ctx context.Context, _ io.Writer) (string, error) {
 		<-ctx.Done()
 		return "", ctx.Err()
 	})
-	jobB := manager.StartForSession(agent.BranchID(pathB), "bash", "b", func(ctx context.Context, _ io.Writer) (string, error) {
+	jobB := manager.StartForSession(agent.BranchID(pathB), "shell", "b", func(ctx context.Context, _ io.Writer) (string, error) {
 		<-ctx.Done()
 		return "", ctx.Err()
 	})
@@ -182,7 +182,7 @@ func (t startBackgroundJobTool) Execute(ctx context.Context, _ json.RawMessage) 
 	if !ok {
 		return "", nil
 	}
-	j := jm.StartForSession(jobs.SessionFromContext(ctx), "bash", "controller", func(_ context.Context, out io.Writer) (string, error) {
+	j := jm.StartForSession(jobs.SessionFromContext(ctx), "shell", "controller", func(_ context.Context, out io.Writer) (string, error) {
 		_, _ = io.WriteString(out, "before\n")
 		<-t.release
 		_, _ = io.WriteString(out, "after\n")
@@ -3327,7 +3327,7 @@ func claudePermissionHookController(t *testing.T, exitCode int, stdout string) (
 			}
 		}),
 		Hooks: hook.NewRunner([]hook.ResolvedHook{{
-			HookConfig: hook.HookConfig{Command: "guard", Match: "Bash", PayloadFormat: "claude"},
+			HookConfig: hook.HookConfig{Command: "guard", Match: "Shell", PayloadFormat: "claude"},
 			Event:      hook.PermissionRequest,
 			Scope:      hook.ScopeGlobal,
 		}}, "/tmp", spawner, nil),
@@ -3337,7 +3337,7 @@ func claudePermissionHookController(t *testing.T, exitCode int, stdout string) (
 
 func TestPermissionRequestClaudeHookAutoDenies(t *testing.T) {
 	c, ids := claudePermissionHookController(t, 2, "")
-	allow, _, err := gateApprover{c}.Approve(context.Background(), "bash", "rm -rf /", json.RawMessage(`{"command":"rm -rf /"}`))
+	allow, _, err := gateApprover{c}.Approve(context.Background(), "shell", "rm -rf /", json.RawMessage(`{"command":"rm -rf /"}`))
 	if err != nil {
 		t.Fatalf("Approve error = %v", err)
 	}
@@ -3354,7 +3354,7 @@ func TestPermissionRequestClaudeHookAutoDenies(t *testing.T) {
 func TestPermissionRequestClaudeHookAutoAllows(t *testing.T) {
 	allowJSON := `{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}`
 	c, ids := claudePermissionHookController(t, 0, allowJSON)
-	allow, _, err := gateApprover{c}.Approve(context.Background(), "bash", "go test ./...", json.RawMessage(`{"command":"go test ./..."}`))
+	allow, _, err := gateApprover{c}.Approve(context.Background(), "shell", "go test ./...", json.RawMessage(`{"command":"go test ./..."}`))
 	if err != nil {
 		t.Fatalf("Approve error = %v", err)
 	}
@@ -3515,7 +3515,7 @@ func TestApprovalAllowOnce(t *testing.T) {
 	c, ids, _ := approvalIDs()
 	go func() { c.Approve(<-ids, true, false, false) }()
 
-	allow, remember, err := gateApprover{c}.Approve(context.Background(), "bash", "go test", nil)
+	allow, remember, err := gateApprover{c}.Approve(context.Background(), "shell", "go test", nil)
 	if err != nil || !allow || remember {
 		t.Fatalf("Approve = (%v,%v,%v), want allow once", allow, remember, err)
 	}
@@ -3730,7 +3730,7 @@ func TestHeadlessGateRefusesFreshHumanApprovalTools(t *testing.T) {
 		}
 	}
 
-	allow, reason, err := gate.Check(context.Background(), "bash", json.RawMessage(`{"command":"go test ./..."}`), false)
+	allow, reason, err := gate.Check(context.Background(), "shell", json.RawMessage(`{"command":"go test ./..."}`), false)
 	if err != nil || !allow || reason != "" {
 		t.Fatalf("legacy bootstrap ask = (%v,%q,%v), want compatibility allow", allow, reason, err)
 	}
@@ -3747,8 +3747,8 @@ func TestMemoryApprovalSubjectsAndNotifications(t *testing.T) {
 	if got := approvalNotificationText("forget", `Archive memory "wrong-memory"`); got != "approval needed: forget" {
 		t.Fatalf("forget notification = %q", got)
 	}
-	if got := approvalNotificationText("bash", "go test ./..."); got != "approval needed: bash go test ./..." {
-		t.Fatalf("bash notification = %q", got)
+	if got := approvalNotificationText("shell", "go test ./..."); got != "approval needed: shell go test ./..." {
+		t.Fatalf("shell notification = %q", got)
 	}
 	moveSubject := approvalDisplaySubject("move_file", "src/a.md", json.RawMessage(`{"source_path":"src/a.md","destination_path":"docs/a.md"}`))
 	if moveSubject != "src/a.md -> docs/a.md" {
@@ -3757,7 +3757,7 @@ func TestMemoryApprovalSubjectsAndNotifications(t *testing.T) {
 }
 
 func TestPermissionRequestHookFiresForToolApproval(t *testing.T) {
-	c, ids, payloads := permissionHookController(t, "bash")
+	c, ids, payloads := permissionHookController(t, "shell")
 	args := json.RawMessage(`{"command":"go test ./..."}`)
 	type approveResult struct {
 		allow    bool
@@ -3766,7 +3766,7 @@ func TestPermissionRequestHookFiresForToolApproval(t *testing.T) {
 	}
 	done := make(chan approveResult, 1)
 	go func() {
-		allow, remember, err := gateApprover{c}.Approve(context.Background(), "bash", "go test ./...", args)
+		allow, remember, err := gateApprover{c}.Approve(context.Background(), "shell", "go test ./...", args)
 		done <- approveResult{allow: allow, remember: remember, err: err}
 	}()
 
@@ -3775,8 +3775,8 @@ func TestPermissionRequestHookFiresForToolApproval(t *testing.T) {
 	if payload.Event != hook.PermissionRequest {
 		t.Fatalf("payload event = %q, want PermissionRequest", payload.Event)
 	}
-	if payload.ToolName != "bash" {
-		t.Fatalf("payload tool = %q, want bash", payload.ToolName)
+	if payload.ToolName != "shell" {
+		t.Fatalf("payload tool = %q, want shell", payload.ToolName)
 	}
 	if payload.Subject != "go test ./..." {
 		t.Fatalf("payload subject = %q, want command subject", payload.Subject)
@@ -3797,10 +3797,10 @@ func TestPermissionRequestHookFiresForToolApproval(t *testing.T) {
 }
 
 func TestPermissionRequestHookDoesNotFireForPolicyAllow(t *testing.T) {
-	c, _, payloads := permissionHookController(t, "bash")
-	g := permission.NewGate(permission.New("ask", []string{"bash(go test*)"}, nil, nil), gateApprover{c})
+	c, _, payloads := permissionHookController(t, "shell")
+	g := permission.NewGate(permission.New("ask", []string{"shell(go test*)"}, nil, nil), gateApprover{c})
 
-	allow, _, err := g.Check(context.Background(), "bash", json.RawMessage(`{"command":"go test ./..."}`), false)
+	allow, _, err := g.Check(context.Background(), "shell", json.RawMessage(`{"command":"go test ./..."}`), false)
 	if err != nil || !allow {
 		t.Fatalf("allow-listed call = (%v,%v), want allowed", allow, err)
 	}
@@ -3808,11 +3808,11 @@ func TestPermissionRequestHookDoesNotFireForPolicyAllow(t *testing.T) {
 }
 
 func TestPermissionRequestHookDoesNotFireForAutoApprovalMode(t *testing.T) {
-	c, _, payloads := permissionHookController(t, "bash")
+	c, _, payloads := permissionHookController(t, "shell")
 	c.SetToolApprovalMode(ToolApprovalAuto)
 	g := c.newInteractiveGate()
 
-	allow, _, err := g.Check(context.Background(), "bash", json.RawMessage(`{"command":"go test ./..."}`), false)
+	allow, _, err := g.Check(context.Background(), "shell", json.RawMessage(`{"command":"go test ./..."}`), false)
 	if err != nil || !allow {
 		t.Fatalf("auto-approved call = (%v,%v), want allowed", allow, err)
 	}
@@ -3820,10 +3820,10 @@ func TestPermissionRequestHookDoesNotFireForAutoApprovalMode(t *testing.T) {
 }
 
 func TestPermissionRequestHookDoesNotFireForSessionGrant(t *testing.T) {
-	c, _, payloads := permissionHookController(t, "bash")
-	c.approval.grantSession("bash", "go test ./...")
+	c, _, payloads := permissionHookController(t, "shell")
+	c.approval.grantSession("shell", "go test ./...")
 
-	allow, _, err := c.requestApproval(context.Background(), "bash", "go test ./...", nil)
+	allow, _, err := c.requestApproval(context.Background(), "shell", "go test ./...", nil)
 	if err != nil || !allow {
 		t.Fatalf("session-granted approval = (%v,%v), want allowed", allow, err)
 	}
@@ -3838,13 +3838,13 @@ func TestPermissionRequestHookDoesNotFireForSessionGrant(t *testing.T) {
 // switch.
 func TestSessionAuthorizationsCarryAcrossRebuild(t *testing.T) {
 	old := New(Options{})
-	old.approval.grantSession("bash", "go test ./...")
+	old.approval.grantSession("shell", "go test ./...")
 	old.approval.grantPlanModeReadOnlyCommand("go test ./...")
 
 	fresh := New(Options{})
 	fresh.RestoreSessionAuthorizations(old.SessionAuthorizations())
 
-	allow, _, err := fresh.requestApproval(context.Background(), "bash", "go test ./...", nil)
+	allow, _, err := fresh.requestApproval(context.Background(), "shell", "go test ./...", nil)
 	if err != nil || !allow {
 		t.Fatalf("session-granted approval after restore = (%v,%v), want allowed", allow, err)
 	}
@@ -3854,10 +3854,10 @@ func TestSessionAuthorizationsCarryAcrossRebuild(t *testing.T) {
 }
 
 func TestPermissionRequestHookDoesNotFireForYolo(t *testing.T) {
-	c, _, payloads := permissionHookController(t, "bash")
+	c, _, payloads := permissionHookController(t, "shell")
 	c.SetToolApprovalMode(ToolApprovalYolo)
 
-	allow, _, err := c.requestApproval(context.Background(), "bash", "go test ./...", nil)
+	allow, _, err := c.requestApproval(context.Background(), "shell", "go test ./...", nil)
 	if err != nil || !allow {
 		t.Fatalf("YOLO approval = (%v,%v), want allowed", allow, err)
 	}
@@ -3954,16 +3954,16 @@ func TestApprovalDeny(t *testing.T) {
 	c, ids, _ := approvalIDs()
 	go func() { c.Approve(<-ids, false, false, false) }()
 
-	allow, _, err := gateApprover{c}.Approve(context.Background(), "bash", "rm -rf /", nil)
+	allow, _, err := gateApprover{c}.Approve(context.Background(), "shell", "rm -rf /", nil)
 	if err != nil || allow {
 		t.Fatalf("Approve = (%v,%v), want deny", allow, err)
 	}
 }
 
-// TestApprovalSessionGrantScopesBashToCommand proves an "allow this session"
-// answer short-circuits later prompts for the same bash command, but a different
+// TestApprovalSessionGrantScopesShellToCommand proves an "allow this session"
+// answer short-circuits later prompts for the same shell command, but a different
 // command still reaches the frontend.
-func TestApprovalSessionGrantScopesBashToCommand(t *testing.T) {
+func TestApprovalSessionGrantScopesShellToCommand(t *testing.T) {
 	c, ids, prompts := approvalIDs()
 	go func() {
 		c.Approve(<-ids, true, true, false) // grant go build for this session
@@ -3971,7 +3971,7 @@ func TestApprovalSessionGrantScopesBashToCommand(t *testing.T) {
 	}()
 
 	for i, subject := range []string{"go build", "go build", "go test ./..."} {
-		allow, _, err := gateApprover{c}.Approve(context.Background(), "bash", subject, nil)
+		allow, _, err := gateApprover{c}.Approve(context.Background(), "shell", subject, nil)
 		if err != nil || !allow {
 			t.Fatalf("call %d = (%v,%v), want allow", i, allow, err)
 		}
@@ -3981,15 +3981,15 @@ func TestApprovalSessionGrantScopesBashToCommand(t *testing.T) {
 	}
 }
 
-func TestApprovalSessionGrantCanScopeBashToCommandPrefix(t *testing.T) {
+func TestApprovalSessionGrantCanScopeShellToCommandPrefix(t *testing.T) {
 	c, ids, prompts := approvalIDs()
 	go func() {
-		c.Approve(<-ids, true, true, false) // grant bash session (prefix preferred)
+		c.Approve(<-ids, true, true, false) // grant shell session (prefix preferred)
 		c.Approve(<-ids, true, false, false)
 	}()
 
 	for i, subject := range []string{"go test ./...", "go test ./internal/control", "go build ./..."} {
-		allow, _, err := gateApprover{c}.Approve(context.Background(), "bash", subject, nil)
+		allow, _, err := gateApprover{c}.Approve(context.Background(), "shell", subject, nil)
 		if err != nil || !allow {
 			t.Fatalf("call %d = (%v,%v), want allow", i, allow, err)
 		}
@@ -3999,7 +3999,7 @@ func TestApprovalSessionGrantCanScopeBashToCommandPrefix(t *testing.T) {
 	}
 }
 
-func TestApprovalPersistentBashPrefixRememberRule(t *testing.T) {
+func TestApprovalPersistentShellPrefixRememberRule(t *testing.T) {
 	ids := make(chan string, 1)
 	var remembered string
 	var notices []string
@@ -4021,14 +4021,14 @@ func TestApprovalPersistentBashPrefixRememberRule(t *testing.T) {
 		c.Approve(<-ids, true, true, true)
 	}()
 
-	allow, remember, err := gateApprover{c}.Approve(context.Background(), "bash", "go test ./...", nil)
+	allow, remember, err := gateApprover{c}.Approve(context.Background(), "shell", "go test ./...", nil)
 	if err != nil || !allow || remember {
 		t.Fatalf("Approve = (%v,%v,%v), want allow with controller-managed persistence", allow, remember, err)
 	}
-	if remembered != "Bash(go test:*)" {
-		t.Fatalf("remembered rule = %q, want Bash(go test:*)", remembered)
+	if remembered != "Shell(go test:*)" {
+		t.Fatalf("remembered rule = %q, want Shell(go test:*)", remembered)
 	}
-	if len(notices) != 1 || !strings.Contains(notices[0], "Bash(go test:*)") || !strings.Contains(notices[0], "rex.toml") {
+	if len(notices) != 1 || !strings.Contains(notices[0], "Shell(go test:*)") || !strings.Contains(notices[0], "rex.toml") {
 		t.Fatalf("notices = %v, want saved rule notice", notices)
 	}
 }
@@ -4056,7 +4056,7 @@ func TestApprovalPersistenceFailureKeepsSessionGrant(t *testing.T) {
 	}()
 
 	for i := 0; i < 2; i++ {
-		allow, remember, err := gateApprover{c}.Approve(context.Background(), "bash", "go test ./...", nil)
+		allow, remember, err := gateApprover{c}.Approve(context.Background(), "shell", "go test ./...", nil)
 		if err != nil || !allow || remember {
 			t.Fatalf("Approve call %d = (%v,%v,%v), want session-allowed despite persistence failure", i, allow, remember, err)
 		}
@@ -4069,7 +4069,7 @@ func TestApprovalPersistenceFailureKeepsSessionGrant(t *testing.T) {
 	}
 }
 
-func TestPlanModeReadOnlyTrustApprovalPersistsBashCommandTrust(t *testing.T) {
+func TestPlanModeReadOnlyTrustApprovalPersistsShellCommandTrust(t *testing.T) {
 	ids := make(chan string, 2)
 	var approval event.Approval
 	var notices []string
@@ -4106,7 +4106,7 @@ func TestPlanModeReadOnlyTrustApprovalPersistsBashCommandTrust(t *testing.T) {
 		t.Fatalf("CheckPlanModeReadOnlyTrust = (%v,%q,%v), want allow", allow, reason, err)
 	}
 	if approval.Tool != agent.PlanModeReadOnlyCommandApprovalTool || !strings.Contains(approval.Subject, `Trust "gh issue view"`) || !strings.Contains(approval.Subject, "gh issue view 5867") || !strings.Contains(approval.Reason, "Auto/YOLO") {
-		t.Fatalf("approval = %+v, want plan-mode bash read-only command trust prompt", approval)
+		t.Fatalf("approval = %+v, want plan-mode shell read-only command trust prompt", approval)
 	}
 	if rememberedPrefix != "gh issue view" {
 		t.Fatalf("remembered prefix = %q, want gh issue view", rememberedPrefix)
@@ -4177,7 +4177,7 @@ func TestPlanModeReadOnlyTrustApprovalUsesChineseCatalog(t *testing.T) {
 	select {
 	case approval = <-approvalRequests:
 	case <-time.After(30 * time.Second):
-		t.Fatal("plan-mode bash trust approval request was not emitted")
+		t.Fatal("plan-mode shell trust approval request was not emitted")
 	}
 	if !strings.Contains(approval.Subject, "在计划模式中信任") || !strings.Contains(approval.Subject, "gh issue view 5867") {
 		t.Fatalf("approval subject = %q, want Chinese plan-mode trust subject", approval.Subject)
@@ -4193,7 +4193,7 @@ func TestPlanModeReadOnlyTrustApprovalUsesChineseCatalog(t *testing.T) {
 			t.Fatalf("rejected trust result = %+v, want Chinese denial", got)
 		}
 	case <-time.After(30 * time.Second):
-		t.Fatal("plan-mode bash trust approval stayed blocked after rejection")
+		t.Fatal("plan-mode shell trust approval stayed blocked after rejection")
 	}
 }
 
@@ -4229,14 +4229,14 @@ func TestPlanModeReadOnlyCommandTrustApprovalIgnoresToolAutoApproval(t *testing.
 	select {
 	case approval = <-approvalRequests:
 	case <-time.After(30 * time.Second):
-		t.Fatal("plan-mode bash read-only command trust prompt was not emitted under tool auto-approval")
+		t.Fatal("plan-mode shell read-only command trust prompt was not emitted under tool auto-approval")
 	}
 	if approval.Tool != agent.PlanModeReadOnlyCommandApprovalTool || !strings.Contains(approval.Subject, `Trust "gh issue view"`) {
-		t.Fatalf("approval = %+v, want plan-mode bash read-only command trust prompt", approval)
+		t.Fatalf("approval = %+v, want plan-mode shell read-only command trust prompt", approval)
 	}
 	select {
 	case got := <-done:
-		t.Fatalf("tool auto-approval must not answer plan-mode bash read-only command trust, got %+v", got)
+		t.Fatalf("tool auto-approval must not answer plan-mode shell read-only command trust, got %+v", got)
 	case <-time.After(50 * time.Millisecond):
 	}
 
@@ -4247,12 +4247,12 @@ func TestPlanModeReadOnlyCommandTrustApprovalIgnoresToolAutoApproval(t *testing.
 			t.Fatalf("CheckPlanModeReadOnlyTrust after approval = %+v, want allow", got)
 		}
 	case <-time.After(30 * time.Second):
-		t.Fatal("plan-mode bash read-only command trust prompt stayed blocked after Approve")
+		t.Fatal("plan-mode shell read-only command trust prompt stayed blocked after Approve")
 	}
 
 	allow, reason, err := planModeReadOnlyTrustApprover{c}.CheckPlanModeReadOnlyTrust(context.Background(), req)
 	if err != nil || !allow || reason != "" {
-		t.Fatalf("session-granted plan-mode bash read-only command trust under YOLO = (%v,%q,%v), want allow", allow, reason, err)
+		t.Fatalf("session-granted plan-mode shell read-only command trust under YOLO = (%v,%q,%v), want allow", allow, reason, err)
 	}
 }
 
@@ -4281,18 +4281,18 @@ func TestApprovalSessionGrantGroupsFileMutationTools(t *testing.T) {
 
 func TestApprovalSessionGrantKeepsPolicyDenyPrecedence(t *testing.T) {
 	c, ids, prompts := approvalIDs()
-	g := permission.NewGate(permission.New("ask", nil, nil, []string{"bash(rm*)"}), gateApprover{c})
+	g := permission.NewGate(permission.New("ask", nil, nil, []string{"shell(rm*)"}), gateApprover{c})
 	go func() { c.Approve(<-ids, true, true, false) }()
 
-	allow, _, err := g.Check(context.Background(), "bash", json.RawMessage(`{"command":"go build"}`), false)
+	allow, _, err := g.Check(context.Background(), "shell", json.RawMessage(`{"command":"go build"}`), false)
 	if err != nil || !allow {
 		t.Fatalf("first approved call = (%v,%v), want allow", allow, err)
 	}
-	allow, _, err = g.Check(context.Background(), "bash", json.RawMessage(`{"command":"go build"}`), false)
+	allow, _, err = g.Check(context.Background(), "shell", json.RawMessage(`{"command":"go build"}`), false)
 	if err != nil || !allow {
 		t.Fatalf("same-command call after session grant = (%v,%v), want allow", allow, err)
 	}
-	allow, reason, err := g.Check(context.Background(), "bash", json.RawMessage(`{"command":"rm -rf /tmp/x"}`), false)
+	allow, reason, err := g.Check(context.Background(), "shell", json.RawMessage(`{"command":"rm -rf /tmp/x"}`), false)
 	if err != nil || allow || reason == "" {
 		t.Fatalf("deny-listed call = (%v,%q,%v), want blocked with reason", allow, reason, err)
 	}
@@ -4308,7 +4308,7 @@ func TestApprovalCtxCancel(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	allow, _, err := gateApprover{c}.Approve(ctx, "bash", "x", nil)
+	allow, _, err := gateApprover{c}.Approve(ctx, "shell", "x", nil)
 	if err == nil || allow {
 		t.Fatalf("Approve on cancelled ctx = (%v,%v), want (false, error)", allow, err)
 	}

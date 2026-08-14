@@ -165,7 +165,7 @@ func TestTaskToolFiltersTools(t *testing.T) {
 	parentReg := tool.NewRegistry()
 	parentReg.Add(fakeTool{name: "read_file", readOnly: true})
 	parentReg.Add(fakeTool{name: "write_file", readOnly: false})
-	parentReg.Add(fakeTool{name: "bash", readOnly: false})
+	parentReg.Add(fakeTool{name: "shell", readOnly: false})
 	task := newTestTaskTool(t, sub, parentReg, "sys", "", "", nil)
 	parentReg.Add(task) // simulate the wiring in cli.setup
 	parentReg.Add(fakeTool{name: "run_skill", readOnly: false})
@@ -187,8 +187,8 @@ func TestTaskToolFiltersTools(t *testing.T) {
 			t.Errorf("sub-agent tools = %v, want %q exposed at depth 1", got, want)
 		}
 	}
-	if got["bash"] {
-		t.Errorf("sub-agent tools = %v, want bash omitted when not requested", got)
+	if got["shell"] {
+		t.Errorf("sub-agent tools = %v, want shell omitted when not requested", got)
 	}
 }
 
@@ -378,7 +378,7 @@ func TestReadOnlyTaskToolRunsEphemerallyWithReadOnlyRegistry(t *testing.T) {
 	parentReg.Add(fakeTool{name: "complete_step", readOnly: true})
 	parentReg.Add(fakeTool{name: "connect_tool_source", readOnly: true})
 	parentReg.Add(fakeTool{name: "read_only_skill", readOnly: true})
-	parentReg.Add(fakeTool{name: "bash", readOnly: false})
+	parentReg.Add(fakeTool{name: "shell", readOnly: false})
 	task := newTestTaskTool(t, sub, parentReg, "writer sys", "", "", nil)
 	readonly := NewReadOnlyTaskTool(task)
 	parentReg.Add(task)
@@ -405,7 +405,7 @@ func TestReadOnlyTaskToolRunsEphemerallyWithReadOnlyRegistry(t *testing.T) {
 	for _, s := range sub.lastReq.Tools {
 		got[s.Name] = true
 	}
-	for _, want := range []string{"read_file", "bash"} {
+	for _, want := range []string{"read_file", "shell"} {
 		if !got[want] {
 			t.Fatalf("read_only_task sub-agent missing %q; tools=%v", want, toolSchemaNames(sub.lastReq.Tools))
 		}
@@ -1006,7 +1006,7 @@ func TestBackgroundEvidenceCommittedWhenTurnDelivers(t *testing.T) {
 // TestBackgroundEvidenceNotCommittedWhenTurnFails: after the first turn collects
 // a background mutation via wait but fails to sign it off, Run's Reset wipes the
 // per-turn ledger before the second turn starts. Without re-injecting the still
-// uncommitted mutation, a second turn that never calls wait/bash_output again
+// uncommitted mutation, a second turn that never calls wait/shell_output again
 // would sail through final-readiness having never seen it. Run must re-lease it
 // automatically so the gate still blocks.
 func TestFailedTurnBackgroundMutationForcesReadinessOnNextRunWithoutWait(t *testing.T) {
@@ -1021,7 +1021,7 @@ func TestFailedTurnBackgroundMutationForcesReadinessOnNextRunWithoutWait(t *test
 		{{Type: provider.ChunkText, Text: "all set"}, {Type: provider.ChunkDone}}, // no sign-off
 		{{Type: provider.ChunkText, Text: "all set"}, {Type: provider.ChunkDone}},
 		{{Type: provider.ChunkText, Text: "all set"}, {Type: provider.ChunkDone}},
-		// Second Run: the model never calls wait/bash_output again.
+		// Second Run: the model never calls wait/shell_output again.
 		{{Type: provider.ChunkText, Text: "sure, here you go"}, {Type: provider.ChunkDone}},
 		{{Type: provider.ChunkText, Text: "sure, here you go"}, {Type: provider.ChunkDone}},
 		{{Type: provider.ChunkText, Text: "sure, here you go"}, {Type: provider.ChunkDone}},
@@ -1052,7 +1052,7 @@ func TestFailedTurnBackgroundMutationForcesReadinessOnNextRunWithoutWait(t *test
 // finishes while no turn is collecting it, the process exits before any turn
 // commits (or even leases) that evidence, and a fresh Manager + Agent pair —
 // standing in for the restarted process — must still see it and enforce
-// final-readiness on the very first turn, with no wait/bash_output call at all.
+// final-readiness on the very first turn, with no wait/shell_output call at all.
 func TestRestartRecoversPendingBackgroundMutationForcesReadinessWithoutWait(t *testing.T) {
 	sessionPath := filepath.Join(t.TempDir(), "session.jsonl")
 	first := jobs.NewManager(event.Discard)

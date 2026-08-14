@@ -13,7 +13,7 @@ type approvalBlockingRunner struct {
 }
 
 func (r *approvalBlockingRunner) Run(ctx context.Context, _ string) error {
-	_, _, err := gateApprover{c: r.c}.Approve(ctx, "bash", "go test ./...", nil)
+	_, _, err := gateApprover{c: r.c}.Approve(ctx, "shell", "go test ./...", nil)
 	return err
 }
 

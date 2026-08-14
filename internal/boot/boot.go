@@ -161,7 +161,7 @@ type Options struct {
 	// lease during stale-subagent cleanup. Nil preserves lease-only cleanup.
 	SubagentParentLive func(sessionPath string) bool
 	// FileOverlay and TerminalRunner let a host transport (ACP) serve file
-	// content from editor buffers and run foreground bash in a host terminal.
+	// content from editor buffers and run foreground shell in a host terminal.
 	// Both only change where tool I/O happens — tool names, descriptions, and
 	// schemas stay byte-identical, so the provider-visible surface is unchanged.
 	FileOverlay    builtin.FileOverlay
@@ -177,7 +177,7 @@ type Options struct {
 	// SandboxNetworkOverride and WorkspaceOnly are process-local hard bounds for
 	// supervised ACP workers. Nil/false preserve normal Rex config.
 	SandboxNetworkOverride *bool
-	SandboxBashOverride    string
+	SandboxShellOverride    string
 	WorkspaceOnly          bool
 }
 
@@ -473,19 +473,19 @@ func Build(ctx context.Context, opts Options) (*control.Controller, error) {
 	if opts.SandboxNetworkOverride != nil {
 		networkEnabled = *opts.SandboxNetworkOverride
 	}
-	bashMode := cfg.BashMode()
-	if override := strings.TrimSpace(opts.SandboxBashOverride); override != "" {
-		bashMode = override
+	shellMode := cfg.ShellMode()
+	if override := strings.TrimSpace(opts.SandboxShellOverride); override != "" {
+		shellMode = override
 	}
 	forbidReadRoots := RuntimeForbidReadRoots(cfg, root)
 	// managedConfig names the Rex-owned config FILES (config.toml,
 	// compatibility TOMLs, legacy v0.x config.json) the file-writers may repair
-	// outside the workspace after a fresh per-write human approval. The bash
+	// outside the workspace after a fresh per-write human approval. The shell
 	// OS-sandbox write roots deliberately stay unwidened: config repair goes
 	// through the approval-gated file tools, not raw shell writes.
 	managedConfig := builtin.NewManagedConfigPaths(config.RexManagedConfigPaths())
-	bashSpec := sandbox.Spec{Mode: bashMode, WriteRoots: writeRoots, ForbidReadRoots: forbidReadRoots, Network: networkEnabled}
-	bashSpec.Shell = shell
+	shellSpec := sandbox.Spec{Mode: shellMode, WriteRoots: writeRoots, ForbidReadRoots: forbidReadRoots, Network: networkEnabled}
+	shellSpec.Shell = shell
 	// The session-data guard blocks agent writes into Rex's own session
 	// stores (they race the app's saves and surface as conflict-copy loops);
 	// explicit allow_write entries stay a sanctioned escape hatch.
@@ -494,14 +494,14 @@ func Build(ctx context.Context, opts Options) (*control.Controller, error) {
 		allowWriteRoots = nil
 	}
 	sessionGuard := builtin.NewSessionDataGuard(config.MemoryUserDir(), allowWriteRoots)
-	if bashSpec.Mode == "enforce" && !sandbox.Available() {
+	if shellSpec.Mode == "enforce" && !sandbox.Available() {
 		fmt.Fprintln(stderr, "warning: "+sandbox.UnavailableMessage())
 	}
 	if autoShellPrefer(cfg.Tools.Shell.Prefer) && shell.Kind == sandbox.ShellPowerShell {
-		fmt.Fprintln(stderr, "warning: bash not found on PATH; the shell tool will run commands under Windows PowerShell. Install Git for Windows or WSL to use bash, or set [tools.shell] prefer=\"powershell\" to silence this.")
+		fmt.Fprintln(stderr, "warning: shell not found on PATH; the shell tool will run commands under Windows PowerShell. Install Git for Windows or WSL to use shell, or set [tools.shell] prefer=\"powershell\" to silence this.")
 	}
 	searchSpec := builtin.ResolveSearch(cfg.Tools.Search.Engine, cfg.Tools.Search.RgPath, stderr)
-	bashTimeout := time.Duration(cfg.BashTimeoutSeconds()) * time.Second
+	shellTimeout := time.Duration(cfg.ShellTimeoutSeconds()) * time.Second
 	enabledBuiltins := cfg.Tools.Enabled
 	if tokenEconomy {
 		enabledBuiltins = tokenEconomyBuiltins(enabledBuiltins)
@@ -511,7 +511,7 @@ func Build(ctx context.Context, opts Options) (*control.Controller, error) {
 	// startup built-ins. Do not pass that filtered empty slice to addBuiltins,
 	// where an empty list intentionally means "all built-ins".
 	if !tokenEconomy || len(cfg.Tools.Enabled) == 0 || len(enabledBuiltins) > 0 {
-		addBuiltins(reg, enabledBuiltins, writeRoots, bashSpec, bashTimeout, searchSpec, stderr, root, proxySpec, forbidReadRoots, readPathResolver, sessionGuard, managedConfig, opts.FileOverlay, opts.TerminalRunner)
+		addBuiltins(reg, enabledBuiltins, writeRoots, shellSpec, shellTimeout, searchSpec, stderr, root, proxySpec, forbidReadRoots, readPathResolver, sessionGuard, managedConfig, opts.FileOverlay, opts.TerminalRunner)
 	}
 	// Use the caller-supplied shared host when set, so controllers for the same
 	// workspace root reuse running MCP processes (e.g. one CodeGraph daemon
@@ -760,7 +760,7 @@ func Build(ctx context.Context, opts Options) (*control.Controller, error) {
 	// Sub-agents always run headless: they have no UI to answer a prompt, so they
 	// inherit this same gate.
 	policy := permission.New(cfg.Permissions.Mode, cfg.Permissions.Allow, cfg.Permissions.Ask, cfg.Permissions.Deny).
-		WithAllowDynamicBashFallback(cfg.Permissions.AllowDynamicBash).
+		WithAllowDynamicShellFallback(cfg.Permissions.AllowDynamicShell).
 		WithSessionAllow(opts.PermissionAllow)
 	headlessGate := control.NewSharedHeadlessGate(policy, opts.HeadlessApprovalMode)
 
@@ -770,8 +770,8 @@ func Build(ctx context.Context, opts Options) (*control.Controller, error) {
 	// PermissionRequest/UserPromptSubmit/Stop at the controller boundary.
 	resolvedHooks := hook.Load(hook.LoadOptions{ProjectRoot: root})
 	hookRuntime := hook.RuntimeOptions{}
-	if shell.Kind == sandbox.ShellBash {
-		hookRuntime.BashPath = shell.Path
+	if shell.Kind == sandbox.ShellShell {
+		hookRuntime.ShellPath = shell.Path
 	}
 	hookRunner := hook.NewRunner(
 		resolvedHooks, root, hook.NewDefaultSpawner(hookRuntime),
@@ -860,8 +860,8 @@ func Build(ctx context.Context, opts Options) (*control.Controller, error) {
 		}
 		return ""
 	}
-	bashSandboxEnforced := func() bool {
-		return bashSpec.Enforce()
+	shellSandboxEnforced := func() bool {
+		return shellSpec.Enforce()
 	}
 	taskToolAdded := false
 	readOnlyTaskToolAdded := false
@@ -898,7 +898,7 @@ func Build(ctx context.Context, opts Options) (*control.Controller, error) {
 			WithScheduler(subagentScheduler).
 			WithProfileLookup(profileLookup).
 			WithProfileConfigResolvers(profileConfigModel, profileConfigEffort).
-			WithBashSandboxEnforced(bashSandboxEnforced).
+			WithShellSandboxEnforced(shellSandboxEnforced).
 			WithCapabilityRuntime(capRuntime)
 	}
 	addTaskTool := func() string {
@@ -1113,7 +1113,7 @@ func Build(ctx context.Context, opts Options) (*control.Controller, error) {
 		}
 		// A read-only skill (builtin review/security-review, or frontmatter
 		// `read-only: true`) gets its promise enforced at the tool boundary:
-		// writer tools are stripped and bash runs under the read-only
+		// writer tools are stripped and shell runs under the read-only
 		// command policy. Transcripts recorded against the writer-capable
 		// registry stop matching on continue_from (schema-hash check reports
 		// the mismatch).
@@ -1362,8 +1362,8 @@ func Build(ctx context.Context, opts Options) (*control.Controller, error) {
 				Dir:             root,
 				WriteRoots:      writeRoots,
 				ForbidReadRoots: forbidReadRoots,
-				Bash:            bashSpec,
-				BashTimeout:     bashTimeout,
+				Shell:            shellSpec,
+				ShellTimeout:     shellTimeout,
 				Search:          searchSpec,
 				ProxySpec:       proxySpec,
 				ReadPaths:       readPathResolver,
@@ -1400,8 +1400,8 @@ func Build(ctx context.Context, opts Options) (*control.Controller, error) {
 				names := addTools(reg, builtin.Workspace{
 					Dir:         root,
 					WriteRoots:  writeRoots,
-					Bash:        bashSpec,
-					BashTimeout: bashTimeout,
+					Shell:        shellSpec,
+					ShellTimeout: shellTimeout,
 					Search:      searchSpec,
 					ProxySpec:   proxySpec,
 				}.Tools("web_fetch"))
@@ -2308,15 +2308,15 @@ func NewProviderWithProxy(e *config.ProviderEntry, proxy netclient.ProxySpec) (p
 // When workDir is non-empty, tools resolve relative paths against it instead of
 // the process cwd, enabling concurrent multi-project sessions.
 // sessionGuard blocks writer-tool targets inside Rex's own session stores
-// and makes bash warn when a command references them. managedConfig names the
+// and makes shell warn when a command references them. managedConfig names the
 // Rex-owned config files writable outside writeRoots after a fresh
 // per-write human approval.
-func addBuiltins(reg *tool.Registry, enabled, writeRoots []string, bashSpec sandbox.Spec, bashTimeout time.Duration, searchSpec builtin.SearchSpec, stderr io.Writer, workDir string, proxySpec netclient.ProxySpec, forbidReadRoots []string, readPathResolver *builtin.PathResolver, sessionGuard builtin.SessionDataGuard, managedConfig builtin.ManagedConfigPaths, overlay builtin.FileOverlay, terminal builtin.TerminalRunner) {
+func addBuiltins(reg *tool.Registry, enabled, writeRoots []string, shellSpec sandbox.Spec, shellTimeout time.Duration, searchSpec builtin.SearchSpec, stderr io.Writer, workDir string, proxySpec netclient.ProxySpec, forbidReadRoots []string, readPathResolver *builtin.PathResolver, sessionGuard builtin.SessionDataGuard, managedConfig builtin.ManagedConfigPaths, overlay builtin.FileOverlay, terminal builtin.TerminalRunner) {
 	// If a workspace directory is set, use workspace-bound tools that resolve
 	// paths relative to that directory. Otherwise fall back to the process-cwd
 	// compile-time builtins.
 	if workDir != "" {
-		ws := builtin.Workspace{Dir: workDir, WriteRoots: writeRoots, ForbidReadRoots: forbidReadRoots, Bash: bashSpec, BashTimeout: bashTimeout, Search: searchSpec, ProxySpec: proxySpec, ReadPaths: readPathResolver, SessionGuard: sessionGuard, ManagedConfig: managedConfig, FileOverlay: overlay, Terminal: terminal}
+		ws := builtin.Workspace{Dir: workDir, WriteRoots: writeRoots, ForbidReadRoots: forbidReadRoots, Shell: shellSpec, ShellTimeout: shellTimeout, Search: searchSpec, ProxySpec: proxySpec, ReadPaths: readPathResolver, SessionGuard: sessionGuard, ManagedConfig: managedConfig, FileOverlay: overlay, Terminal: terminal}
 		for _, t := range ws.Tools(enabled...) {
 			reg.Add(t)
 		}
@@ -2338,11 +2338,11 @@ func addBuiltins(reg *tool.Registry, enabled, writeRoots []string, bashSpec sand
 	}
 	// Replace the unconfined defaults with confined instances (registry order is
 	// preserved on replace): file-writers bound to the workspace, read tools
-	// bound to forbid-read roots, bash to the OS sandbox, web_fetch to the proxy.
+	// bound to forbid-read roots, shell to the OS sandbox, web_fetch to the proxy.
 	// Only replace tools actually enabled/present.
 	confined := append(builtin.ConfineWriters(writeRoots, sessionGuard, managedConfig),
-		builtin.ConfineBash(bashSpec, sessionGuard, bashTimeout),
-		builtin.ConfineSearch(searchSpec, bashSpec, forbidReadRoots),
+		builtin.ConfineShell(shellSpec, sessionGuard, shellTimeout),
+		builtin.ConfineSearch(searchSpec, shellSpec, forbidReadRoots),
 		builtin.ConfineWebFetch(proxySpec))
 	confined = append(confined, builtin.ConfineReaders(forbidReadRoots)...)
 	for _, t := range confined {

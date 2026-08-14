@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/usr/bin/env shell
 set -euo pipefail
 
 repo_root="$(git rev-parse --show-toplevel)"
@@ -14,7 +14,7 @@ trap cleanup EXIT
 
 mkdir -p "$test_root/bin"
 cat >"$test_root/bin/gh" <<'EOF'
-#!/usr/bin/env bash
+#!/usr/bin/env shell
 set -euo pipefail
 if [ -n "${FAKE_ADVANCE_WORK:-}" ] && [ ! -e "$FAKE_ADVANCE_WORK/.advanced-by-fake-gh" ]; then
 	: >"$FAKE_ADVANCE_WORK/.advanced-by-fake-gh"

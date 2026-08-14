@@ -105,9 +105,9 @@ var pathBoundWriterNames = map[string]bool{
 
 // BindWritePaths returns a copy of reg where built-in writers are re-bound to
 // the claim and non-path-scoped writer tools (MCP/custom) are dropped.
-// Bash is kept only when keepBash is true AND its OS sandbox WriteRoots can be
-// re-bound to the claim roots; otherwise bash is removed.
-func BindWritePaths(reg *tool.Registry, claims WritePathSet, workDir string, keepBash bool) (bound *tool.Registry, removed []string) {
+// Shell is kept only when keepShell is true AND its OS sandbox WriteRoots can be
+// re-bound to the claim roots; otherwise shell is removed.
+func BindWritePaths(reg *tool.Registry, claims WritePathSet, workDir string, keepShell bool) (bound *tool.Registry, removed []string) {
 	bound = tool.NewRegistry()
 	if reg == nil {
 		return bound, nil
@@ -126,12 +126,12 @@ func BindWritePaths(reg *tool.Registry, claims WritePathSet, workDir string, kee
 		if !ok {
 			continue
 		}
-		if name == "bash" {
-			if !keepBash {
+		if name == "shell" {
+			if !keepShell {
 				removed = append(removed, name)
 				continue
 			}
-			rebound, ok := rebindBashToClaimRoots(tl, roots)
+			rebound, ok := rebindShellToClaimRoots(tl, roots)
 			if !ok {
 				removed = append(removed, name)
 				continue
@@ -162,20 +162,20 @@ func BindWritePaths(reg *tool.Registry, claims WritePathSet, workDir string, kee
 	return bound, removed
 }
 
-// rebindBashToClaimRoots rebinds a bash tool (or foregroundOnlyBash wrapper)
+// rebindShellToClaimRoots rebinds a shell tool (or foregroundOnlyShell wrapper)
 // so OS sandbox WriteRoots equal the claim roots.
-func rebindBashToClaimRoots(tl tool.Tool, roots []string) (tool.Tool, bool) {
+func rebindShellToClaimRoots(tl tool.Tool, roots []string) (tool.Tool, bool) {
 	if len(roots) == 0 {
 		return nil, false
 	}
-	if fb, ok := tl.(foregroundOnlyBash); ok {
-		rebound, ok := builtin.RebindBashWriteRoots(fb.inner, roots)
+	if fb, ok := tl.(foregroundOnlyShell); ok {
+		rebound, ok := builtin.RebindShellWriteRoots(fb.inner, roots)
 		if !ok {
 			return nil, false
 		}
-		return foregroundOnlyBash{inner: rebound}, true
+		return foregroundOnlyShell{inner: rebound}, true
 	}
-	return builtin.RebindBashWriteRoots(tl, roots)
+	return builtin.RebindShellWriteRoots(tl, roots)
 }
 
 // parentWriteGuardTarget reports tools whose parent-side execution can mutate
@@ -183,14 +183,14 @@ func rebindBashToClaimRoots(tl tool.Tool, roots []string) (tool.Tool, bool) {
 // Meta/delegation tools (task, fleet, run_skill, …) are excluded so the parent
 // can still schedule while background writers run.
 func parentWriteGuardTarget(name string) bool {
-	if pathBoundWriterNames[name] || name == "bash" {
+	if pathBoundWriterNames[name] || name == "shell" {
 		return true
 	}
 	return strings.HasPrefix(name, tool.MCPNamePrefix)
 }
 
 // parentWriteReservation builds the WritePathSet a parent tool must hold while
-// executing. Path-aware built-ins reserve concrete targets; bash/MCP reserve
+// executing. Path-aware built-ins reserve concrete targets; shell/MCP reserve
 // the whole workspace (targets cannot be judged reliably).
 func parentWriteReservation(workDir, toolName string, args json.RawMessage) (WritePathSet, error) {
 	if pathBoundWriterNames[toolName] {
@@ -217,7 +217,7 @@ func parentWriteReservation(workDir, toolName string, args json.RawMessage) (Wri
 		}
 		return set, nil
 	}
-	// Bash and MCP/custom writers.
+	// Shell and MCP/custom writers.
 	return WholeWorkspaceWriteClaim(workDir)
 }
 
