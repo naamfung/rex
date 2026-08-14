@@ -552,7 +552,7 @@ var claudeToolNames = buildClaudeToolNames()
 
 func buildClaudeToolNames() map[string]string {
 	out := map[string]string{
-		"shell":            "Shell",
+		"shell":           "Shell",
 		"read_file":       "Read",
 		"write_file":      "Write",
 		"edit_file":       "Edit",
@@ -565,7 +565,7 @@ func buildClaudeToolNames() map[string]string {
 		"read_only_skill": "Skill",
 		"todo_write":      "TodoWrite",
 		"notebook_edit":   "NotebookEdit",
-		"shell_output":     "TaskOutput",
+		"shell_output":    "TaskOutput",
 		"wait":            "TaskOutput",
 		"kill_shell":      "TaskStop",
 	}
@@ -638,7 +638,7 @@ var claudeToolInputKeyRenames = map[string]map[string]string{
 	"notebook_edit":   {"path": "notebook_path"},
 	"run_skill":       {"name": "skill", "arguments": "args"},
 	"read_only_skill": {"name": "skill", "arguments": "args"},
-	"shell_output":     {"job_id": "task_id"},
+	"shell_output":    {"job_id": "task_id"},
 	"kill_shell":      {"job_id": "task_id"},
 	// The dedicated subagent wrappers take their task text as "task";
 	// Claude's Agent tool calls the same thing "prompt".

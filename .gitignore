@@ -3,8 +3,8 @@
 /dist/
 /stage/
 /npm/.stage/
-/reasonix
-/reasonix.exe
+/rex
+/rex.exe
 
 # Website (Astro) build output
 /site/dist/
@@ -30,28 +30,29 @@ mem.prof
 /desktop/frontend/wailsjs/
 /desktop/frontend/package.json.md5
 
-# Environment / local config (reasonix.example.toml is the shared template)
+# Environment / local config (rex.example.toml is the shared template)
 .env
 .env.local
 *.local
-/reasonix.toml
+/rex.toml
 /desktop/.env
-/desktop/reasonix.toml
+/desktop/rex.toml
 
 # Node / frontend dependencies and caches
 node_modules/
 .pnpm-store/
 .npm/
 
-# Project-local Reasonix state; keep the checked-in review command.
-/.reasonix/*
-!/.reasonix/commands/
-!/.reasonix/commands/review.md
+# Project-local rex state; keep the checked-in review command.
+/.rex/*
+!/.rex/commands/
+!/.rex/commands/review.md
 
-# Stray Reasonix state written under a package dir by a test whose RealPath
+# Stray rex state written under a package dir by a test whose RealPath
 # resolves to CWD (e.g. remote bootstrap EnsureServe). Never commit these.
-internal/**/.reasonix/
-desktop/**/.reasonix/
+internal/**/.rex/
+desktop/**/.rex/
+desktop/crash-pending
 
 # CodeGraph per-project index (rebuilt locally; never committed)
 .codegraph/

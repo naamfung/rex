@@ -123,7 +123,7 @@ type PermissionsView struct {
 }
 
 type SandboxView struct {
-	Shell                   string   `json:"shell"`
+	Shell                  string   `json:"shell"`
 	Network                bool     `json:"network"`
 	WorkspaceRoot          string   `json:"workspaceRoot"`
 	AllowWrite             []string `json:"allowWrite"`

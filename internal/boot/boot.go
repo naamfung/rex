@@ -177,7 +177,7 @@ type Options struct {
 	// SandboxNetworkOverride and WorkspaceOnly are process-local hard bounds for
 	// supervised ACP workers. Nil/false preserve normal Rex config.
 	SandboxNetworkOverride *bool
-	SandboxShellOverride    string
+	SandboxShellOverride   string
 	WorkspaceOnly          bool
 }
 
@@ -1362,8 +1362,8 @@ func Build(ctx context.Context, opts Options) (*control.Controller, error) {
 				Dir:             root,
 				WriteRoots:      writeRoots,
 				ForbidReadRoots: forbidReadRoots,
-				Shell:            shellSpec,
-				ShellTimeout:     shellTimeout,
+				Shell:           shellSpec,
+				ShellTimeout:    shellTimeout,
 				Search:          searchSpec,
 				ProxySpec:       proxySpec,
 				ReadPaths:       readPathResolver,
@@ -1398,12 +1398,12 @@ func Build(ctx context.Context, opts Options) (*control.Controller, error) {
 					return "web_fetch is disabled by [tools].enabled.", nil
 				}
 				names := addTools(reg, builtin.Workspace{
-					Dir:         root,
-					WriteRoots:  writeRoots,
+					Dir:          root,
+					WriteRoots:   writeRoots,
 					Shell:        shellSpec,
 					ShellTimeout: shellTimeout,
-					Search:      searchSpec,
-					ProxySpec:   proxySpec,
+					Search:       searchSpec,
+					ProxySpec:    proxySpec,
 				}.Tools("web_fetch"))
 				if len(names) == 0 {
 					return "web_fetch is already enabled or unavailable.", nil

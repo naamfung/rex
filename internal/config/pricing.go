@@ -271,9 +271,9 @@ func longCat20Prices(models []string) map[string]*provider.Pricing {
 }
 
 const (
-	deepSeekPricingResetConfigVersion      = 3
+	deepSeekPricingResetConfigVersion       = 3
 	windowsShellSandboxDefaultConfigVersion = 4
-	retiredAutoPlanConfigVersion           = 5
+	retiredAutoPlanConfigVersion            = 5
 )
 
 // ApplyUserConfigUpgradesOnStartup applies one-time startup migrations. It

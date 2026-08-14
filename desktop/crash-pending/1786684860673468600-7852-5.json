@@ -1,1 +1,0 @@
-{"kind":"crash","version":"dev","os":"windows","arch":"amd64","message":"[go panic] dev\n\nstack","device":{"osVersion":"Windows 10.0 build 22631","cpu":"Intel(R) Xeon(R) CPU E5-2696 v3 @ 2.30GHz","cores":18,"ramGb":32},"schemaVersion":2,"source":"go","label":"dev","errorType":"string","errorMessage":"Go panic captured at dev.","stack":"stack","channel":"stable"}

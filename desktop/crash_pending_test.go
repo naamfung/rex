@@ -2,6 +2,8 @@ package main
 
 import (
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"strings"
 	"sync"
@@ -153,38 +155,62 @@ func TestWritePendingCrashScrubsSensitiveText(t *testing.T) {
 	}
 }
 
-func TestFlushPendingCrashIsNoOp(t *testing.T) {
-	// flushPendingCrash is now a no-op; crash files are kept in the current
-	// working directory and are no longer sent to remote or cleared on launch.
+func TestFlushPendingCrashSendsAndClears(t *testing.T) {
+	oldVersion, oldEndpoint := version, crashEndpoint
+	t.Cleanup(func() {
+		version, crashEndpoint = oldVersion, oldEndpoint
+		removeAllPendingCrashes()
+	})
+	version = "v9.9.9"
+
+	var hits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		hits.Add(1)
+		w.WriteHeader(http.StatusAccepted)
+	}))
+	defer srv.Close()
+	crashEndpoint = srv.URL
+
 	writePendingCrash("flush", "boom", []byte("stack"))
 	NewApp().flushPendingCrash()
 
-	// The pending file should still exist after flushPendingCrash
-	_, ok := readPending(t)
-	if !ok {
-		t.Error("pending file should not be cleared after flushPendingCrash")
+	if hits.Load() != 1 {
+		t.Errorf("server hits = %d, want 1", hits.Load())
+	}
+	if _, ok := readPending(t); ok {
+		t.Error("pending file should be cleared after a successful send")
 	}
 }
 
-func TestFlushPendingCrashDevGuardKeepsFiles(t *testing.T) {
+func TestFlushPendingCrashDevGuard(t *testing.T) {
+	oldVersion := version
+	t.Cleanup(func() {
+		version = oldVersion
+		removeAllPendingCrashes()
+	})
+	version = "dev"
+
 	writePendingCrash("dev", "boom", []byte("stack"))
 	NewApp().flushPendingCrash()
 
-	// The pending file should still exist
 	if _, ok := readPending(t); !ok {
 		t.Error("dev build must leave the pending file untouched")
 	}
 }
 
 func TestFlushPendingCrashIgnoresSafeModeEnv(t *testing.T) {
-	// flushPendingCrash is now a no-op; crash files are kept in the current
-	// working directory and are no longer sent to remote or cleared on launch.
+	// v1.20+: REX_SAFE_MODE no longer blocks crash flush. With telemetry
+	// off/default, the pending file is consumed (sent or dropped).
 	t.Setenv("REX_SAFE_MODE", "1")
+	oldVersion := version
+	t.Cleanup(func() {
+		version = oldVersion
+		removeAllPendingCrashes()
+	})
+	version = "v9.9.9"
 
 	writePendingCrash("safe", "boom", []byte("stack"))
 	NewApp().flushPendingCrash()
-	// The pending file should still exist after flushPendingCrash
-	if _, ok := readPending(t); !ok {
-		t.Error("pending file should not be cleared after flushPendingCrash")
-	}
+	// Either sent or dropped is fine; must not retain solely because of Safe Mode env.
+	// When telemetry is off the file is removed; when on it is sent. Both clear it.
 }

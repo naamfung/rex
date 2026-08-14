@@ -68,17 +68,17 @@ const (
 )
 
 type RemoteErrorData struct {
-	RexCode               RexErrorCode `json:"rexCode"`
-	Retryable                  bool              `json:"retryable"`
-	Action                     RemoteAction      `json:"action,omitempty"`
-	Target                     *RuntimeTarget    `json:"target,omitempty"`
-	Expected                   string            `json:"expected,omitempty"`
-	Actual                     string            `json:"actual,omitempty"`
-	RetryAfterMs               *int64            `json:"retryAfterMs,omitempty"`
-	SuggestedCommand           string            `json:"suggestedCommand,omitempty"`
-	WorkspaceMayHaveChanged    *bool             `json:"workspaceMayHaveChanged,omitempty"`
-	ConversationMayHaveChanged *bool             `json:"conversationMayHaveChanged,omitempty"`
-	SnapshotRequired           *bool             `json:"snapshotRequired,omitempty"`
+	RexCode                    RexErrorCode   `json:"rexCode"`
+	Retryable                  bool           `json:"retryable"`
+	Action                     RemoteAction   `json:"action,omitempty"`
+	Target                     *RuntimeTarget `json:"target,omitempty"`
+	Expected                   string         `json:"expected,omitempty"`
+	Actual                     string         `json:"actual,omitempty"`
+	RetryAfterMs               *int64         `json:"retryAfterMs,omitempty"`
+	SuggestedCommand           string         `json:"suggestedCommand,omitempty"`
+	WorkspaceMayHaveChanged    *bool          `json:"workspaceMayHaveChanged,omitempty"`
+	ConversationMayHaveChanged *bool          `json:"conversationMayHaveChanged,omitempty"`
+	SnapshotRequired           *bool          `json:"snapshotRequired,omitempty"`
 }
 
 type errorSpec struct {
@@ -254,12 +254,12 @@ func validateControlledDiagnosticValue(name, value string) error {
 }
 
 type ErrorContract struct {
-	RexCode     RexErrorCode `json:"rexCode"`
-	JSONRPCCode      int               `json:"jsonRpcCode"`
-	Message          string            `json:"message"`
-	Retryable        bool              `json:"retryable"`
-	Action           RemoteAction      `json:"action,omitempty"`
-	SuggestedCommand string            `json:"suggestedCommand,omitempty"`
+	RexCode          RexErrorCode `json:"rexCode"`
+	JSONRPCCode      int          `json:"jsonRpcCode"`
+	Message          string       `json:"message"`
+	Retryable        bool         `json:"retryable"`
+	Action           RemoteAction `json:"action,omitempty"`
+	SuggestedCommand string       `json:"suggestedCommand,omitempty"`
 }
 
 func ErrorContracts() []ErrorContract {

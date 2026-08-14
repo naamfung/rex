@@ -228,9 +228,9 @@ func TestRenderTOMLRoundTrips(t *testing.T) {
 	orig.Tools.Shell.Prefer = "shell"
 	orig.Tools.Shell.Path = "/usr/local/bin/bash"
 	orig.Permissions = PermissionsConfig{
-		Mode:             "deny",
-		Deny:             []string{"Shell(rm -rf*)"},
-		Allow:            []string{"Shell(go test:*)", "read_file"},
+		Mode:              "deny",
+		Deny:              []string{"Shell(rm -rf*)"},
+		Allow:             []string{"Shell(go test:*)", "read_file"},
 		AllowDynamicShell: true,
 	}
 	orig.Network = NetworkConfig{

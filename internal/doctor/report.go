@@ -87,8 +87,8 @@ type SandboxReport struct {
 	// this host (Seatbelt or bubblewrap). Without it
 	// "enforce" refuses shell execution instead of running unconfined.
 	Available bool `json:"available"`
-	// Shell is the interpreter the shell tool resolved (kind and path).
-	Shell string `json:"shell,omitempty"`
+	// ShellInterpreter is the interpreter the shell tool resolved (kind and path).
+	ShellInterpreter string `json:"shell_interpreter,omitempty"`
 	// ShellConfigIgnored is set when the config file requests shell = "enforce"
 	// but the platform force-resolves it to "off" (Windows, where the native
 	// backend is unsupported) — the one case where Shell silently disagrees with
@@ -168,7 +168,7 @@ func Collect(opts Options) Report {
 			Network:            cfg.Sandbox.Network,
 			WriteRoots:         redactHomeAll(cfg.WriteRoots()),
 			Available:          sandbox.Available(),
-			Shell:              resolvedShellSummary(cfg),
+			ShellInterpreter:   resolvedShellSummary(cfg),
 			ShellConfigIgnored: shellConfigIgnored,
 		},
 		Network: NetworkReport{
@@ -274,16 +274,16 @@ func RenderText(r Report) string {
 	}
 
 	fmt.Fprintf(&b, "\nsandbox\n")
-	shellLine := r.Sandbox.Shell
-	if r.Sandbox.Shell == "enforce" && !r.Sandbox.Available {
+	shellLine := r.Sandbox.ShellMode
+	if r.Sandbox.ShellMode == "enforce" && !r.Sandbox.Available {
 		shellLine += " (unavailable: no OS sandbox on this host; shell execution is refused. " + sandbox.UnavailableRemediation() + ")"
 	}
 	if r.Sandbox.ShellConfigIgnored {
 		shellLine += ` (config requests "enforce", ignored: Windows has no OS-level Shell sandbox and fixes this setting to "off")`
 	}
 	fmt.Fprintf(&b, "  shell         %s\n", shellLine)
-	if r.Sandbox.Shell != "" {
-		fmt.Fprintf(&b, "  shell        %s\n", r.Sandbox.Shell)
+	if r.Sandbox.ShellInterpreter != "" {
+		fmt.Fprintf(&b, "  shell interpreter        %s\n", r.Sandbox.ShellInterpreter)
 	}
 	fmt.Fprintf(&b, "  network      %v\n", r.Sandbox.Network)
 	fmt.Fprintf(&b, "  write_roots  %s\n", strings.Join(r.Sandbox.WriteRoots, ", "))

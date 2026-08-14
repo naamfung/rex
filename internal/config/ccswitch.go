@@ -26,8 +26,8 @@ type ccSwitchLegacyServer struct {
 	Name   string        `json:"name"`
 	Server mcpServerSpec `json:"server"`
 	Apps   struct {
-		Codex    bool  `json:"codex"`
-		Rex *bool `json:"rex"`
+		Codex bool  `json:"codex"`
+		Rex   *bool `json:"rex"`
 	} `json:"apps"`
 }
 

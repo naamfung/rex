@@ -241,7 +241,7 @@ type JobKind string
 
 const (
 	JobShell JobKind = "shell"
-	JobTask JobKind = "task"
+	JobTask  JobKind = "task"
 )
 
 type JobStatus string

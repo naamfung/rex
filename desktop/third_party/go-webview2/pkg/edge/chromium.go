@@ -28,7 +28,7 @@ type Rect = w32.Rect
 // minimise/restore cycle on mixed-DPI displays (Rex #5862, Wails #5544).
 const (
 	shouldDetectMonitorScaleChanges = true
-	rexNoProxyServerBrowserArg = "--no-proxy-server"
+	rexNoProxyServerBrowserArg      = "--no-proxy-server"
 )
 
 func globalErrorHandler(err error) {

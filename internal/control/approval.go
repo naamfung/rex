@@ -165,7 +165,7 @@ func (g *SharedHeadlessGate) ExplicitlyDenies(toolName string, args json.RawMess
 
 type freshHumanHeadlessGate struct {
 	gate                    *permission.Gate
-	dynamicShellBypass       bool
+	dynamicShellBypass      bool
 	allowLowRiskFreshAction func(toolName string, args json.RawMessage) bool
 }
 

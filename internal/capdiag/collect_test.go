@@ -50,10 +50,10 @@ auto_start = false
 	write(t, filepath.Join(root, "AGENTS.md"), "# Agents\nUse go test.\n@../secret.md\n")
 
 	r := capdiag.Collect(capdiag.Options{
-		Root:            root,
-		HomeDir:         home,
+		Root:       root,
+		HomeDir:    home,
 		RexHomeDir: filepath.Join(home, ".rex"),
-		Live:            false,
+		Live:       false,
 	})
 
 	if r.SchemaVersion != 1 {

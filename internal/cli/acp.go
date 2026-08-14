@@ -97,7 +97,7 @@ type acpFactory struct {
 	profile          string
 	plannerOff       bool
 	networkOverride  *bool
-	shellOverride     string
+	shellOverride    string
 	workspaceOnly    bool
 	requireSandbox   bool
 	sandboxAvailable func() bool
@@ -139,7 +139,7 @@ func (f *acpFactory) NewSession(ctx context.Context, p acp.SessionParams) (*cont
 		TerminalRunner:           p.Terminal,
 		DisablePlanner:           f.plannerOff,
 		SandboxNetworkOverride:   f.networkOverride,
-		SandboxShellOverride:      shellOverride,
+		SandboxShellOverride:     shellOverride,
 		WorkspaceOnly:            f.workspaceOnly,
 	})
 }
@@ -364,8 +364,8 @@ func acpBuiltinTools(cfg *config.Config, cwd string, writeRoots []string) []tool
 	ws := builtin.Workspace{
 		Dir:          cwd,
 		WriteRoots:   writeRoots,
-		Shell:         shellSpec,
-		ShellTimeout:  time.Duration(cfg.ShellTimeoutSeconds()) * time.Second,
+		Shell:        shellSpec,
+		ShellTimeout: time.Duration(cfg.ShellTimeoutSeconds()) * time.Second,
 		Search:       builtin.ResolveSearch(cfg.Tools.Search.Engine, cfg.Tools.Search.RgPath, nil),
 		ProxySpec:    cfg.NetworkProxySpec(),
 		SessionGuard: builtin.NewSessionDataGuard(config.MemoryUserDir(), cfg.AllowWriteRoots()),

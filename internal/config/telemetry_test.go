@@ -9,7 +9,7 @@ import (
 
 func TestCLITelemetryConfigDefaultsAndValidation(t *testing.T) {
 	cfg := Default()
-	if got := cfg.CLITelemetryMode(); got != "off" {
+	if got := cfg.CLITelemetryMode(); got != "auto" {
 		t.Fatalf("default mode = %q", got)
 	}
 	if cfg.CLITelemetryConfigured() {

@@ -81,9 +81,9 @@ func TestHookMachineListReportsExecutability(t *testing.T) {
 	}
 	want := map[string]string{
 		"PreToolUse|shell": "invalid",
-		"PreToolUse|[":    "invalid",
-		"Stop|[":          "active",
-		"UnknownEvent|*":  "invalid",
+		"PreToolUse|[":     "invalid",
+		"Stop|[":           "active",
+		"UnknownEvent|*":   "invalid",
 	}
 	if len(statuses) != len(want) {
 		t.Fatalf("statuses = %+v, want %+v", statuses, want)

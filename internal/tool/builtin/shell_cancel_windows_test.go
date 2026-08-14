@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"rex/internal/proc"
 	"rex/internal/sandbox"
 )
 
@@ -26,7 +27,7 @@ func TestShellCancelKillsWindowsChildProcessTree(t *testing.T) {
 	pidFile := filepath.Join(tmp, "child.pid")
 	quotedPIDFile := strings.ReplaceAll(pidFile, "'", "''")
 	command := fmt.Sprintf(
-		"$p = Start-Process -FilePath powershell -ArgumentList '-NoProfile','-NonInteractive','-Command','Start-Sleep -Seconds 120' -PassThru; "+
+		"$p = Start-Process -FilePath powershell -ArgumentList '-NoProfile','-NonInteractive','-Command','Start-Sleep -Seconds 120' -PassThru -WindowStyle Hidden; "+
 			"Set-Content -LiteralPath '%s' -Value $p.Id; "+
 			"Start-Sleep -Seconds 120",
 		quotedPIDFile,
@@ -73,7 +74,7 @@ func TestShellWindowsReapsChildAfterForegroundShellExit(t *testing.T) {
 	pidFile := filepath.Join(tmp, "child.pid")
 	quotedPIDFile := strings.ReplaceAll(pidFile, "'", "''")
 	command := fmt.Sprintf(
-		"$p = Start-Process -FilePath powershell -ArgumentList '-NoProfile','-NonInteractive','-Command','Start-Sleep -Seconds 120' -PassThru; "+
+		"$p = Start-Process -FilePath powershell -ArgumentList '-NoProfile','-NonInteractive','-Command','Start-Sleep -Seconds 120' -PassThru -WindowStyle Hidden; "+
 			"Set-Content -LiteralPath '%s' -Value $p.Id",
 		quotedPIDFile,
 	)
@@ -186,9 +187,13 @@ func gitShellPath(t *testing.T, shellPath, path string) string {
 	return filepath.ToSlash(path)
 }
 
+func shellQuote(s string) string {
+	return "'" + strings.ReplaceAll(s, "'", "'\\''") + "'"
+}
 
 func windowsProcessAlive(pid int) bool {
 	cmd := exec.Command("powershell", "-NoProfile", "-NonInteractive", "-Command", fmt.Sprintf("if (Get-Process -Id %d -ErrorAction SilentlyContinue) { exit 0 } else { exit 1 }", pid))
+	proc.HideWindow(cmd)
 	return cmd.Run() == nil
 }
 

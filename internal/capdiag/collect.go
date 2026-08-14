@@ -182,14 +182,14 @@ func collectInstructions(root, home string, disp func(string) string) (Instructi
 func collectSkills(root, home, rexHome string, cfg *config.Config, disp func(string) string) (AssetReport, []Issue) {
 	var issues []Issue
 	store := skill.New(skill.Options{
-		HomeDir:         home,
-		RexHomeDir: rexHome,
-		ProjectRoot:     root,
-		CustomPaths:     cfg.SkillCustomPaths(),
-		ExcludedPaths:   cfg.SkillExcludedPaths(),
-		DisabledNames:   cfg.DisabledSkillNames(),
-		MaxDepth:        cfg.SkillMaxDepth(),
-		Stderr:          ioDiscard(),
+		HomeDir:       home,
+		RexHomeDir:    rexHome,
+		ProjectRoot:   root,
+		CustomPaths:   cfg.SkillCustomPaths(),
+		ExcludedPaths: cfg.SkillExcludedPaths(),
+		DisabledNames: cfg.DisabledSkillNames(),
+		MaxDepth:      cfg.SkillMaxDepth(),
+		Stderr:        ioDiscard(),
 	})
 	insp := store.Inspect()
 	rep := AssetReport{Roots: []RootInfo{}, Entries: []AssetEntry{}}

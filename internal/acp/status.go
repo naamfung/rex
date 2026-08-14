@@ -17,9 +17,9 @@ import (
 )
 
 const (
-	rexStatusSchemaVersion = 1
-	sessionStatusMethod         = "_rex.io/session/status"
-	sessionStatusUpdateMethod   = "_rex.io/session/status_update"
+	rexStatusSchemaVersion    = 1
+	sessionStatusMethod       = "_rex.io/session/status"
+	sessionStatusUpdateMethod = "_rex.io/session/status_update"
 )
 
 // RexSchemaCapability advertises one versioned vendor extension in
@@ -104,28 +104,28 @@ type RexStatusUsage struct {
 // RexSessionStatus is the stable schemaVersion=1 recovery snapshot.
 // Reasoning text and unbounded terminal output are intentionally absent.
 type RexSessionStatus struct {
-	SchemaVersion  int                    `json:"schemaVersion"`
-	Sequence       uint64                 `json:"sequence"`
-	SessionID      string                 `json:"sessionId"`
-	State          string                 `json:"state"`
-	Model          string                 `json:"model"`
-	Effort         string                 `json:"effort"`
-	Mode           string                 `json:"mode"`
-	WorkMode       string                 `json:"workMode"`
-	PlannerMode    string                 `json:"plannerMode"`
-	Goal           RexStatusGoal     `json:"goal"`
-	Phase          string                 `json:"phase"`
-	TurnOutcome    RexTurnOutcome    `json:"turnOutcome"`
-	FinalReadiness RexFinalReadiness `json:"finalReadiness"`
-	Sandbox        SessionSandboxState    `json:"sandbox"`
-	Usage          RexStatusUsage    `json:"usage"`
+	SchemaVersion  int                 `json:"schemaVersion"`
+	Sequence       uint64              `json:"sequence"`
+	SessionID      string              `json:"sessionId"`
+	State          string              `json:"state"`
+	Model          string              `json:"model"`
+	Effort         string              `json:"effort"`
+	Mode           string              `json:"mode"`
+	WorkMode       string              `json:"workMode"`
+	PlannerMode    string              `json:"plannerMode"`
+	Goal           RexStatusGoal       `json:"goal"`
+	Phase          string              `json:"phase"`
+	TurnOutcome    RexTurnOutcome      `json:"turnOutcome"`
+	FinalReadiness RexFinalReadiness   `json:"finalReadiness"`
+	Sandbox        SessionSandboxState `json:"sandbox"`
+	Usage          RexStatusUsage      `json:"usage"`
 }
 
 type RexStatusUpdate struct {
-	SchemaVersion int                   `json:"schemaVersion"`
-	Sequence      uint64                `json:"sequence"`
-	SessionID     string                `json:"sessionId"`
-	Event         string                `json:"event"`
+	SchemaVersion int              `json:"schemaVersion"`
+	Sequence      uint64           `json:"sequence"`
+	SessionID     string           `json:"sessionId"`
+	Event         string           `json:"event"`
 	Status        RexSessionStatus `json:"status"`
 }
 
@@ -358,8 +358,8 @@ type persistedStatusTelemetry struct {
 	Sequence       uint64                    `json:"sequence"`
 	State          string                    `json:"state"`
 	Phase          string                    `json:"phase"`
-	TurnOutcome    RexTurnOutcome       `json:"turnOutcome"`
-	FinalReadiness RexFinalReadiness    `json:"finalReadiness"`
+	TurnOutcome    RexTurnOutcome            `json:"turnOutcome"`
+	FinalReadiness RexFinalReadiness         `json:"finalReadiness"`
 	TurnUsage      persistedUsageAccumulator `json:"turnUsage"`
 	Cumulative     persistedUsageAccumulator `json:"cumulative"`
 	GoalOverride   string                    `json:"goalOverride,omitempty"`

@@ -150,4 +150,3 @@ func requireHereDocShell(t *testing.T) sandbox.Shell {
 	sh.Path = path
 	return sh
 }
-

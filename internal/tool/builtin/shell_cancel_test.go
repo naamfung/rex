@@ -13,9 +13,9 @@ import (
 // TestShellCancelReturnsPromptly proves a cancelled shell run stops fast instead of
 // blocking for the command's natural duration — the process-tree kill path.
 func TestShellCancelReturnsPromptly(t *testing.T) {
-	bt, ok := tool.LookupBuiltin("Shell")
+	bt, ok := tool.LookupBuiltin("shell")
 	if !ok {
-		t.Fatal("Shell not registered")
+		t.Fatal("shell not registered")
 	}
 	cmd := "sleep 120"
 	if sandbox.ResolveShell("", "", nil).Kind == sandbox.ShellPowerShell {

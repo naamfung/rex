@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	DocsSlashName         = "docs"
+	DocsSlashName    = "docs"
 	RexDocsSlashName = "rex:docs"
 )
 

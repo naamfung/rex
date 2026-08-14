@@ -2107,7 +2107,7 @@ model = "x"
 				readOnly[e.Name] = e.ReadOnly
 			}
 			for name, want := range map[string]bool{
-				"shell":                false,
+				"shell":               false,
 				"read_file":           true,
 				"connect_tool_source": tc.tokenMode == TokenModeEconomy,
 			} {
@@ -2180,8 +2180,6 @@ func contractEntryNames(entries []tool.ContractEntry) []string {
 func defaultFullBootToolNames() []string {
 	return []string{
 		"ask",
-		"shell",
-		"shell_output",
 		"code_index",
 		"complete_step",
 		"delete_range",
@@ -2218,6 +2216,8 @@ func defaultFullBootToolNames() []string {
 		"review",
 		"run_skill",
 		"security_review",
+		"shell",
+		"shell_output",
 		"slash_command",
 		"task",
 		"todo_write",
@@ -2230,12 +2230,12 @@ func defaultFullBootToolNames() []string {
 func economyBootToolNames() []string {
 	return []string{
 		"ask",
-		"shell",
-		"shell_output",
 		"connect_tool_source",
 		"edit_file",
 		"kill_shell",
 		"read_file",
+		"shell",
+		"shell_output",
 		"wait",
 		"write_file",
 	}

@@ -29,8 +29,8 @@ type Workspace struct {
 	Dir             string
 	WriteRoots      []string
 	ForbidReadRoots []string
-	Shell            sandbox.Spec
-	ShellTimeout     time.Duration
+	Shell           sandbox.Spec
+	ShellTimeout    time.Duration
 	Search          SearchSpec
 	ProxySpec       netclient.ProxySpec
 	ReadPaths       *PathResolver
@@ -70,7 +70,7 @@ func (w Workspace) Tools(enabled ...string) []tool.Tool {
 		"delete_range":  deleteRange{workDir: w.Dir, roots: roots, guard: w.SessionGuard, managed: w.ManagedConfig},
 		"delete_symbol": deleteSymbol{workDir: w.Dir, roots: roots, guard: w.SessionGuard, managed: w.ManagedConfig},
 		"code_index":    codeIndex{workDir: w.Dir, forbidRoots: forbidRoots},
-		"shell":          shell{workDir: w.Dir, sb: w.Shell, timeout: w.ShellTimeout, guard: w.SessionGuard, terminal: w.Terminal},
+		"shell":         shell{workDir: w.Dir, sb: w.Shell, timeout: w.ShellTimeout, guard: w.SessionGuard, terminal: w.Terminal},
 		"ls":            listDir{workDir: w.Dir, paths: w.ReadPaths, forbidRoots: forbidRoots},
 		"glob":          globTool{workDir: w.Dir, paths: w.ReadPaths, forbidRoots: forbidRoots},
 		"grep":          grepTool{workDir: w.Dir, paths: w.ReadPaths, rg: w.Search.RgPath, forbidRoots: forbidRoots, sb: w.Shell},

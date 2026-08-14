@@ -116,7 +116,7 @@ func TestRenderTextSurfacesWarningsUpTop(t *testing.T) {
 }
 
 func TestRenderTextFlagsUnavailableSandboxAsFailClosed(t *testing.T) {
-	inactive := RenderText(Report{Sandbox: SandboxReport{Shell: "enforce", Available: false}})
+	inactive := RenderText(Report{Sandbox: SandboxReport{ShellMode: "enforce", Available: false}})
 	if !strings.Contains(inactive, "shell execution is refused") {
 		t.Fatalf("enforce without an OS sandbox should report fail-closed shell behavior:\n%s", inactive)
 	}
@@ -124,7 +124,7 @@ func TestRenderTextFlagsUnavailableSandboxAsFailClosed(t *testing.T) {
 		t.Fatalf("enforce without an OS sandbox should not claim shell runs unconfined:\n%s", inactive)
 	}
 
-	active := RenderText(Report{Sandbox: SandboxReport{Shell: "enforce", Available: true}})
+	active := RenderText(Report{Sandbox: SandboxReport{ShellMode: "enforce", Available: true}})
 	if strings.Contains(active, "shell execution is refused") {
 		t.Fatalf("enforce with an OS sandbox should not be flagged unavailable:\n%s", active)
 	}
@@ -146,11 +146,11 @@ func TestCollectFlagsIgnoredEnforceConfig(t *testing.T) {
 		t.Fatalf("ShellConfigIgnored = %v, want %v (ShellMode %q)", report.Sandbox.ShellConfigIgnored, ignored, cfg.ShellMode())
 	}
 
-	text := RenderText(Report{Sandbox: SandboxReport{Shell: "off", ShellConfigIgnored: true}})
+	text := RenderText(Report{Sandbox: SandboxReport{ShellMode: "off", ShellConfigIgnored: true}})
 	if !strings.Contains(text, `config requests "enforce", ignored`) {
 		t.Fatalf("ignored enforce should be flagged on the shell line:\n%s", text)
 	}
-	plain := RenderText(Report{Sandbox: SandboxReport{Shell: "off"}})
+	plain := RenderText(Report{Sandbox: SandboxReport{ShellMode: "off"}})
 	if strings.Contains(plain, "ignored") {
 		t.Fatalf("plain off must not claim the config was ignored:\n%s", plain)
 	}

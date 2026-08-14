@@ -17,13 +17,13 @@ func TestRedactSessionsScrubsHistoricalSessionArtifacts(t *testing.T) {
 	const secret = "sk-real-secret-value-123456"
 	sessionPath := filepath.Join(dir, "abc.jsonl")
 	files := map[string]string{
-		sessionPath:                                                     `{"role":"tool","content":"DEEPSEEK_API_KEY=` + secret + `"}` + "\n",
-		store.SessionEventLog(sessionPath):                              `{"schema_version":1,"type":"replace","messages":[{"role":"tool","content":"DEEPSEEK_API_KEY=` + secret + `"}]}` + "\n",
-		store.SessionMeta(sessionPath):                                  `{"id":"abc","preview":"DEEPSEEK_API_KEY=` + secret + `"}` + "\n",
-		store.SessionGoalState(sessionPath):                             `{"goal":"rotate token ` + secret + `"}` + "\n",
+		sessionPath:                         `{"role":"tool","content":"DEEPSEEK_API_KEY=` + secret + `"}` + "\n",
+		store.SessionEventLog(sessionPath):  `{"schema_version":1,"type":"replace","messages":[{"role":"tool","content":"DEEPSEEK_API_KEY=` + secret + `"}]}` + "\n",
+		store.SessionMeta(sessionPath):      `{"id":"abc","preview":"DEEPSEEK_API_KEY=` + secret + `"}` + "\n",
+		store.SessionGoalState(sessionPath): `{"goal":"rotate token ` + secret + `"}` + "\n",
 		filepath.Join(store.SessionJobsDir(sessionPath), "shell-1.log"):  "DEEPSEEK_API_KEY=" + secret + "\n",
 		filepath.Join(store.SessionJobsDir(sessionPath), "shell-1.json"): `{"label":"echo DEEPSEEK_API_KEY=` + secret + `"}` + "\n",
-		store.SessionEventIndex(sessionPath):                            `{"schema_version":1}` + "\n",
+		store.SessionEventIndex(sessionPath):                             `{"schema_version":1}` + "\n",
 	}
 	for path, body := range files {
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {

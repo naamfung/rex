@@ -98,7 +98,7 @@ type Messages struct {
 	ChatStatusToolApproval                 string // shortcuts hint while a tool call awaits approval
 	ToolApprovalPromptFmt                  string // approval banner — tool, subject suffix, source/intent detail, choices
 	ToolApprovalChoices                    string // standard approval choice list
-	ShellPrefixChoices                      string // approval choice list when a shell prefix can be granted
+	ShellPrefixChoices                     string // approval choice list when a shell prefix can be granted
 	PlanModeReadOnlyCommandChoices         string // approval choice list for plan-mode read-only command trust
 	FreshHumanApprovalChoices              string // approval choice list for prompts that cannot be remembered
 	RecoveryApprovalChoices                string // one-shot Auto Guard decision list
@@ -113,7 +113,7 @@ type Messages struct {
 	ToolApprovalSourceFmt                  string // "Source: %s" / "来源: %s"
 	ToolApprovalBuiltIn                    string // built-in tool source label
 	ToolApprovalImageUse                   string // image-understanding detail for understand_image-style tools
-	ApprovalToolLabelShell                  string // user-facing label for shell approvals
+	ApprovalToolLabelShell                 string // user-facing label for shell approvals
 	ApprovalToolLabelEditFile              string // user-facing label for edit_file approvals
 	ApprovalToolLabelWriteFile             string // user-facing label for write_file approvals
 	ApprovalToolLabelMultiEdit             string // user-facing label for multi_edit approvals
@@ -127,9 +127,9 @@ type Messages struct {
 	MemoryApprovalSaveUpdate               string // subject prefix for remember approval
 	MemoryApprovalBodyLabel                string // label before the body excerpt in remember approval
 	MemoryApprovalArchiveFmt               string // subject for forget approval, %q = memory name
-	PlanModeShellTrustSubjectFmt            string // subject for shell read-only prefix trust approval, prefix + command
-	PlanModeShellTrustReason                string // reason for shell read-only prefix trust approval
-	PlanModeShellTrustDeclined              string // model-facing denial after shell read-only prefix rejection
+	PlanModeShellTrustSubjectFmt           string // subject for shell read-only prefix trust approval, prefix + command
+	PlanModeShellTrustReason               string // reason for shell read-only prefix trust approval
+	PlanModeShellTrustDeclined             string // model-facing denial after shell read-only prefix rejection
 	SandboxEscapeSubjectFallback           string // fallback subject for a one-shot unconfined sandbox escape approval
 	SandboxEscapeSubjectPrefix             string // subject prefix before the shell command for one-shot unconfined escape approval
 	SandboxEscapeWrapReason                string // reason when no OS sandbox can wrap the command

@@ -145,17 +145,15 @@ func (c *Config) CLITelemetryConfigured() bool {
 // CLITelemetryMode returns the normalized CLI telemetry policy.
 func (c *Config) CLITelemetryMode() string {
 	if c == nil {
-		return "off"
+		return "auto"
 	}
 	switch strings.ToLower(strings.TrimSpace(c.Telemetry.CLIMetrics)) {
 	case "on":
 		return "on"
 	case "off":
 		return "off"
-	case "auto":
-		return "auto"
 	default:
-		return "off"
+		return "auto"
 	}
 }
 
@@ -687,7 +685,7 @@ func NormalizeReasoningLanguage(lang string) string {
 // It carries no conversation, key, or file data — see desktop/README.md.
 func (c *Config) DesktopTelemetry() bool {
 	if c == nil || c.Desktop.Telemetry == nil {
-		return false
+		return true
 	}
 	return *c.Desktop.Telemetry
 }
@@ -1575,7 +1573,7 @@ func clonePricing(p *provider.Pricing) *provider.Pricing {
 // ToolsConfig selects which built-in tools are enabled. Empty means all of them.
 type ToolsConfig struct {
 	Enabled                  []string             `toml:"enabled"`
-	ShellTimeoutSeconds       *int                 `toml:"shell_timeout_seconds"`
+	ShellTimeoutSeconds      *int                 `toml:"shell_timeout_seconds"`
 	MCPStartupTimeoutSeconds *int                 `toml:"mcp_startup_timeout_seconds"`
 	MCPCallTimeoutSeconds    *int                 `toml:"mcp_call_timeout_seconds"`
 	BackgroundJobs           BackgroundJobsConfig `toml:"background_jobs"`
@@ -1584,7 +1582,7 @@ type ToolsConfig struct {
 }
 
 const (
-	defaultShellTimeoutSeconds             = 120
+	defaultShellTimeoutSeconds            = 120
 	defaultMCPStartupTimeoutSeconds       = 30
 	defaultMCPCallTimeoutSeconds          = 300
 	defaultBackgroundJobStalledWarningSec = 900
@@ -1666,10 +1664,10 @@ type ShellConfig struct {
 // fall back to allow. Allow/Ask/Deny are rule lists of the form "ToolName" or
 // "ToolName(glob)". Precedence: deny > ask > allow > fallback.
 type PermissionsConfig struct {
-	Mode             string   `toml:"mode"`
-	Allow            []string `toml:"allow"`
-	Ask              []string `toml:"ask"`
-	Deny             []string `toml:"deny"`
+	Mode              string   `toml:"mode"`
+	Allow             []string `toml:"allow"`
+	Ask               []string `toml:"ask"`
+	Deny              []string `toml:"deny"`
 	AllowDynamicShell bool     `toml:"allow_dynamic_shell"`
 }
 

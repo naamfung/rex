@@ -100,7 +100,7 @@ type shellParams struct {
 	PreserveBackgroundProcesses bool   `json:"preserve_background_processes"`
 }
 
-func (shell) Name() string { return "Shell" }
+func (shell) Name() string { return "shell" }
 
 func (b shell) Description() string {
 	sh := b.resolved()
@@ -214,6 +214,7 @@ func (b shell) Execute(ctx context.Context, args json.RawMessage) (string, error
 		// survives this turn; its combined output streams to the job buffer.
 		job := jm.StartForSession(jobs.SessionFromContext(ctx), "shell", commandPreview(p.Command), func(jobCtx context.Context, out io.Writer) (string, error) {
 			cmd := exec.CommandContext(jobCtx, argv[0], argv[1:]...)
+			proc.HideWindow(cmd)
 			cmd.Dir = workDir
 			cmd.Env = cmdEnv
 			cmd.WaitDelay = shellWaitDelay
@@ -285,27 +286,60 @@ func shellSandboxEscapeSessionAllowed(ctx context.Context, command string, args 
 }
 
 func (b shell) runForeground(ctx context.Context, p shellParams, sh sandbox.Shell, argv []string, wrapped bool, cmdEnv []string) (string, error) {
-	runCtx, cancel := context.WithCancelCause(ctx)
-	idleMgr, runCtx := newIdleTimeoutManager(runCtx)
-	defer cancel(nil)
+	start := time.Now()
+
+	fgTimeout := b.foregroundTimeout()
+	var runCtx context.Context
+	var cancelFn context.CancelFunc
+	var cancelCause context.CancelCauseFunc
+
+	if fgTimeout > 0 {
+		runCtx, cancelFn = context.WithTimeout(ctx, fgTimeout)
+		cancelCause = func(err error) {
+			if cancelFn != nil {
+				cancelFn()
+			}
+		}
+	} else {
+		var runCtxCause context.Context
+		runCtxCause, cancelCause = context.WithCancelCause(ctx)
+		runCtx = runCtxCause
+		cancelFn = func() {
+			if cancelCause != nil {
+				cancelCause(nil)
+			}
+		}
+	}
+	defer cancelFn()
+
+	var idleMgr *idleTimeoutManager
+	if fgTimeout == 0 {
+		var mgr *idleTimeoutManager
+		mgr, runCtx = newIdleTimeoutManager(runCtx)
+		idleMgr = mgr
+	}
 
 	cmd := exec.CommandContext(runCtx, argv[0], argv[1:]...)
+	proc.HideWindow(cmd)
 	cmd.Dir = b.workDir // "" lets exec use the process working directory
 	cmd.Env = cmdEnv
 	cmd.WaitDelay = shellWaitDelay
-
 	var buf bytes.Buffer
-	resetFn := func() {
-		idleMgr.reset()
-	}
-	writer := &idleResetWriter{
-		w:       &buf,
-		resetFn: resetFn,
+
+	var w io.Writer = &buf
+	if idleMgr != nil {
+		resetFn := func() {
+			idleMgr.reset()
+		}
+		writer := &idleResetWriter{
+			w:       &buf,
+			resetFn: resetFn,
+		}
+		w = io.Writer(writer)
 	}
 
-	w := io.Writer(&buf)
 	if emit, ok := tool.ProgressFrom(ctx); ok {
-		w = io.MultiWriter(writer, newProgressWriter(emit))
+		w = io.MultiWriter(w, newProgressWriter(emit))
 	}
 	cmd.Stdout = w
 	cmd.Stderr = w
@@ -320,14 +354,14 @@ func (b shell) runForeground(ctx context.Context, p shellParams, sh sandbox.Shel
 	err = normalizeShellRunError(runCtx, err, p.PreserveBackgroundProcesses)
 	out := buf.String()
 
-	if errors.Is(context.Cause(runCtx), errShellIdleTimeout) {
-		idleMgr.mu.Lock()
-		duration := idleMgr.deadline.Sub(idleMgr.start)
-		idleMgr.mu.Unlock()
-		return out, fmt.Errorf("command timed out (> %s)", duration)
-	}
-	if errors.Is(context.Cause(runCtx), errShellTimeout) {
-		return out, fmt.Errorf("command timed out (> %s)", b.foregroundTimeout())
+	if fgTimeout > 0 {
+		if errors.Is(runCtx.Err(), context.DeadlineExceeded) {
+			return out, fmt.Errorf("command timed out (> %s) after %v", fgTimeout, time.Since(start))
+		}
+	} else {
+		if cause := context.Cause(runCtx); cause == errShellIdleTimeout {
+			return out, fmt.Errorf("command timed out (> %s) after %v", idleTimeoutInitial, time.Since(start))
+		}
 	}
 	if err != nil {
 		// Non-zero exit: feed output and error back so the model can self-correct.
@@ -418,87 +452,6 @@ func reapShellProcess(cmd *exec.Cmd, tracked *proc.TrackedCommand) {
 		return
 	}
 	proc.KillTree(cmd)
-}
-
-// idleTimeoutManager manages an idle timeout context that extends on activity.
-//
-// The timeout is a single absolute deadline: it starts at initialTimeout and
-// every activity (output) pushes it out by extendTimeout, never pulling it
-// back in. A combined command such as "short; echo sep; long" therefore keeps
-// its full initial budget after the separator's output instead of having the
-// remaining time collapse to the shorter extension window.
-type idleTimeoutManager struct {
-	cancel   context.CancelCauseFunc
-	timer    *time.Timer
-	resetCh  chan struct{}
-	deadline time.Time
-	start    time.Time
-	mu       sync.Mutex
-}
-
-func newIdleTimeoutManager(runCtx context.Context) (*idleTimeoutManager, context.Context) {
-	now := time.Now()
-	runCtx, cancel := context.WithCancelCause(runCtx)
-	m := &idleTimeoutManager{
-		cancel:   cancel,
-		timer:    time.NewTimer(idleTimeoutInitial),
-		resetCh:  make(chan struct{}, 1),
-		deadline: now.Add(idleTimeoutInitial),
-		start:    now,
-	}
-
-	go func() {
-		// Wait for either the timer to expire or a reset signal
-		for {
-			select {
-			case <-m.timer.C:
-				m.cancel(errShellIdleTimeout)
-				return
-			case <-m.resetCh:
-				// Deferral-style extension: extend the absolute deadline by
-				// idleTimeoutExtend from its current value (monotonic, never
-				// shortened), then re-arm the timer for what remains.
-				m.mu.Lock()
-				m.deadline = m.deadline.Add(idleTimeoutExtend)
-				if !m.timer.Stop() {
-					select {
-					case <-m.timer.C:
-					default:
-					}
-				}
-				remaining := time.Until(m.deadline)
-				m.mu.Unlock()
-				if remaining <= 0 {
-					m.cancel(errShellIdleTimeout)
-					return
-				}
-				m.timer.Reset(remaining)
-			case <-runCtx.Done():
-				m.timer.Stop()
-				return
-			}
-		}
-	}()
-
-	return m, runCtx
-}
-
-func (m *idleTimeoutManager) reset() {
-	select {
-	case m.resetCh <- struct{}{}:
-	default:
-	}
-}
-
-// idleResetWriter wraps an io.Writer and triggers a reset function on each Write.
-type idleResetWriter struct {
-	w       io.Writer
-	resetFn func()
-}
-
-func (iw *idleResetWriter) Write(p []byte) (n int, err error) {
-	iw.resetFn()
-	return iw.w.Write(p)
 }
 
 // progressWriter forwards each chunk the command writes to a tool.ProgressFunc,
@@ -709,4 +662,82 @@ func mergePathLists(primary, secondary string) string {
 	add(primary)
 	add(secondary)
 	return strings.Join(out, string(os.PathListSeparator))
+}
+
+// idleTimeoutManager manages an idle timeout context that extends on activity.
+//
+// The timeout is a single absolute deadline: it starts at initialTimeout and
+// every activity (output) pushes it out by extendTimeout, never pulling it
+// back in. A combined command such as "short; echo sep; long" therefore keeps
+// its full initial budget after the separator's output instead of having the
+// remaining time collapse to the shorter extension window.
+type idleTimeoutManager struct {
+	cancel   context.CancelCauseFunc
+	timer    *time.Timer
+	resetCh  chan struct{}
+	deadline time.Time
+	mu       sync.Mutex
+}
+
+func newIdleTimeoutManager(runCtx context.Context) (*idleTimeoutManager, context.Context) {
+	runCtx, cancel := context.WithCancelCause(runCtx)
+	m := &idleTimeoutManager{
+		cancel:   cancel,
+		timer:    time.NewTimer(idleTimeoutInitial),
+		resetCh:  make(chan struct{}, 1),
+		deadline: time.Now().Add(idleTimeoutInitial),
+	}
+
+	go func() {
+		// Wait for either the timer to expire or a reset signal
+		for {
+			select {
+			case <-m.timer.C:
+				m.cancel(errShellIdleTimeout)
+				return
+			case <-m.resetCh:
+				// Deferral-style extension: extend the absolute deadline by
+				// idleTimeoutExtend from its current value (monotonic, never
+				// shortened), then re-arm the timer for what remains.
+				m.mu.Lock()
+				m.deadline = m.deadline.Add(idleTimeoutExtend)
+				if !m.timer.Stop() {
+					select {
+					case <-m.timer.C:
+					default:
+					}
+				}
+				remaining := time.Until(m.deadline)
+				m.mu.Unlock()
+				if remaining <= 0 {
+					m.cancel(errShellIdleTimeout)
+					return
+				}
+				m.timer.Reset(remaining)
+			case <-runCtx.Done():
+				m.timer.Stop()
+				return
+			}
+		}
+	}()
+
+	return m, runCtx
+}
+
+func (m *idleTimeoutManager) reset() {
+	select {
+	case m.resetCh <- struct{}{}:
+	default:
+	}
+}
+
+// idleResetWriter wraps an io.Writer and triggers a reset function on each Write.
+type idleResetWriter struct {
+	w       io.Writer
+	resetFn func()
+}
+
+func (iw *idleResetWriter) Write(p []byte) (n int, err error) {
+	iw.resetFn()
+	return iw.w.Write(p)
 }

@@ -21,11 +21,11 @@ import (
 // warning to command output when the command references Rex's own session
 // stores (see SessionDataGuard).
 func ConfineShell(spec sandbox.Spec, guard SessionDataGuard, timeout ...time.Duration) tool.Tool {
-	shSpec := spec.Shell
-	if shSpec.Path == "" {
-		shSpec = sandbox.ResolveShell("", "", nil)
+	shellSpec := spec.Shell
+	if shellSpec.Path == "" {
+		shellSpec = sandbox.ResolveShell("", "", nil)
 	}
-	b := shell{sb: spec, shell: shSpec, guard: guard}
+	b := shell{sb: spec, shell: shellSpec, guard: guard}
 	if len(timeout) > 0 {
 		b.timeout = timeout[0]
 	}
