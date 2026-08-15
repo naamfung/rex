@@ -667,7 +667,7 @@ var curatedProviderPresets = []ProviderPreset{
 			VisionModels:  opencodeGoVisionModels,
 			Default:       "glm-5.2",
 			APIKeyEnv:     "OPENCODE_GO_API_KEY",
-			ContextWindow: 128000,
+			ContextWindow: DefaultContextWindowLength,
 			ModelOverrides: map[string]ProviderModelOverride{
 				"deepseek-v4-flash": {
 					ReasoningProtocol: ReasoningProtocolDeepSeek,

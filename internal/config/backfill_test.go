@@ -343,7 +343,7 @@ func TestNormalizeLegacyQwenContextWindowsMigratesOnlyOfficialPresets(t *testing
 	preset, _ := CuratedProviderPreset("qwen-cn")
 	customWindow := preset.Entries[0]
 	customWindow.Name = "qwen-custom-window"
-	customWindow.ContextWindow = 131_072
+	customWindow.ContextWindow = DefaultContextWindowLength
 	customWindow.ModelOverrides = nil
 	customEndpoint := preset.Entries[0]
 	customEndpoint.Name = "qwen-custom-endpoint"
@@ -383,7 +383,7 @@ func TestNormalizeLegacyQwenContextWindowsMigratesOnlyOfficialPresets(t *testing
 		}
 	}
 
-	if got := c.Providers[len(qwenIDs)]; got.ContextWindow != 131_072 || got.ModelOverrides != nil {
+	if got := c.Providers[len(qwenIDs)]; got.ContextWindow != DefaultContextWindowLength || got.ModelOverrides != nil {
 		t.Fatalf("custom provider-wide context changed: %+v", got)
 	}
 	if got := c.Providers[len(qwenIDs)+1]; got.ContextWindow != 0 || got.ModelOverrides != nil {

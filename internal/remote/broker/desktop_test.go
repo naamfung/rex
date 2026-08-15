@@ -242,7 +242,7 @@ func TestDesktopBrokerCatalogAndStreamRoundTrip(t *testing.T) {
 	d, err := Attach(desktopConn, Options{
 		Catalog: func(ctx context.Context, allowed map[string]struct{}) ([]protocol.BrokerProviderDescriptor, error) {
 			return []protocol.BrokerProviderDescriptor{
-				DescriptorFromProvider("deepseek/chat", "DeepSeek", "chat", prov, nil, "", false, 128_000, &provider.Pricing{CacheHit: 0.1, Input: 1, Output: 2, Currency: "$"}),
+				DescriptorFromProvider("deepseek/chat", "DeepSeek", "chat", prov, nil, "", false, config.DefaultContextWindowLength, &provider.Pricing{CacheHit: 0.1, Input: 1, Output: 2, Currency: "$"}),
 			}, nil
 		},
 		Open: func(ctx context.Context, ref, effort string, req provider.Request) (<-chan provider.Chunk, error) {

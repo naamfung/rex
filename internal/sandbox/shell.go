@@ -65,6 +65,12 @@ func ResolveShell(prefer, path string, warn io.Writer) Shell {
 // any host.
 func resolveShell(prefer, path string, warn io.Writer, goos string, lookPath func(string) (string, error), exists func(string) bool, winShellCandidates []string, winPowerShellCandidates []string, probe func(string) bool, isWSL func(string) bool) Shell {
 	findShell := func() (Shell, bool) {
+		// First, try to find a real unix-style shell: bash, ksh, zsh, sh, etc.
+		for _, name := range []string{"bash", "ksh", "zsh", "sh"} {
+			if p, err := lookPath(name); err == nil && !isWSL(p) && probe(p) {
+				return Shell{Kind: ShellShell, Path: p}, true
+			}
+		}
 		if p, err := lookPath("shell"); err == nil && !isWSL(p) && probe(p) {
 			return Shell{Kind: ShellShell, Path: p}, true
 		}

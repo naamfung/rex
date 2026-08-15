@@ -102,7 +102,7 @@ const builtInProvider: ProviderView = {
   apiKeyEnv: "",
   keySet: false,
   balanceUrl: "",
-  contextWindow: 128_000,
+  contextWindow: DEFAULT_CONTEXT_WINDOW_LENGTH,
   reasoningProtocol: "deepseek",
   thinking: "",
   supportedEfforts: [],

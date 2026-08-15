@@ -869,7 +869,7 @@ func TestResolveModelAppliesModelOverrides(t *testing.T) {
 		BaseURL:           "https://proxy.example.com/v1",
 		Models:            []string{"deepseek-v4-flash", "plain-chat"},
 		Default:           "plain-chat",
-		ContextWindow:     131_072,
+		ContextWindow:     DefaultContextWindowLength,
 		MaxOutputTokens:   8_192,
 		ReasoningProtocol: ReasoningProtocolOpenAI,
 		SupportedEfforts:  []string{"low", "medium", "high"},
@@ -913,7 +913,7 @@ func TestResolveModelAppliesModelOverrides(t *testing.T) {
 	if protocol := ReasoningProtocolForEntry(plain); protocol != ReasoningProtocolOpenAI {
 		t.Fatalf("plain protocol = %q, want provider-level openai", protocol)
 	}
-	if plain.ContextWindow != 131_072 {
+	if plain.ContextWindow != 128*1024 {
 		t.Fatalf("plain context window = %d, want inherited provider value", plain.ContextWindow)
 	}
 	if plain.MaxOutputTokens != 8_192 {

@@ -1,5 +1,6 @@
 // Run: tsx src/__tests__/provider-model-refresh.test.ts
 
+import { DEFAULT_CONTEXT_WINDOW_LENGTH } from "../lib/constants";
 import {
   apiKeyEnvFromProviderName,
   inferredVisionModels,
@@ -163,7 +164,7 @@ eq(
       supportedEfforts: [],
       defaultEffort: "",
       vision: null,
-      contextWindow: 131072,
+      contextWindow: DEFAULT_CONTEXT_WINDOW_LENGTH,
     },
   ],
   "merges model context edits while preserving other overrides and dropping removed models",

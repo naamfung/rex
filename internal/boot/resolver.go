@@ -138,7 +138,7 @@ func syntheticEntryFromResolver(r provider.Resolver, ref string) *config.Provide
 	}
 	contextWindow := match.ContextWindow
 	if contextWindow <= 0 {
-		contextWindow = 128_000
+		contextWindow = config.DefaultContextWindowLength
 	}
 	entry := &config.ProviderEntry{
 		Name: name, Model: model, ContextWindow: contextWindow,

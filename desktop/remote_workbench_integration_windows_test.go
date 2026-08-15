@@ -121,7 +121,7 @@ func TestRemoteWorkbenchWindowsToLinuxPhysicalAcceptance(t *testing.T) {
 		brokerOpts := remotebroker.Options{
 			Catalog: func(context.Context, map[string]struct{}) ([]protocol.BrokerProviderDescriptor, error) {
 				return []protocol.BrokerProviderDescriptor{
-					remotebroker.DescriptorFromProvider("physical/stub", "Physical Desktop stub", "stub", providerStub, []string{"high"}, "high", false, 128_000, nil),
+					remotebroker.DescriptorFromProvider("physical/stub", "Physical Desktop stub", "stub", providerStub, []string{"high"}, "high", false, config.DefaultContextWindowLength, nil),
 				}, nil
 			},
 			Open: func(streamCtx context.Context, ref, _ string, request provider.Request) (<-chan provider.Chunk, error) {

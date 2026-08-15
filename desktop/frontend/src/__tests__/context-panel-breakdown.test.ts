@@ -1,5 +1,6 @@
 // Run: tsx src/__tests__/context-panel-breakdown.test.ts
 
+import { DEFAULT_CONTEXT_WINDOW_LENGTH } from "../lib/constants";
 import { cacheHitTone, contextBreakdown, contextCostDisplay, contextSessionCache, contextSourceRows, contextUsageRefreshKey, contextWindowStatus, formatCacheHitRate, formatMetricTokens } from "../components/ContextPanel";
 import { currencySymbol, formatMoney, formatMoneyLocalized } from "../lib/money";
 

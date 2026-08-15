@@ -227,6 +227,11 @@ func parseSkillContent(content, fallbackName, source string, strict bool) (skill
 // any <name>/SKILL.md is a directory-layout skill, and any <name>.md is a
 // flat compatibility skill. RootPath records the containing directory that must
 // be registered for the runtime Store to discover that candidate.
+//
+// Once a directory is identified as a skill package (it contains SKILL.md) the
+// walk stops descending into it: internal reference/resource .md files are not
+// skills and must not be mistaken for flat candidates. This mirrors the runtime
+// Store's discovery (see TestNestedDirectorySkillStopsTraversal in skill_test.go).
 func scanSkillRoot(root string, strict bool) ([]skillCandidate, error) {
 	var out []skillCandidate
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
@@ -248,6 +253,23 @@ func scanSkillRoot(root string, strict bool) ([]skillCandidate, error) {
 			if strings.EqualFold(d.Name(), ".git") {
 				return filepath.SkipDir
 			}
+			// A directory holding SKILL.md is a self-contained skill package:
+			// parse it and stop traversing so internal .md files (references,
+			// scripts docs, agent templates, etc.) are not swept up as flat
+			// skills. SkipDir is returned even when parsing fails, because a
+			// broken SKILL.md does not turn the package's internals into
+			// independent skills.
+			skillFile := filepath.Join(path, skill.SkillFile)
+			if info, statErr := os.Stat(skillFile); statErr == nil && info.Mode().IsRegular() {
+				cand, parseErr := readSkillFile(skillFile, d.Name(), strict)
+				if parseErr == nil {
+					cand.IsDir = true
+					cand.SourcePath = path
+					cand.RootPath = filepath.Dir(path)
+					out = append(out, cand)
+				}
+				return filepath.SkipDir
+			}
 			return nil
 		}
 		if len(out) >= maxSkillScanCount {
@@ -257,21 +279,12 @@ func scanSkillRoot(root string, strict bool) ([]skillCandidate, error) {
 			return nil
 		}
 		parent := filepath.Dir(path)
+		// A loose SKILL.md file reaching here sits directly under root (the
+		// directory-level check above handles nested packages via SkipDir).
+		// localSkillActions resolves a root-level SKILL.md before calling
+		// scanSkillRoot, so skip it rather than registering root as its own
+		// containing directory.
 		if strings.EqualFold(d.Name(), skill.SkillFile) {
-			containerDepth := pathDepth(mustRel(root, parent))
-			if containerDepth > maxSkillScanDepth {
-				return nil
-			}
-			if parent == root {
-				return nil
-			}
-			cand, err := readSkillFile(path, filepath.Base(parent), strict)
-			if err == nil {
-				cand.IsDir = true
-				cand.SourcePath = parent
-				cand.RootPath = filepath.Dir(parent)
-				out = append(out, cand)
-			}
 			return nil
 		}
 		containerDepth := pathDepth(mustRel(root, parent))

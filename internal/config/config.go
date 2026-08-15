@@ -24,6 +24,9 @@ import (
 
 var validSkillName = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$`)
 
+// DefaultContextWindowLength is the default context window length in tokens (128K * 1024 = 131072).
+const DefaultContextWindowLength = 128 * 1024
+
 // IsValidSkillName reports whether name is a usable skill identifier.
 func IsValidSkillName(name string) bool { return validSkillName.MatchString(name) }
 
