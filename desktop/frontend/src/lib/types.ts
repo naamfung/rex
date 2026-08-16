@@ -1598,13 +1598,13 @@ export interface PermissionsView {
 }
 
 export interface SandboxView {
-  shell: string; // "enforce" | "off"
+  shellMode: string; // "enforce" | "off"
   network: boolean;
   workspaceRoot: string;
   allowWrite: string[];
   effectiveWorkspaceRoot: string;
   effectiveWriteRoots: string[];
-  shell: string; // "auto" | "shell" | "powershell" | "pwsh"
+  shellPrefer: string; // "auto" | "shell" | "powershell" | "pwsh"
   effectiveShell?: string; // "shell" | "git-shell" | "powershell" | "pwsh"
 }
 

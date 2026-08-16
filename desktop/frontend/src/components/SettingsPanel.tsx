@@ -620,7 +620,7 @@ function settingsTabMeta(id: SettingsTab, s: SettingsView, t: ReturnType<typeof 
     case "permissions":
       return permissionModeLabel(s.permissions.mode, t);
     case "sandbox":
-      return sandboxModeLabel(s.sandbox.shell, t);
+      return sandboxModeLabel(s.sandbox.shellMode, t);
     case "appearance":
       return t("settings.appearanceMeta");
     case "updates":
@@ -1370,7 +1370,7 @@ function normalizeProviderPresetView(p: ProviderPresetView): ProviderPresetView 
 function normalizeSettingsView(view: SettingsView | null | undefined): SettingsView | null {
   if (!view) return null;
   const permissions = view.permissions ?? { mode: "ask", allow: [], ask: [], deny: [] };
-  const sandbox = view.sandbox ?? { shell: "enforce", network: false, workspaceRoot: "", allowWrite: [], effectiveWorkspaceRoot: "", effectiveWriteRoots: [], shell: "auto", effectiveShell: "" };
+  const sandbox = view.sandbox ?? { shellMode: "enforce", network: false, workspaceRoot: "", allowWrite: [], effectiveWorkspaceRoot: "", effectiveWriteRoots: [], shellPrefer: "auto", effectiveShell: "" };
   const network = view.network ?? {
     proxyMode: "auto",
     proxyUrl: "",
@@ -1405,7 +1405,7 @@ function normalizeSettingsView(view: SettingsView | null | undefined): SettingsV
       allowWrite: asArray(sandbox.allowWrite),
       effectiveWorkspaceRoot: String(sandbox.effectiveWorkspaceRoot ?? ""),
       effectiveWriteRoots: asArray(sandbox.effectiveWriteRoots),
-      effectiveShell: String(sandbox.effectiveShell ?? sandbox.shell ?? ""),
+      effectiveShell: String(sandbox.effectiveShell ?? sandbox.shellPrefer ?? ""),
     },
     network: {
       ...network,
@@ -6920,9 +6920,9 @@ function SandboxSection({ s, busy, apply, windows }: SectionProps & { windows: b
   const sb = s.sandbox;
   const [root, setRoot] = useState(sb.workspaceRoot);
   const effectiveWriteRoots = asArray(sb.effectiveWriteRoots).filter((path) => String(path).trim());
-  const effectiveShell = effectiveShellLabel(String(sb.effectiveShell || sb.shell || ""), t);
+  const effectiveShell = effectiveShellLabel(String(sb.effectiveShell || sb.shellPrefer || ""), t);
   const set = (next: Partial<typeof sb>) =>
-    apply(() => app.SetSandbox(next.shell ?? sb.shell, next.network ?? sb.network, next.workspaceRoot ?? sb.workspaceRoot, next.allowWrite ?? sb.allowWrite, next.shell ?? sb.shell));
+    apply(() => app.SetSandbox(next.shellMode ?? sb.shellMode, next.network ?? sb.network, next.workspaceRoot ?? sb.workspaceRoot, next.allowWrite ?? sb.allowWrite, next.shellPrefer ?? sb.shellPrefer));
   const reload = () => apply(() => app.ReloadSettings());
 
   return (
@@ -6939,7 +6939,7 @@ function SandboxSection({ s, busy, apply, windows }: SectionProps & { windows: b
       }
     >
       <SettingsField label={t("settings.shellInterpreter")}>
-        <select className="mem-select set-grow" value={sb.shell || "auto"} disabled={busy} onChange={(e) => void set({ shell: e.target.value })}>
+        <select className="mem-select set-grow" value={sb.shellPrefer || "auto"} disabled={busy} onChange={(e) => void set({ shellPrefer: e.target.value })}>
           <option value="auto">{windows ? t("settings.shellAutoWindows") : t("settings.shellAuto")}</option>
           <option value="shell">{t("settings.shellShell")}</option>
           <option value="powershell">{t("settings.shellPowershell")}</option>
@@ -6953,7 +6953,7 @@ function SandboxSection({ s, busy, apply, windows }: SectionProps & { windows: b
         {/* Windows has no OS-level Shell backend and config.ShellModeForGOOS fixes
             the effective value to off. Keep the control visibly immutable and
             omit enforce so the UI cannot imply a dormant capability. */}
-        <select className="mem-select set-grow" value={windows ? "off" : sb.shell} disabled={busy || windows} onChange={(e) => void set({ shell: e.target.value })}>
+        <select className="mem-select set-grow" value={windows ? "off" : sb.shellMode} disabled={busy || windows} onChange={(e) => void set({ shellMode: e.target.value })}>
           {!windows && <option value="enforce">{t("settings.shellEnforce")}</option>}
           <option value="off">{t("settings.shellOff")}</option>
         </select>

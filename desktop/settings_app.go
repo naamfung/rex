@@ -129,7 +129,7 @@ type SandboxView struct {
 	AllowWrite             []string `json:"allowWrite"`
 	EffectiveWorkspaceRoot string   `json:"effectiveWorkspaceRoot"`
 	EffectiveWriteRoots    []string `json:"effectiveWriteRoots"`
-	Shell                  string   `json:"shell"` // [tools.shell] prefer: auto|shell|powershell|pwsh
+	ShellPrefer            string   `json:"shellPrefer"` // [tools.shell] prefer: auto|shell|powershell|pwsh
 	EffectiveShell         string   `json:"effectiveShell,omitempty"`
 }
 
@@ -985,7 +985,7 @@ func (a *App) Settings() SettingsView {
 				Ask:   []string{},
 				Deny:  []string{},
 			},
-			Sandbox: SandboxView{Shell: config.Default().ShellMode(), AllowWrite: []string{}, EffectiveWriteRoots: []string{}, Shell: "auto", EffectiveShell: sandboxEffectiveShellView(sandbox.ResolveShell("", "", nil))},
+			Sandbox: SandboxView{Shell: config.Default().ShellMode(), AllowWrite: []string{}, EffectiveWriteRoots: []string{}, ShellPrefer: "auto", EffectiveShell: sandboxEffectiveShellView(sandbox.ResolveShell("", "", nil))},
 			Agent: AgentView{
 				PlannerMaxSteps:        0,
 				MaxSubagentDepth:       agent.DefaultMaxSubagentDepth,
@@ -1016,10 +1016,10 @@ func (a *App) Settings() SettingsView {
 		}
 	}
 	ctrl := a.activeCtrl()
-	shell := cfg.ShellMode()
-	shell := cfg.Tools.Shell.Prefer
-	if shell == "" {
-		shell = "auto"
+	shellMode := cfg.ShellMode()
+	shellPrefer := cfg.Tools.Shell.Prefer
+	if shellPrefer == "" {
+		shellPrefer = "auto"
 	}
 	root := a.activeWorkspaceRoot()
 	writeRoots := cfg.WriteRootsForRoot(root)
@@ -1044,10 +1044,10 @@ func (a *App) Settings() SettingsView {
 			Deny:  nonNil(cfg.Permissions.Deny),
 		},
 		Sandbox: SandboxView{
-			Shell: shell, Network: cfg.Sandbox.Network,
+			Shell: shellMode, Network: cfg.Sandbox.Network,
 			WorkspaceRoot: cfg.Sandbox.WorkspaceRoot, AllowWrite: nonNil(cfg.Sandbox.AllowWrite),
 			EffectiveWorkspaceRoot: effectiveWorkspaceRoot, EffectiveWriteRoots: nonNil(writeRoots),
-			Shell: shell, EffectiveShell: sandboxEffectiveShellView(effectiveShell),
+			ShellPrefer: shellPrefer, EffectiveShell: sandboxEffectiveShellView(effectiveShell),
 		},
 		Network: NetworkView{
 			ProxyMode: cfg.NetworkProxyMode(),
@@ -3182,13 +3182,13 @@ func (a *App) ReloadSettings() error {
 }
 
 // SetSandbox updates the shell sandbox mode, network egress, and write roots.
-func (a *App) SetSandbox(shell string, network bool, workspaceRoot string, allowWrite []string, shell string) error {
+func (a *App) SetSandbox(shell string, network bool, workspaceRoot string, allowWrite []string, shellPrefer string) error {
 	return a.applyConfigChange(func(c *config.Config) error {
 		c.Sandbox.Shell = shell
 		c.Sandbox.Network = network
 		c.Sandbox.WorkspaceRoot = strings.TrimSpace(workspaceRoot)
 		c.Sandbox.AllowWrite = trimList(allowWrite)
-		c.Tools.Shell.Prefer = strings.TrimSpace(shell)
+		c.Tools.Shell.Prefer = strings.TrimSpace(shellPrefer)
 		return nil
 	})
 }
