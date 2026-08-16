@@ -69,6 +69,22 @@ func TestDiffPath(t *testing.T) {
 	}
 }
 
+func TestClampPlainMarksTruncation(t *testing.T) {
+	// Short content fits: returned untouched, no ellipsis marker.
+	if got := clampPlain("go test ./...", 40); got != "go test ./..." {
+		t.Fatalf("short content should pass through, got %q", got)
+	}
+	// Overlong content is clamped to the width and marked with "…" so a
+	// truncated shell command reads as truncated instead of silently cut.
+	got := clampPlain("protoc --proto_path=proto --go_out=proto --go_opt=paths=source_relative --go-grpc_out=proto --go-grpc_opt=paths=source_relative proto/dsc.proto", 60)
+	if ansi.StringWidth(got) > 60 {
+		t.Fatalf("clamped width = %d, want <= 60: %q", ansi.StringWidth(got), got)
+	}
+	if !strings.HasSuffix(got, "…") {
+		t.Fatalf("truncated content should end with the '…' marker, got %q", got)
+	}
+}
+
 func TestDiffBarReappliesBackground(t *testing.T) {
 	defer func(prev colorprofile.Profile) { activeColorProfile = prev }(activeColorProfile)
 	activeColorProfile = colorprofile.ANSI256

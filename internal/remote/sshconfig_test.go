@@ -171,11 +171,21 @@ func TestSSHConfigAliasesIncludeImportedFiles(t *testing.T) {
 	if len(aliases) != 2 || aliases[0].Alias != "included-box" || aliases[1].Alias != "direct-box" {
 		t.Fatalf("included aliases = %+v", aliases)
 	}
+	// ssh -G remains authoritative for effective values, but its Include
+	// handling depends on the installed build (MSYS ssh rejects Windows-style
+	// Include paths), so pin the on-demand resolution to a deterministic
+	// outcome and only verify the requested path/alias and the parsed result.
+	src.resolveOpenSSH = func(_ context.Context, path, alias string) ([]byte, error) {
+		if path != main || alias != "included-box" {
+			t.Fatalf("ssh -G request = path %q alias %q", path, alias)
+		}
+		return []byte("hostname 192.0.2.10\nuser dev\nport 22\nidentitiesonly no\n"), nil
+	}
 	got, err := src.EffectiveWithError("included-box")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.HostName != "192.0.2.10" {
+	if got.HostName != "192.0.2.10" || got.User != "dev" {
 		t.Fatalf("included host was not resolved on demand: %+v", got)
 	}
 }

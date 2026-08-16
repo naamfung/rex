@@ -376,7 +376,14 @@ type DeliveryCheckpoint struct {
 type Ledger struct {
 	mu               sync.Mutex
 	receipts         []Receipt
+	receiptEpochs    []int // mutation epoch at record time, aligned with receipts
 	backgroundLeases []BackgroundLease
+	// mutationEpoch advances on every successful mutation. A repeated read or
+	// command after a mutation counts as fresh progress because the workspace
+	// may have changed since the last identical call — the edit→build→edit→build
+	// verification loop must not be misjudged as "repeating work without new
+	// evidence".
+	mutationEpoch int
 }
 
 func NewLedger() *Ledger { return &Ledger{} }
@@ -389,6 +396,8 @@ func (l *Ledger) Reset() {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.receipts = nil
+	l.receiptEpochs = nil
+	l.mutationEpoch = 0
 	l.backgroundLeases = nil
 }
 
@@ -462,6 +471,15 @@ func (l *Ledger) Record(r Receipt) {
 			r.TodoStep = &match
 		}
 	}
+	// Mutation-aware progress deduplication: every successful mutation or write
+	// advances mutationEpoch, so an identical read or command recorded in a
+	// later epoch is fresh evidence — the workspace may have changed since the
+	// last identical call. This keeps the edit→build→edit→build verification
+	// loop from being misjudged as "repeating work without new evidence".
+	if r.Success && (r.Mutation || r.Write) {
+		l.mutationEpoch++
+	}
+	l.receiptEpochs = append(l.receiptEpochs, l.mutationEpoch)
 	l.receipts = append(l.receipts, r)
 }
 
@@ -513,14 +531,18 @@ func (l *Ledger) SuccessfulProgressSignaturesSince(index int) []string {
 	defer l.mu.Unlock()
 	var out []string
 	for i := index; i < len(l.receipts); i++ {
-		if sig, ok := progressReceiptSignature(l.receipts[i]); ok {
+		epoch := 0
+		if i < len(l.receiptEpochs) {
+			epoch = l.receiptEpochs[i]
+		}
+		if sig, ok := progressReceiptSignature(l.receipts[i], epoch); ok {
 			out = append(out, sig)
 		}
 	}
 	return out
 }
 
-func progressReceiptSignature(r Receipt) (string, bool) {
+func progressReceiptSignature(r Receipt, epoch int) (string, bool) {
 	if !r.Success {
 		return "", false
 	}
@@ -542,7 +564,11 @@ func progressReceiptSignature(r Receipt) (string, bool) {
 			payload = string(canonical)
 		}
 	}
-	sum := sha256.Sum256([]byte(kind + "\x00" + r.ToolName + "\x00" + payload))
+	// Include the mutation epoch in the signature so that an identical read or
+	// command in a different epoch (after a mutation) is a fresh signature.
+	// This prevents the todo-stall detection from misjudging the
+	// edit→build→edit→build verification loop as "no new progress".
+	sum := sha256.Sum256([]byte(kind + "\x00" + r.ToolName + "\x00" + fmt.Sprintf("%d\x00", epoch) + payload))
 	return fmt.Sprintf("%x", sum), true
 }
 

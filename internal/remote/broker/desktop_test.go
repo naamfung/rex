@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"rex/internal/config"
 	"rex/internal/provider"
 	"rex/internal/remote/protocol"
 	"rex/internal/rpcwire"

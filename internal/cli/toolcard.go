@@ -180,3 +180,48 @@ func toolHead(name, arg string, width int) string {
 	}
 	return head
 }
+
+// shellFailureDetail appends a bounded output snippet to a failed shell card
+// line so the reason is visible without expanding the collapsed output. The
+// shell tool's model-facing result is "error: <reason>\n\n--- Command Output
+// ---\n<output>", so the snippet is drawn from the command's own output tail —
+// that is where "protoc: command not found" and similar diagnoses live. Empty
+// when the result carried no command output, in which case the bare reason is
+// returned unchanged.
+func shellFailureDetail(reason, output string) string {
+	snippet := shellOutputSnippet(output)
+	if snippet == "" {
+		return reason
+	}
+	return reason + " · output: " + snippet
+}
+
+// shellOutputSnippet extracts the last few non-empty lines of a shell result's
+// command output, whitespace-collapsed and clamped to 120 runes. Returns ""
+// when the result carried no command output (just the error wrapper).
+func shellOutputSnippet(output string) string {
+	s := output
+	if i := strings.Index(s, "--- Command Output ---"); i >= 0 {
+		s = s[i+len("--- Command Output ---"):]
+	} else if strings.HasPrefix(s, "error: ") {
+		// The body is only the execute_one wrapper — the command produced no output.
+		return ""
+	}
+	var lines []string
+	for _, ln := range strings.Split(s, "\n") {
+		if ln = strings.TrimSpace(ln); ln != "" {
+			lines = append(lines, ln)
+		}
+	}
+	if len(lines) == 0 {
+		return ""
+	}
+	if len(lines) > 3 {
+		lines = lines[len(lines)-3:]
+	}
+	snippet := strings.Join(lines, " ")
+	if r := []rune(snippet); len(r) > 120 {
+		snippet = string(r[:120]) + "…"
+	}
+	return strings.Join(strings.Fields(snippet), " ")
+}

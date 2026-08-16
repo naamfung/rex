@@ -484,7 +484,7 @@ func (a *Agent) prepareToolExecution(ctx context.Context, plan *toolCallPlan) (t
 		return toolOutcome{
 			output:  "blocked: " + perr.Error(),
 			blocked: true,
-			errMsg:  "blocked: write path claimed by background subagent",
+			errMsg:  "blocked: " + perr.Error(),
 		}, true
 	} else if releaseParentWrite != nil {
 		plan.releaseParentWrite = releaseParentWrite

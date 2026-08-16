@@ -3828,7 +3828,13 @@ func (m *chatTUI) ingestEvent(e event.Event) {
 		}
 		if e.Tool.Err != "" {
 			m.finalizeStreamed()
-			m.commitLine("  " + red("●") + " " + bold(toolDisplayName(e.Tool.Name)) + " " + red("⊘ "+e.Tool.Err))
+			errText := e.Tool.Err
+			if e.Tool.Name == "shell" {
+				// "command exited: exit status N" alone says nothing about why; the
+				// command's own output tail (mirroring the model-visible result) does.
+				errText = shellFailureDetail(errText, e.Tool.Output)
+			}
+			m.commitLine("  " + red("●") + " " + bold(toolDisplayName(e.Tool.Name)) + " " + red("⊘ "+errText))
 		}
 
 	case event.Usage:

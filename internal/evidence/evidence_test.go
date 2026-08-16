@@ -865,6 +865,48 @@ func TestSuccessfulProgressSignaturesIgnoreExactRepeatsAndBookkeeping(t *testing
 	}
 }
 
+func TestProgressSignaturesRenewAfterMutation(t *testing.T) {
+	// The edit→build→edit→build verification loop repeats the same read after
+	// each edit. A repeat in the same epoch is a true no-op, but the identical
+	// read after a mutation must count as fresh evidence — the workspace may
+	// have changed since the last identical call.
+	ledger := NewLedger()
+	read := func() {
+		r := ReceiptFromToolCall("read_file", json.RawMessage(`{"path":"a.go"}`), true, true)
+		r.OutputBytes = 10
+		ledger.Record(r)
+	}
+	mutate := func() {
+		ledger.Record(ReceiptFromToolCall("edit_file", json.RawMessage(`{"path":"a.go","old_string":"a","new_string":"b"}`), true, false))
+	}
+
+	// Two identical reads with no mutation between them are the same signature
+	// (the caller deduplicates them in a set).
+	read()
+	read()
+	sameEpoch := ledger.SuccessfulProgressSignaturesSince(0)
+	if len(sameEpoch) != 2 {
+		t.Fatalf("same-epoch repeat produced %d signatures, want 2 entries", len(sameEpoch))
+	}
+	if sameEpoch[0] != sameEpoch[1] {
+		t.Fatalf("same-epoch repeat must keep one signature: %q != %q", sameEpoch[0], sameEpoch[1])
+	}
+
+	// The same read after a mutation is fresh evidence: the signature renews.
+	mutate()
+	read()
+	after := ledger.SuccessfulProgressSignaturesSince(0)
+	if len(after) != 4 {
+		t.Fatalf("post-mutation renew produced %d signatures, want 4 (read, read, mutation, read)", len(after))
+	}
+	if after[0] == after[3] {
+		t.Fatalf("read signature did not renew across mutation: %q == %q", after[0], after[3])
+	}
+	if after[2] == after[3] {
+		t.Fatalf("mutation and read signatures collapsed: %q == %q", after[2], after[3])
+	}
+}
+
 func TestLedgerNumericCompleteStepAuthorizesRephrasedTodo(t *testing.T) {
 	ledger := NewLedger()
 	ledger.Record(Receipt{

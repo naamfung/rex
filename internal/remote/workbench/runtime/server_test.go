@@ -20,6 +20,7 @@ import (
 	"rex/internal/billing"
 	"rex/internal/checkpoint"
 	"rex/internal/command"
+	"rex/internal/config"
 	"rex/internal/control"
 	"rex/internal/event"
 	"rex/internal/evidence"

@@ -1283,6 +1283,48 @@ func TestIngestEventRoutesByKind(t *testing.T) {
 	}
 }
 
+// TestShellFailureCardShowsOutputSnippet proves a failed shell card carries the
+// command's own output tail ("… · output: <snippet>"), so "command exited: exit
+// status N" alone doesn't leave the reason hidden behind the collapsed output.
+func TestShellFailureCardShowsOutputSnippet(t *testing.T) {
+	m := newTestChatTUI()
+	m.ingestEvent(event.Event{Kind: event.ToolResult, Tool: event.Tool{
+		Name:   "shell",
+		Err:    "command exited: exit status 127",
+		Output: "error: command exited: exit status 127\n\n--- Command Output ---\nprotoc: command not found",
+	}})
+	got := *m.pendingCommit
+	if len(got) != 1 {
+		t.Fatalf("committed=%v, want a single failure card", got)
+	}
+	normalized := strings.Join(strings.Fields(ansi.Strip(got[0])), " ")
+	if !strings.Contains(normalized, "● Shell ⊘ command exited: exit status 127 · output: protoc: command not found") {
+		t.Errorf("card = %q, want reason followed by output snippet", normalized)
+	}
+}
+
+// TestShellFailureCardWithoutOutputKeepsBareReason proves a failed shell with no
+// captured output doesn't fabricate an "output:" suffix.
+func TestShellFailureCardWithoutOutputKeepsBareReason(t *testing.T) {
+	m := newTestChatTUI()
+	m.ingestEvent(event.Event{Kind: event.ToolResult, Tool: event.Tool{
+		Name:   "shell",
+		Err:    "command exited: exit status 3",
+		Output: "error: command exited: exit status 3",
+	}})
+	got := *m.pendingCommit
+	if len(got) != 1 {
+		t.Fatalf("committed=%v, want a single failure card", got)
+	}
+	normalized := strings.Join(strings.Fields(ansi.Strip(got[0])), " ")
+	if !strings.Contains(normalized, "● Shell ⊘ command exited: exit status 3") {
+		t.Errorf("card = %q, want the bare reason", normalized)
+	}
+	if strings.Contains(normalized, "output:") {
+		t.Errorf("card = %q, should not add an output suffix with no output", normalized)
+	}
+}
+
 func TestIngestEventShowsReasoningInVerboseMode(t *testing.T) {
 	m := newTestChatTUI()
 	m.showReasoning = true

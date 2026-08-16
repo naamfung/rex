@@ -166,7 +166,7 @@ func TestRegistrySchemasSorted(t *testing.T) {
 	for _, s := range r.Schemas() {
 		got = append(got, s.Name)
 	}
-	want := []string{"apply_patch", "shell", "read", "write"}
+	want := []string{"apply_patch", "read", "shell", "write"}
 	if len(got) != len(want) {
 		t.Fatalf("Schemas() names = %v, want %v", got, want)
 	}

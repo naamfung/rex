@@ -374,7 +374,9 @@ func (b shell) runForeground(ctx context.Context, p shellParams, sh sandbox.Shel
 		if out != "" {
 			return out, fmt.Errorf("%s\n\n--- Command Output ---\n%s", errMsg, out)
 		}
-		return out, fmt.Errorf("%s: %w", errMsg, err)
+		// No output captured: the bare reason stands alone. (errMsg already
+		// carries the exit status, so wrapping err would repeat "exit status N".)
+		return out, errors.New(errMsg)
 	}
 	return out, nil
 }
